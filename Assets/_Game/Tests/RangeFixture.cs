@@ -11,6 +11,7 @@ namespace CalmBreach.Tests
     public abstract class RangeFixture
     {
         protected PlayerController Player;
+        protected Arsenal Arsenal;
         protected Weapon Weapon;
         protected PlayerLook Look;
         protected TargetGroup[] Groups;
@@ -19,20 +20,31 @@ namespace CalmBreach.Tests
         [UnitySetUp]
         public IEnumerator Load()
         {
+            // Eigene Datei, damit die gespeicherte Auswahl des Spielers unberührt bleibt
+            LoadoutStore.FileName = "loadout-test.json";
+            LoadoutStore.Delete();
             yield return SceneManager.LoadSceneAsync("Schiessstand");
             yield return null;
             Player = Object.FindAnyObjectByType<PlayerController>();
             Player.enabled = false;
-            Weapon = Player.weapon;
+            Player.chooseLoadoutFirst = false;
+            Arsenal = Player.arsenal;
+            Game.I.hud.LoadoutOpen = false;
+            Weapon = Arsenal.primary;
             Look = Player.look;
             Groups = Player.targetGroups;
             savedFeel = JsonUtility.ToJson(Game.I.feel);
             Game.I.feel.ResetToDefaults();
-            yield return new WaitForSeconds(0.2f);
+            yield return new WaitForSeconds(0.4f);
         }
 
         [TearDown]
-        public void Restore() => JsonUtility.FromJsonOverwrite(savedFeel, Game.I.feel);
+        public void Restore()
+        {
+            JsonUtility.FromJsonOverwrite(savedFeel, Game.I.feel);
+            LoadoutStore.Delete();
+            LoadoutStore.FileName = LoadoutStore.DefaultFile;
+        }
 
         protected static Hitbox Bone(TargetDummy dummy, string name) => dummy.bones.First(b => b.name == name);
 

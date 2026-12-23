@@ -25,6 +25,8 @@ namespace CalmBreach
         public Material glowParticle;
         public GameObject holePrefab;
         public GameObject splatPrefab;
+        [Tooltip("Rußfleck unter Splittergranaten")] public GameObject scorchPrefab;
+        public float scorchSize = 0.6f;
         public Mesh[] splatMeshes;
         public Mesh dropMesh;
         public GameObject tracerPrefab;
@@ -35,11 +37,16 @@ namespace CalmBreach
         public Color bloodColor = Color.red;
         [ColorUsage(false, true)] public Color sparkColor = Color.yellow;
 
-        ParticleSystem puffs, shards, sparks, drops;
+        ParticleSystem puffs, shards, sparks, drops, fire;
+        Light burst;
+        float burstPeak, burstTime, burstClock;
+        int soundFrame, soundsThisFrame;
         Transform[] holes, splats, wounds;
         BloodPool[] pools;
         Tracing[] tracers;
         Casing[] casings;
+        Transform[] scorches;
+        int nextScorch;
         int nextHole, nextSplat, nextWound, nextPool, nextTracer, nextCasing;
 
         struct BloodPool
@@ -65,7 +72,16 @@ namespace CalmBreach
 
             drops = MakeSystem("Blut", dropMesh, litParticle, 1.3f, 0.3f, false, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.7f, 0.9f), new Keyframe(1f, 0f)));
 
+            fire = MakeSystem("Feuer", puffMesh, glowParticle, -0.15f, 5f, false, new AnimationCurve(new Keyframe(0f, 0.4f), new Keyframe(0.2f, 1f), new Keyframe(1f, 0f)));
+
+            burst = new GameObject("Blitz").AddComponent<Light>();
+            burst.transform.SetParent(transform, false);
+            burst.type = LightType.Point;
+            burst.shadows = LightShadows.None;
+            burst.enabled = false;
+
             holes = MakeDecals(holePrefab, HoleCount);
+            scorches = MakeDecals(scorchPrefab, 12);
             splats = MakeDecals(splatPrefab, SplatCount);
             wounds = MakeDecals(splatPrefab, WoundCount);
             pools = new BloodPool[PoolCount];
@@ -93,7 +109,7 @@ namespace CalmBreach
             for (int i = 0; i < count; i++)
             {
                 decals[i] = Instantiate(prefab, transform).transform;
-                if (prefab == splatPrefab) decals[i].GetComponent<MeshFilter>().sharedMesh = splatMeshes[i % splatMeshes.Length];
+                if (prefab == splatPrefab || prefab == scorchPrefab) decals[i].GetComponent<MeshFilter>().sharedMesh = splatMeshes[i % splatMeshes.Length];
                 decals[i].gameObject.SetActive(false);
             }
             return decals;
@@ -155,14 +171,14 @@ namespace CalmBreach
             if (metal)
             {
                 Sparks(hit.point, away, 14);
-                Game.I.sound.Play(Game.I.sounds.impactMetal, Game.I.feel.volumeMechanics, 0.1f, hit.point);
+                ImpactSound(Game.I.sounds.impactMetal, hit.point);
             }
             else
             {
                 Dust(hit.point, hit.normal, 7);
                 Sparks(hit.point, away, 3);
                 Shards(hit.point, -direction + hit.normal, SurfaceColor(hit.collider), 6);
-                Game.I.sound.Play(Game.I.sounds.impact, Game.I.feel.volumeMechanics, 0.12f, hit.point);
+                ImpactSound(Game.I.sounds.impact, hit.point);
             }
 
             if (hit.rigidbody == null) Place(holes, ref nextHole, hit.point, hit.normal, Random.Range(0.85f, 1.2f));
@@ -181,7 +197,63 @@ namespace CalmBreach
             Shards(exit, direction, panel.CoreColor, panel.wood ? 12 : 9);
             Shards(exit, direction, panel.SurfaceColor, 5);
             var sounds = Game.I.sounds;
-            Game.I.sound.Play(panel.wood ? sounds.impactWood : sounds.impactDrywall, Game.I.feel.volumeMechanics, 0.1f, entry);
+            ImpactSound(panel.wood ? sounds.impactWood : sounds.impactDrywall, entry);
+        }
+
+        /// <summary>Eine Schrotladung soll nicht acht Einschläge gleichzeitig abspielen.</summary>
+        void ImpactSound(AudioClip[] clips, Vector3 at)
+        {
+            if (soundFrame != Time.frameCount) soundsThisFrame = 0;
+            soundFrame = Time.frameCount;
+            if (soundsThisFrame++ < 2) Game.I.sound.Play(clips, Game.I.feel.volumeMechanics, 0.1f, at);
+        }
+
+        /// <summary>Entfernt Flecken auf einem Türblatt, bevor es sich bewegt.</summary>
+        public void ClearOn(PerforatedPanel panel)
+        {
+            var area = panel.GetComponent<Collider>().bounds;
+            area.Expand(0.06f);
+            foreach (var group in new[] { holes, splats })
+                foreach (var decal in group)
+                    if (area.Contains(decal.position)) decal.gameObject.SetActive(false);
+        }
+
+        // --- Granaten ----------------------------------------------------------
+
+        public void Explosion(Vector3 point)
+        {
+            Burst(point, new Color(1f, 0.68f, 0.35f), 60f, 14f, 0.32f);
+            for (int i = 0; i < 22; i++)
+                Emit(fire, point + Random.insideUnitSphere * 0.25f, Random.insideUnitSphere * 5f + Vector3.up * 1.5f, Random.Range(0.18f, 0.5f), Random.Range(0.14f, 0.34f), Color.Lerp(new Color(1f, 0.42f, 0.12f), new Color(1f, 0.8f, 0.4f), Random.value));
+            for (int i = 0; i < 30; i++)
+                Emit(puffs, point + Random.insideUnitSphere * 0.4f, Random.insideUnitSphere * 4.5f + Vector3.up * 1.6f, Random.Range(0.25f, 0.6f), Random.Range(0.9f, 2f), Color.Lerp(smokeColor, dustColor, Random.value) * Random.Range(0.55f, 0.95f));
+            Sparks(point, Vector3.up, 40);
+            Shards(point, Vector3.up, new Color(0.35f, 0.31f, 0.27f), 24);
+
+            const int mask = Layers.ShotMask & ~(1 << Layers.Target);
+            if (!Physics.Raycast(point, Vector3.down, out var ground, 0.8f, mask, QueryTriggerInteraction.Ignore)) return;
+            for (int i = 0; i < 2; i++) Place(scorches, ref nextScorch, ground.point, ground.normal, scorchSize * (1f - 0.35f * i));
+        }
+
+        public void FlashBurst(Vector3 point)
+        {
+            Burst(point, Color.white, 130f, 18f, 0.28f);
+            for (int i = 0; i < 6; i++)
+                Emit(fire, point, Random.insideUnitSphere * 1.5f, Random.Range(0.2f, 0.45f), Random.Range(0.07f, 0.13f), Color.white * 2.5f);
+            for (int i = 0; i < 14; i++)
+                Emit(puffs, point, Random.insideUnitSphere * 2.4f + Vector3.up * 0.8f, Random.Range(0.12f, 0.34f), Random.Range(0.7f, 1.5f), Color.white * 0.92f);
+            Sparks(point, Vector3.up, 30);
+        }
+
+        void Burst(Vector3 point, Color color, float intensity, float range, float seconds)
+        {
+            burst.transform.position = point + Vector3.up * 0.3f;
+            burst.color = color;
+            burst.range = range;
+            burst.intensity = burstPeak = intensity;
+            burstTime = seconds;
+            burstClock = 0f;
+            burst.enabled = true;
         }
 
         static void ClearNear(Transform[] decals, PerforatedPanel panel, Vector3 entry, Vector3 exit)
@@ -279,7 +351,7 @@ namespace CalmBreach
 
         public void ClearDecals()
         {
-            foreach (var group in new[] { holes, splats, wounds })
+            foreach (var group in new[] { holes, splats, wounds, scorches })
                 foreach (var decal in group) decal.gameObject.SetActive(false);
             foreach (var pool in pools) pool.Body.gameObject.SetActive(false);
         }
@@ -364,6 +436,12 @@ namespace CalmBreach
         void Update()
         {
             UpdatePools();
+            if (burst.enabled)
+            {
+                burstClock += Time.deltaTime / burstTime;
+                burst.intensity = burstPeak * Mathf.Pow(Mathf.Clamp01(1f - burstClock), 2f);
+                burst.enabled = burstClock < 1f;
+            }
             for (int i = 0; i < TracerCount; i++)
             {
                 ref var tracer = ref tracers[i];
@@ -379,11 +457,12 @@ namespace CalmBreach
             }
         }
 
-        public void EjectCasing(Vector3 position, Quaternion rotation, Vector3 inherited)
+        public void EjectCasing(Vector3 position, Quaternion rotation, Vector3 inherited, float scale)
         {
             var casing = casings[nextCasing];
             nextCasing = (nextCasing + 1) % CasingCount;
             var velocity = rotation * new Vector3(Random.Range(1.7f, 2.5f), Random.Range(1.3f, 2f), Random.Range(-0.5f, 0.3f));
+            casing.transform.localScale = Vector3.one * scale;
             casing.Launch(position, rotation, velocity + inherited);
         }
     }

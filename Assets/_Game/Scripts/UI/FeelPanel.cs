@@ -118,7 +118,13 @@ namespace CalmBreach
             return button;
         }
 
-        static void Round(VisualElement element, float radius)
+        public static void Fill(VisualElement element)
+        {
+            element.style.position = Position.Absolute;
+            element.style.left = element.style.right = element.style.top = element.style.bottom = 0f;
+        }
+
+        public static void Round(VisualElement element, float radius)
         {
             element.style.borderTopLeftRadius = element.style.borderTopRightRadius = radius;
             element.style.borderBottomLeftRadius = element.style.borderBottomRightRadius = radius;

@@ -11,7 +11,8 @@ namespace CalmBreach
 
         public Transform body;
         public Camera cam;
-        public Weapon weapon;
+        public PlayerMotor motor;
+        public Arsenal arsenal;
 
         float yaw;
         float pitch;
@@ -32,6 +33,7 @@ namespace CalmBreach
             yaw = body.eulerAngles.y;
             pitch = 0f;
             eyeRest = cam.transform.localPosition;
+            eyeRest.x = eyeRest.z = 0f;
         }
 
         /// <summary>-1 = links, 1 = rechts.</summary>
@@ -42,7 +44,7 @@ namespace CalmBreach
         public void AddLook(Vector2 mouseDelta)
         {
             var feel = Game.I.feel;
-            float aim = Mathf.Lerp(1f, feel.aimSensitivity, weapon.AimBlend);
+            float aim = Mathf.Lerp(1f, feel.aimSensitivity * arsenal.Zoom, arsenal.AimBlend);
             pending += mouseDelta * (DegreesPerCount * feel.mouseSensitivity * aim);
         }
 
@@ -59,7 +61,7 @@ namespace CalmBreach
         public void Kick(float factor)
         {
             var feel = Game.I.feel;
-            factor *= Mathf.Lerp(1f, feel.recoilAimFactor, weapon.AimBlend);
+            factor *= Mathf.Lerp(1f, feel.recoilAimFactor, arsenal.AimBlend);
             recoilTarget.x += feel.recoilUp * factor * Random.Range(0.9f, 1.1f);
             recoilTarget.y += feel.recoilSide * factor * Random.Range(-1f, 1f);
             Shake(feel.shakePerShot * factor);
@@ -86,7 +88,7 @@ namespace CalmBreach
             }
 
             yaw += delta.x;
-            pitch = Mathf.Clamp(pitch + delta.y, -85f, 85f);
+            pitch = Mathf.Clamp(pitch + delta.y, Mathf.Lerp(-85f, -28f, motor.ProneBlend), Mathf.Lerp(85f, 60f, motor.ProneBlend));
 
             recoilTarget *= Mathf.Exp(-feel.recoilRecovery * dt);
             recoilCurrent = Vector2.Lerp(recoilCurrent, recoilTarget, 1f - Mathf.Exp(-feel.recoilSnap * dt));
@@ -97,7 +99,7 @@ namespace CalmBreach
             UpdateLean(dt);
             ApplyRotation(shake);
 
-            cam.fieldOfView = VerticalFov(Mathf.Lerp(feel.fovHip, feel.fovAim, weapon.AimBlend));
+            cam.fieldOfView = VerticalFov(Mathf.Lerp(feel.fovHip, feel.fovAim * arsenal.Zoom, arsenal.AimBlend));
         }
 
         void UpdateLean(float dt)
@@ -106,7 +108,8 @@ namespace CalmBreach
             lean = Mathf.MoveTowards(lean, leanInput, dt / Mathf.Max(0.01f, feel.leanTime));
 
             // Vor einer Wand endet das Lehnen, bevor die Kamera hineinragt.
-            float offset = LeanCurve * feel.leanOffset;
+            eyeRest.y = motor.EyeHeight;
+            float offset = LeanCurve * feel.leanOffset * Mathf.Lerp(1f, 0.75f, motor.ProneBlend);
             var origin = body.TransformPoint(eyeRest);
             var side = body.right * Mathf.Sign(offset);
             const int mask = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));

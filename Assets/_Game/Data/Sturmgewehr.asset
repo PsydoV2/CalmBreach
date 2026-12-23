@@ -20,17 +20,42 @@ MonoBehaviour:
   range: 120
   hipSpread: 0.7
   aimSpread: 0.02
+  pellets: 1
+  pelletSpread: 0
+  breachRange: 0
   maxLayers: 4
   holeRadius: 0.034
   recoilFactor: 1
   impactFactor: 1
+  aimTimeFactor: 1
+  casingScale: 1
   reloadTime: 1.25
   chargeTime: 0.5
+  attachments:
+  - {fileID: 11400000, guid: e8b7ddeb1292b864b8c9c1ab8c47d137, type: 2}
+  - {fileID: 11400000, guid: 084078e50c5d59d4d92864d31907e4be, type: 2}
+  - {fileID: 11400000, guid: ef00a9554ba704549861f8636f0b9756, type: 2}
+  - {fileID: 11400000, guid: aa87c6baafdb47c4583c59306d4f3dde, type: 2}
+  - {fileID: 11400000, guid: b5d241afa913aa84c936f28ee0032138, type: 2}
+  - {fileID: 11400000, guid: c219e5770957f39459db005841c8fb3f, type: 2}
+  - {fileID: 11400000, guid: 653915fd67ecbd5449aafb6425b6c818, type: 2}
+  - {fileID: 11400000, guid: 0ac49416319e2474aaf19ae281757643, type: 2}
+  - {fileID: 11400000, guid: 21fdbcb6522a29947b4f829d03cb895d, type: 2}
+  - {fileID: 11400000, guid: 15c7db73cb702874d85d0a6422444b7e, type: 2}
+  - {fileID: 11400000, guid: 836425c134d7ead47a95fc733fd3afb7, type: 2}
+  - {fileID: 11400000, guid: d1440103708dd6e40bda07556bfa6e18, type: 2}
+  - {fileID: 11400000, guid: a94fd030dec25344bb62dbb2546fba93, type: 2}
+  - {fileID: 11400000, guid: 7d93327fc8f6c2542a055b3c2466abed, type: 2}
+  - {fileID: 11400000, guid: b6d0b425b82231e47b82747dec2e1dfa, type: 2}
   shot:
   - {fileID: 8300000, guid: d8e63c73e6fa0224d87827cac508dd02, type: 3}
   - {fileID: 8300000, guid: 28d1e1b62b86c3e4eb86aeae6b4f559c, type: 3}
   - {fileID: 8300000, guid: 644b0cc027a90d547920028b3d42e746, type: 3}
   shotTail: {fileID: 8300000, guid: 8d590960fac1e9740b92069fb963a4f7, type: 3}
+  shotSuppressed:
+  - {fileID: 8300000, guid: caa7dc1575d7caf46a927964b7d4a682, type: 3}
+  - {fileID: 8300000, guid: 74c29cdeb5b0a5948a970d9a5642ed83, type: 3}
+  - {fileID: 8300000, guid: c5d8b02e74be50d4692b4c3dd499a359, type: 3}
   dryFire: {fileID: 8300000, guid: d176d12b170bf4f479a791877a8c7d49, type: 3}
   magOut: {fileID: 8300000, guid: fdf81e37490a8274e82669193cc921d9, type: 3}
   magIn: {fileID: 8300000, guid: ab46a07a15887424f9e9db582e5f3c0e, type: 3}

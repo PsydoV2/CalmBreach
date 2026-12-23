@@ -19,5 +19,18 @@ namespace CalmBreach
         public AudioClip[] bodyFall;
         public AudioClip[] footstep;
         public AudioClip ambience;
+        [Header("Ausrüstung")]
+        public AudioClip gearSwitch;
+        public AudioClip stance;
+        public AudioClip whoosh;
+        public AudioClip ram;
+        public AudioClip doorBurst;
+        public AudioClip pump;
+        public AudioClip grenadePin;
+        public AudioClip[] grenadeBounce;
+        public AudioClip explosion;
+        public AudioClip explosionTail;
+        public AudioClip flashbang;
+        public AudioClip menuClick;
     }
 }

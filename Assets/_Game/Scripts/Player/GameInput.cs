@@ -8,7 +8,9 @@ namespace CalmBreach
     {
         readonly InputActionMap map = new InputActionMap("Spiel");
 
-        public readonly InputAction Move, Look, Fire, Aim, Sprint, Jump, Reload, LeanLeft, LeanRight, ResetTargets, Panel, Pause;
+        public readonly InputAction Move, Look, Fire, Aim, Sprint, Jump, Reload, LeanLeft, LeanRight, Crouch, Prone, Sneak;
+        public readonly InputAction Primary, Secondary, Special, Wheel, Frag, Flash, Bash, Lamp;
+        public readonly InputAction ResetTargets, Panel, Loadout, Pause;
 
         public GameInput()
         {
@@ -24,9 +26,22 @@ namespace CalmBreach
             Reload = map.AddAction("Reload", InputActionType.Button, "<Keyboard>/r");
             LeanLeft = map.AddAction("LeanLeft", InputActionType.Button, "<Keyboard>/q");
             LeanRight = map.AddAction("LeanRight", InputActionType.Button, "<Keyboard>/e");
+            Crouch = map.AddAction("Crouch", InputActionType.Button, "<Keyboard>/c");
+            Crouch.AddBinding("<Keyboard>/leftCtrl");
+            Prone = map.AddAction("Prone", InputActionType.Button, "<Keyboard>/x");
+            Sneak = map.AddAction("Sneak", InputActionType.Button, "<Keyboard>/leftAlt");
+            Primary = map.AddAction("Primary", InputActionType.Button, "<Keyboard>/1");
+            Secondary = map.AddAction("Secondary", InputActionType.Button, "<Keyboard>/2");
+            Special = map.AddAction("Special", InputActionType.Button, "<Keyboard>/3");
+            Wheel = map.AddAction("Wheel", InputActionType.PassThrough, "<Mouse>/scroll/y");
+            Frag = map.AddAction("Frag", InputActionType.Button, "<Keyboard>/g");
+            Flash = map.AddAction("Flash", InputActionType.Button, "<Keyboard>/v");
+            Bash = map.AddAction("Bash", InputActionType.Button, "<Keyboard>/f");
+            Lamp = map.AddAction("Lamp", InputActionType.Button, "<Keyboard>/l");
             ResetTargets = map.AddAction("ResetTargets", InputActionType.Button, "<Keyboard>/t");
             Panel = map.AddAction("Panel", InputActionType.Button, "<Keyboard>/tab");
             Panel.AddBinding("<Keyboard>/f1");
+            Loadout = map.AddAction("Loadout", InputActionType.Button, "<Keyboard>/b");
             Pause = map.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
             map.Enable();
         }

@@ -1,30 +1,52 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace CalmBreach
 {
-    /// <summary>Bewegt das sichtbare Gewehr: Rückstoßfeder, Anlegen, Mitschwingen, Nachladen, Mündungsfeuer, Hülsen.</summary>
+    /// <summary>Bewegt die sichtbare Waffe und zeigt ihre Anbauteile: Rückstoßfeder, Anlegen, Mitschwingen, Nachladen, Mündungsfeuer, Hülsen.</summary>
     [DefaultExecutionOrder(50)]
     public sealed class WeaponView : MonoBehaviour
     {
         const float FlashTime = 0.045f;
+        const float PumpBackAt = 0.16f;
+        const float PumpTravel = 0.075f;
 
         public Weapon weapon;
         public PlayerMotor motor;
-        public PlayerLook look;
+        public HandMotion motion;
+
+        /// <summary>Verbindet ein Anbauteil mit seinen sichtbaren Teilen an dieser Waffe.</summary>
+        [Serializable]
+        public sealed class Fitting
+        {
+            public AttachmentData data;
+            public GameObject part;
+            [Header("Nur Visiere")]
+            public Transform sight;
+            [Tooltip("Für 1 m Abstand gebaut, leer bei Kimme und Korn")] public Transform reticle;
+            public float sightRadius;
+            public float aimDistance;
+            [Header("Nur Schalldämpfer und Lampen")]
+            public Transform muzzle;
+            public Light lamp;
+        }
 
         [Header("Haltung")]
         public Vector3 hipPosition = new Vector3(0.14f, -0.175f, 0.33f);
         public Vector3 hipEuler = new Vector3(0f, -1.5f, 0f);
-        public float aimDistance = 0.29f;
+        [Tooltip("Abstand des Visiers zum Auge, wenn kein Visier wählbar ist")] public float aimDistance = 0.29f;
         public Vector3 sprintOffset = new Vector3(-0.03f, -0.03f, -0.04f);
         public Vector3 sprintEuler = new Vector3(14f, -32f, 12f);
 
         [Header("Teile")]
         public Transform sight;
-        [Tooltip("Ring und Punkt, gebaut für 1 m Abstand")] public Transform reticle;
-        public float sightRadius = 0.021f;
+        public Fitting[] fittings = new Fitting[0];
         public Transform magazine;
         public Transform bolt;
+        public float boltTravel = 0.055f;
+        [Tooltip("Vorderschaft, der nach jedem Schuss repetiert wird")] public Transform pump;
         public Transform leftHand;
         public Transform ejector;
         public GameObject flash;
@@ -32,8 +54,10 @@ namespace CalmBreach
 
         Spring kickPosition;
         Spring kickRotation;
-        Vector3 sway;
-        float sprintBlend;
+        Fitting optic;
+        Transform bareMuzzle;
+        float pumpClock = 10f;
+        Vector3 pumpRest;
         float flashClock = 1f;
         float flashIntensity;
         float boltKick;
@@ -44,13 +68,42 @@ namespace CalmBreach
             magazineRest = magazine.localPosition;
             boltRest = bolt.localPosition;
             handRest = leftHand.localPosition;
+            if (pump != null) pumpRest = pump.localPosition;
             flashIntensity = flashLight.intensity;
             flash.SetActive(false);
             flashLight.enabled = false;
         }
 
+        /// <summary>Zeigt genau die gewählten Teile.</summary>
+        public void Mount(List<AttachmentData> parts)
+        {
+            if (bareMuzzle == null) bareMuzzle = weapon.muzzle;
+            weapon.muzzle = bareMuzzle;
+            optic = null;
+            foreach (var fitting in fittings)
+            {
+                bool chosen = parts.Contains(fitting.data);
+                if (fitting.part != null) fitting.part.SetActive(chosen);
+                if (!chosen) continue;
+                if (fitting.sight != null) optic = fitting;
+                if (fitting.muzzle != null) weapon.muzzle = fitting.muzzle;
+            }
+            foreach (var fitting in fittings)
+                if (fitting.reticle != null) fitting.reticle.gameObject.SetActive(false);
+            ApplyLight();
+        }
+
+        public void ApplyLight()
+        {
+            foreach (var fitting in fittings)
+                if (fitting.lamp != null) fitting.lamp.enabled = weapon.LightOn;
+        }
+
         void OnEnable()
         {
+            pumpClock = 10f;
+            boltKick = 0f;
+            kickPosition = kickRotation = default;
             weapon.Fired += OnFired;
             weapon.ReloadStageReached += OnReloadStage;
         }
@@ -59,32 +112,41 @@ namespace CalmBreach
         {
             weapon.Fired -= OnFired;
             weapon.ReloadStageReached -= OnReloadStage;
+            motion.BlockSprintPose = false;
         }
 
         void OnFired()
         {
             var feel = Game.I.feel;
-            float factor = weapon.data.recoilFactor;
+            float factor = weapon.Stats.recoil;
             float back = Mathf.Lerp(1f, 0.6f, weapon.AimBlend);
             float turn = Mathf.Lerp(1f, 0.35f, weapon.AimBlend);
 
             kickPosition.Hit(new Vector3(Random.Range(-0.1f, 0.1f) * back, 0.08f, -1f) * (feel.gunKickBack * factor * back), feel.gunSpringFrequency);
             kickRotation.Hit(new Vector3(-feel.gunKickPitch, Random.Range(-0.35f, 0.35f) * feel.gunKickPitch, Random.Range(-1f, 1f) * feel.gunKickRoll) * (factor * turn), feel.gunSpringFrequency);
             boltKick = 1f;
+            pumpClock = 0f;
 
             flashClock = 0f;
-            flash.SetActive(true);
+            flash.SetActive(!weapon.Stats.suppressed);
             flash.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
             flash.transform.localScale = Vector3.one * Random.Range(0.8f, 1.25f) * Mathf.Lerp(1f, 0.55f, weapon.AimBlend);
-            flashLight.enabled = true;
+            flashLight.enabled = !weapon.Stats.suppressed;
 
-            Game.I.fx.EjectCasing(ejector.position, ejector.rotation, motor.Velocity);
+            if (pump == null) Eject();
             Game.I.fx.MuzzleSmoke(weapon.muzzle.position, weapon.muzzle.forward);
         }
+
+        void Eject() => Game.I.fx.EjectCasing(ejector.position, ejector.rotation, motor.Velocity, weapon.data.casingScale);
 
         void OnReloadStage(ReloadStage stage)
         {
             float frequency = Game.I.feel.gunSpringFrequency;
+            if (stage == ReloadStage.Start && pump != null)
+            {
+                if (pumpClock < PumpBackAt) Eject();
+                pumpClock = 10f;
+            }
             if (stage == ReloadStage.MagOut) kickRotation.Hit(new Vector3(2f, 0f, -3f), frequency);
             if (stage == ReloadStage.MagIn)
             {
@@ -109,33 +171,46 @@ namespace CalmBreach
             kickPosition.Step(feel.gunSpringFrequency, feel.gunSpringDamping, dt);
             kickRotation.Step(feel.gunSpringFrequency, feel.gunSpringDamping, dt);
 
-            // Mitschwingen: Die Waffe hängt der Blickbewegung leicht nach.
-            var delta = look.FrameDelta;
-            var swayTarget = new Vector3(Mathf.Clamp(delta.y, -4f, 4f), Mathf.Clamp(-delta.x, -4f, 4f), Mathf.Clamp(-delta.x, -4f, 4f) * 0.8f) * feel.swayAmount;
-            sway = Vector3.Lerp(sway, swayTarget, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
-
-            float phase = motor.StepPhase * Mathf.PI;
-            float walk = motor.MoveWeight * feel.bobAmount * calm;
-            var bob = new Vector3(Mathf.Sin(phase) * 0.009f, -Mathf.Abs(Mathf.Cos(phase)) * 0.011f + 0.005f, 0f) * walk;
-            float breath = Mathf.Sin(Time.time * 1.7f) * 0.0016f * calm;
-
-            bool sprinting = motor.Sprinting && !weapon.Reloading;
-            sprintBlend = Mathf.MoveTowards(sprintBlend, sprinting ? 1f : 0f, dt * (sprinting ? 6f : 14f));
-            float run = Mathf.SmoothStep(0f, 1f, sprintBlend) * (1f - aim);
+            motion.BlockSprintPose = weapon.Reloading;
+            float run = motion.Run * (1f - aim);
 
             var reloadPose = AnimateReload(out var reloadEuler);
 
-            var euler = Vector3.Lerp(hipEuler, Vector3.zero, aim) + sprintEuler * run + reloadEuler + sway * calm;
+            var euler = Vector3.Lerp(hipEuler, Vector3.zero, aim) + sprintEuler * run + reloadEuler + motion.Sway * calm;
             var rotation = Quaternion.Euler(euler) * Quaternion.Euler(kickRotation.Value);
-            var aimPosition = new Vector3(0f, 0f, aimDistance) - transform.InverseTransformPoint(sight.position);
-            transform.localRotation = rotation;
-            transform.localPosition = Vector3.Lerp(hipPosition, aimPosition, aim) + sprintOffset * run + reloadPose + bob + Vector3.up * breath + kickPosition.Value;
+            var line = optic != null ? optic.sight : sight;
+            var aimPosition = new Vector3(0f, 0f, optic != null ? optic.aimDistance : aimDistance) - transform.InverseTransformPoint(line.position);
+            var position = Vector3.Lerp(hipPosition, aimPosition, aim) + sprintOffset * run + reloadPose + motion.Bob * calm + kickPosition.Value;
 
             boltKick = Mathf.MoveTowards(boltKick, 0f, dt / 0.06f);
-            if (!weapon.Reloading) bolt.localPosition = boltRest + Vector3.back * (0.055f * boltKick);
+            if (!weapon.Reloading)
+            {
+                // Bei leerem Magazin bleibt der Verschluss hinten stehen.
+                float back = weapon.Ammo == 0 ? 1f : boltKick;
+                bolt.localPosition = boltRest + Vector3.back * (boltTravel * back);
+                AnimatePump(dt);
+            }
+            motion.Place(weapon, position, rotation);
 
             UpdateFlash(dt);
             UpdateReticle();
+        }
+
+        void AnimatePump(float dt)
+        {
+            if (pump == null) return;
+            const float forwardAt = 0.34f, end = 0.5f;
+            float before = pumpClock;
+            pumpClock += dt;
+            if (before < PumpBackAt && pumpClock >= PumpBackAt)
+            {
+                Game.I.sound.Play(Game.I.sounds.pump, Game.I.feel.volumeMechanics, 0.04f);
+                Eject();
+            }
+            float pull = Mathf.SmoothStep(0f, 1f, (pumpClock - PumpBackAt) / 0.1f) * (1f - Mathf.SmoothStep(0f, 1f, (pumpClock - forwardAt) / (end - forwardAt)));
+            var offset = Vector3.back * (PumpTravel * pull);
+            pump.localPosition = pumpRest + offset;
+            leftHand.localPosition = handRest + offset;
         }
 
         Vector3 AnimateReload(out Vector3 euler)
@@ -150,8 +225,9 @@ namespace CalmBreach
             }
 
             var data = weapon.data;
-            float main = weapon.ReloadClock / data.reloadTime;
-            float total = data.reloadTime + (weapon.ReloadCharges ? data.chargeTime : 0f);
+            float time = weapon.Stats.reloadTime;
+            float main = weapon.ReloadClock / time;
+            float total = time + (weapon.ReloadCharges ? data.chargeTime : 0f);
             float remaining = total - weapon.ReloadClock;
             float raised = Mathf.SmoothStep(0f, 1f, weapon.ReloadClock / 0.18f) * Mathf.SmoothStep(0f, 1f, remaining / 0.2f);
 
@@ -166,15 +242,23 @@ namespace CalmBreach
             var handAtMag = magazineRest + new Vector3(0f, -0.1f, 0f) + (fresh ? magOffset : Vector3.down * 0.05f);
             float grab = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, Weapon.MagOutAt, main));
             float release = weapon.ReloadCharges
-                ? Mathf.SmoothStep(0f, 1f, (weapon.ReloadClock - data.reloadTime) / 0.12f)
+                ? Mathf.SmoothStep(0f, 1f, (weapon.ReloadClock - time) / 0.12f)
                 : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.82f, 1f, main));
             leftHand.localPosition = Vector3.Lerp(handRest, handAtMag, grab * (1f - release));
 
             if (weapon.ReloadCharges)
             {
-                float charge = (weapon.ReloadClock - data.reloadTime) / data.chargeTime;
-                float pull = Mathf.InverseLerp(0.05f, Weapon.BoltBackAt, charge) * (1f - Mathf.InverseLerp(Weapon.BoltForwardAt - 0.05f, Weapon.BoltForwardAt, charge));
-                bolt.localPosition = boltRest + Vector3.back * (0.07f * pull);
+                float charge = (weapon.ReloadClock - time) / data.chargeTime;
+                float pull = Mathf.InverseLerp(0.05f, Weapon.BoltBackAt, charge);
+                float shut = 1f - Mathf.InverseLerp(Weapon.BoltForwardAt - 0.05f, Weapon.BoltForwardAt, charge);
+                // Der Verschluss steht nach dem letzten Schuss schon offen.
+                bolt.localPosition = boltRest + Vector3.back * (boltTravel * (1f + 0.27f * pull) * shut);
+                if (pump != null)
+                {
+                    var offset = Vector3.back * (PumpTravel * pull * shut);
+                    pump.localPosition = pumpRest + offset;
+                    leftHand.localPosition += offset;
+                }
             }
 
             euler = new Vector3(-16f, 10f, -38f) * raised;
@@ -195,11 +279,14 @@ namespace CalmBreach
         /// <summary>Wie bei einem echten Holovisier liegt das Absehen immer auf der Schusslinie, egal wie die Waffe steht.</summary>
         void UpdateReticle()
         {
+            if (optic == null || optic.reticle == null) return;
             var eye = weapon.eye;
-            var plane = new Plane(sight.forward, sight.position);
+            var line = optic.sight;
+            var reticle = optic.reticle;
+            var plane = new Plane(line.forward, line.position);
             var ray = new Ray(eye.position, eye.forward);
-            bool visible = plane.Raycast(ray, out float distance) && Vector3.Distance(ray.GetPoint(distance), sight.position) < sightRadius;
-            visible &= weapon.AimBlend > 0.4f;
+            bool visible = plane.Raycast(ray, out float distance) && Vector3.Distance(ray.GetPoint(distance), line.position) < optic.sightRadius;
+            visible &= weapon.AimBlend > 0.4f && !motion.Inspecting;
             reticle.gameObject.SetActive(visible);
             if (!visible) return;
             reticle.SetPositionAndRotation(ray.GetPoint(distance), eye.rotation);

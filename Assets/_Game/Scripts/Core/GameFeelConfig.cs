@@ -55,6 +55,19 @@ namespace CalmBreach
         [Feel("Versatz (m)", 0f, 0.8f)] public float leanOffset = 0.45f;
         [Feel("Lehnzeit (s)", 0.03f, 0.5f)] public float leanTime = 0.16f;
 
+        [Header("Haltung")]
+        [Feel("Wechselzeit (s)", 0.05f, 0.8f, "Stehen zu Ducken, Ducken zu Liegen")] public float stanceTime = 0.2f;
+        [Feel("Tempo geduckt (m/s)", 0.5f, 5f)] public float crouchSpeed = 2.4f;
+        [Feel("Tempo liegend (m/s)", 0.3f, 3f)] public float proneSpeed = 1.1f;
+        [Feel("Tempo schleichend (m/s)", 0.5f, 4f)] public float sneakSpeed = 1.9f;
+        [Feel("Rückstoß geduckt", 0.2f, 1f)] public float crouchRecoil = 0.85f;
+        [Feel("Rückstoß liegend", 0.2f, 1f)] public float proneRecoil = 0.6f;
+
+        [Header("Ausrüstung")]
+        [Feel("Waffenwechsel (s)", 0.05f, 1f)] public float swapTime = 0.34f;
+        [Feel("Wurfweite (m/s)", 5f, 22f)] public float throwSpeed = 12.5f;
+        [Feel("Eigene Blendung", 0f, 1f, "0 = Blendgranaten blenden dich nie")] public float selfFlash = 0.6f;
+
         [Header("Steuerung")]
         [Feel("Mausempfindlichkeit", 0.1f, 4f)] public float mouseSensitivity = 1f;
         [Feel("Empfindlichkeit beim Zielen", 0.2f, 1.5f)] public float aimSensitivity = 0.75f;
@@ -66,6 +79,7 @@ namespace CalmBreach
 
         [Header("Ton")]
         [Feel("Gesamt", 0f, 1f)] public float volumeMaster = 0.85f;
+        [Feel("Klanghelligkeit (kHz)", 0.8f, 12f, "Kleiner klingt dumpfer, wirkt auf alle Geräusche")] public float soundBrightness = 3.5f;
         [Feel("Schuss", 0f, 1f)] public float volumeShot = 0.8f;
         [Feel("Raumhall", 0f, 1f)] public float volumeTail = 0.6f;
         [Feel("Treffer und Kill", 0f, 1f)] public float volumeFeedback = 0.7f;

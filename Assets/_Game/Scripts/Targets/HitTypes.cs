@@ -11,6 +11,8 @@ namespace CalmBreach
         public Vector3 Direction;
         public float Damage;
         public float ImpactFactor;
+        /// <summary>Stumpfer Schlag: wirft um, blutet aber nicht.</summary>
+        public bool Blunt;
     }
 
     /// <summary>Alles, was auf einen Schuss reagiert.</summary>

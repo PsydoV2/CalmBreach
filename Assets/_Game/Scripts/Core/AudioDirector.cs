@@ -9,6 +9,7 @@ namespace CalmBreach
 
         AudioSource[] pool;
         AudioSource ambience;
+        AudioLowPassFilter tone;
         int next;
 
         void Awake()
@@ -34,6 +35,8 @@ namespace CalmBreach
         {
             ambience.clip = Game.I.sounds.ambience;
             ambience.Play();
+            tone = Game.I.look.cam.gameObject.AddComponent<AudioLowPassFilter>();
+            tone.lowpassResonanceQ = 0.7f;
         }
 
         void Update()
@@ -41,6 +44,7 @@ namespace CalmBreach
             var feel = Game.I.feel;
             AudioListener.volume = feel.volumeMaster;
             ambience.volume = feel.volumeAmbience;
+            tone.cutoffFrequency = feel.soundBrightness * 1000f;
         }
 
         public void Play(AudioClip[] clips, float volume, float jitter, Vector3? at = null)

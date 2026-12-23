@@ -2,14 +2,15 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Verteilt die Eingaben an Bewegung, Blick und Waffe und verwaltet Pause, Regler-Panel und Mauszeiger.</summary>
+    /// <summary>Verteilt die Eingaben an Bewegung, Blick und Ausrüstung und verwaltet Menüs und Mauszeiger.</summary>
     [DefaultExecutionOrder(-100)]
     public sealed class PlayerController : MonoBehaviour
     {
         public PlayerMotor motor;
         public PlayerLook look;
-        public Weapon weapon;
+        public Arsenal arsenal;
         public TargetGroup[] targetGroups;
+        [Tooltip("Das Spiel beginnt mit der Ausrüstungswahl")] public bool chooseLoadoutFirst = true;
 
         GameInput input;
         bool waitForFireRelease;
@@ -32,7 +33,7 @@ namespace CalmBreach
             if (focused && isActiveAndEnabled && !MenuOpen) SetCursor(true);
         }
 
-        static bool MenuOpen => Game.I != null && (Game.I.hud.PanelOpen || Game.I.hud.PauseOpen);
+        static bool MenuOpen => Game.I != null && Game.I.hud.MenuOpen;
 
         static void SetCursor(bool locked)
         {
@@ -43,15 +44,14 @@ namespace CalmBreach
         void Update()
         {
             var hud = Game.I.hud;
-            bool wasOpen = MenuOpen;
-
-            if (input.Panel.WasPressedThisFrame() && !hud.PauseOpen) hud.PanelOpen = !hud.PanelOpen;
-            if (input.Pause.WasPressedThisFrame())
+            if (chooseLoadoutFirst)
             {
-                if (hud.PanelOpen) hud.PanelOpen = false;
-                else hud.PauseOpen = !hud.PauseOpen;
+                // Erst hier, weil alle Startroutinen dann gelaufen sind.
+                chooseLoadoutFirst = false;
+                hud.LoadoutOpen = true;
             }
-
+            bool wasOpen = MenuOpen;
+            ToggleMenus(hud);
             Game.I.clock.Paused = hud.PauseOpen;
 
             bool open = MenuOpen;
@@ -61,34 +61,73 @@ namespace CalmBreach
             menuWasOpen = open;
             if (waitForFireRelease && !open && !input.Fire.IsPressed()) waitForFireRelease = false;
 
+            var item = arsenal.Current;
             if (open)
             {
-                motor.SetInput(Vector2.zero, false, false);
-                weapon.SetTrigger(false, false);
+                motor.SetInput(Vector2.zero, false, false, false);
+                item.SetTrigger(false, false);
+                item.SetAim(false);
                 look.SetLean(0f);
+                arsenal.grenades.Cancel();
                 return;
             }
 
+            ReadEquipment();
+            item = arsenal.Current;
             bool fire = input.Fire.IsPressed() && !waitForFireRelease;
             bool aim = input.Aim.IsPressed();
             var move = input.Move.ReadValue<Vector2>();
-            bool sprint = input.Sprint.IsPressed() && move.y > 0.1f && !aim && !fire;
+            bool sneak = input.Sneak.IsPressed();
+            bool sprint = input.Sprint.IsPressed() && move.y > 0.1f && !aim && !fire && !sneak;
+
+            if (input.Crouch.WasPressedThisFrame()) motor.Toggle(Stance.Geduckt);
+            if (input.Prone.WasPressedThisFrame()) motor.Toggle(Stance.Liegend);
 
             look.AddLook(input.LookDelta);
-            look.SetLean(sprint ? 0f : input.Lean);
-            motor.SetInput(move, sprint, input.Jump.WasPressedThisFrame());
-            weapon.SetAim(aim);
-            weapon.SetTrigger(fire, input.Fire.WasPressedThisFrame() && !waitForFireRelease);
-            if (input.Reload.WasPressedThisFrame()) weapon.Reload();
+            look.SetLean(motor.Sprinting ? 0f : input.Lean);
+            motor.SetInput(move, sprint, sneak, input.Jump.WasPressedThisFrame());
+            item.SetAim(aim);
+            item.SetTrigger(fire, input.Fire.WasPressedThisFrame() && !waitForFireRelease);
+            if (input.Reload.WasPressedThisFrame()) item.Reload();
             if (input.ResetTargets.WasPressedThisFrame()) ResetRange();
         }
 
-        /// <summary>Puppen aufstellen, Wände flicken, Blut und Einschüsse entfernen.</summary>
+        void ToggleMenus(Hud hud)
+        {
+            if (input.Panel.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen) hud.PanelOpen = !hud.PanelOpen;
+            if (input.Loadout.WasPressedThisFrame() && !hud.PauseOpen && !hud.PanelOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
+            if (!input.Pause.WasPressedThisFrame()) return;
+            if (hud.PanelOpen) hud.PanelOpen = false;
+            else if (hud.LoadoutOpen) hud.LoadoutOpen = false;
+            else hud.PauseOpen = !hud.PauseOpen;
+        }
+
+        void ReadEquipment()
+        {
+            if (input.Primary.WasPressedThisFrame()) arsenal.Select(0);
+            if (input.Secondary.WasPressedThisFrame()) arsenal.Select(1);
+            if (input.Special.WasPressedThisFrame()) arsenal.Select(2);
+            float wheel = input.Wheel.ReadValue<float>();
+            if (input.Wheel.WasPerformedThisFrame() && wheel != 0f) arsenal.Cycle(wheel > 0f ? -1 : 1);
+
+            var grenades = arsenal.grenades;
+            if (input.Frag.WasPressedThisFrame()) grenades.Prepare(GrenadeKind.Splitter);
+            if (input.Flash.WasPressedThisFrame()) grenades.Prepare(GrenadeKind.Blend);
+            if (input.Frag.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Splitter);
+            if (input.Flash.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Blend);
+
+            if (input.Bash.WasPressedThisFrame()) arsenal.Current.Bash();
+            if (input.Lamp.WasPressedThisFrame() && arsenal.Current.Gun != null) arsenal.Current.Gun.ToggleLight();
+        }
+
+        /// <summary>Puppen aufstellen, Türen schließen, Wände flicken, Spuren entfernen, Munition auffüllen.</summary>
         public void ResetRange()
         {
+            foreach (var door in FindObjectsByType<Door>()) door.Close();
+            foreach (var panel in FindObjectsByType<PerforatedPanel>()) panel.Repair();
             Game.I.fx.ClearDecals();
             foreach (var group in targetGroups) group.ResetAll();
-            foreach (var panel in FindObjectsByType<PerforatedPanel>()) panel.Repair();
+            arsenal.Refill();
         }
     }
 }

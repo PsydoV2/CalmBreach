@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CalmBreach
@@ -7,7 +8,7 @@ namespace CalmBreach
 
     /// <summary>Schießen, Zielen und Nachladen. Das Aussehen übernimmt WeaponView.</summary>
     [DefaultExecutionOrder(-80)]
-    public sealed class Weapon : MonoBehaviour
+    public sealed class Weapon : HeldItem
     {
         const float FireBuffer = 0.15f;
         // Ein Ruckler verbraucht höchstens so viel vom Puffer, sonst ginge der Klick verloren.
@@ -22,6 +23,8 @@ namespace CalmBreach
         public Transform eye;
         public Transform muzzle;
         public PlayerLook look;
+        public PlayerMotor motor;
+        public WeaponView view;
 
         bool triggerHeld;
         bool aimHeld;
@@ -29,35 +32,68 @@ namespace CalmBreach
         float nextShot;
         float reloadClock;
         bool reloadCharges;
+        Door breached;
         ReloadStage stage = ReloadStage.Done;
 
         public event Action Fired;
         public event Action<ReloadStage> ReloadStageReached;
 
         public int Ammo { get; private set; }
-        public float AimBlend { get; private set; }
+        public WeaponStats Stats { get; private set; }
+        public bool LightOn { get; private set; } = true;
+        float aimBlend;
+        public override float AimBlend => aimBlend;
+        public override float Zoom => Stats.zoom;
+        public override Weapon Gun => this;
         public bool Reloading => stage != ReloadStage.Done;
         public bool ReloadCharges => reloadCharges;
         /// <summary>Sekunden seit Beginn des Nachladens.</summary>
         public float ReloadClock => reloadClock;
 
-        void Awake() => Ammo = data.magazineSize;
+        /// <summary>Baut die gewählten Teile an und übernimmt ihre Werte.</summary>
+        public void Configure(List<AttachmentData> parts)
+        {
+            Stats = WeaponStats.From(data, parts);
+            view.Mount(parts);
+        }
 
-        public void SetAim(bool held) => aimHeld = held;
+        public void Refill()
+        {
+            stage = ReloadStage.Done;
+            Ammo = Stats.magazineSize;
+        }
 
-        public void SetTrigger(bool held, bool pressed)
+        public void ToggleLight()
+        {
+            LightOn = !LightOn;
+            view.ApplyLight();
+            Game.I.sound.Play(Game.I.sounds.menuClick, Game.I.feel.volumeMechanics * 0.5f, 0.03f);
+        }
+
+        void OnDisable()
+        {
+            // Beim Wegstecken bricht das Nachladen ab.
+            stage = ReloadStage.Done;
+            aimBlend = 0f;
+            fireBuffer = 0f;
+            aimHeld = triggerHeld = false;
+        }
+
+        public override void SetAim(bool held) => aimHeld = held;
+
+        public override void SetTrigger(bool held, bool pressed)
         {
             triggerHeld = held;
             if (!pressed) return;
 
             fireBuffer = FireBuffer;
-            if (Ammo == 0 && !Reloading)
+            if (Ammo == 0 && !Reloading && Ready)
                 Game.I.sound.Play(data.dryFire, Game.I.feel.volumeMechanics, 0.03f);
         }
 
-        public void Reload()
+        public override void Reload()
         {
-            if (Reloading || Ammo == data.magazineSize) return;
+            if (!Ready || Reloading || Ammo == Stats.magazineSize) return;
             reloadCharges = Ammo == 0;
             reloadClock = 0f;
             Reach(ReloadStage.Start);
@@ -65,8 +101,9 @@ namespace CalmBreach
 
         void Update()
         {
-            float aimStep = Time.unscaledDeltaTime / Mathf.Max(0.01f, Game.I.feel.aimTime);
-            AimBlend = Mathf.MoveTowards(AimBlend, aimHeld && !Reloading ? 1f : 0f, aimStep);
+            float aimStep = Time.unscaledDeltaTime / Mathf.Max(0.01f, Game.I.feel.aimTime * Stats.aimTime);
+            aimBlend = Mathf.MoveTowards(aimBlend, aimHeld && Ready && !Reloading ? 1f : 0f, aimStep);
+            if (!Ready) return; // ein Klick beim Ziehen bleibt im Puffer
 
             if (Reloading)
             {
@@ -98,25 +135,37 @@ namespace CalmBreach
             var feel = game.feel;
             Ammo--;
 
-            game.sound.Play(data.shot, feel.volumeShot, 0.03f);
-            game.sound.Play(data.shotTail, feel.volumeShot * feel.volumeTail, 0.04f);
+            game.sound.Play(Stats.suppressed ? data.shotSuppressed : data.shot, feel.volumeShot * (Stats.suppressed ? 0.7f : 1f), 0.03f);
+            game.sound.Play(data.shotTail, feel.volumeShot * feel.volumeTail * (Stats.suppressed ? 0.18f : 1f), 0.04f);
 
-            float spread = Mathf.Lerp(data.hipSpread, data.aimSpread, AimBlend);
+            float spread = Mathf.Lerp(Stats.hipSpread, data.aimSpread, AimBlend);
             var offset = UnityEngine.Random.insideUnitCircle * spread;
             var direction = eye.rotation * Quaternion.Euler(offset.y, offset.x, 0f) * Vector3.forward;
 
             // Bewegte Puppen verschieben ihre Trefferflächen erst im nächsten Physikschritt, hier zählt das aktuelle Bild.
             Physics.SyncTransforms();
-            game.fx.Tracer(muzzle.position, Travel(eye.position, direction));
+            var best = HitResult.None;
+            for (int i = 0; i < data.pellets; i++)
+            {
+                var scatter = UnityEngine.Random.insideUnitCircle * data.pelletSpread;
+                var path = Quaternion.LookRotation(direction, eye.up) * Quaternion.Euler(scatter.y, scatter.x, 0f) * Vector3.forward;
+                var end = Travel(eye.position, path, ref best);
+                if (i < 3) game.fx.Tracer(muzzle.position, end);
+            }
+            // Erst nach allen Schrotkugeln, sonst träfen die letzten ein Türblatt, das schon wegfliegt.
+            if (breached != null) breached.Breach(direction);
+            breached = null;
+            game.ReportHit(best);
 
-            look.Kick(data.recoilFactor);
+            look.Kick(Stats.recoil * motor.RecoilFactor);
             Fired?.Invoke();
         }
 
         /// <summary>Verfolgt die Kugel durch Wände und Türen, bis sie etwas aufhält. Gibt den Endpunkt zurück.</summary>
-        Vector3 Travel(Vector3 origin, Vector3 direction)
+        Vector3 Travel(Vector3 origin, Vector3 direction, ref HitResult best)
         {
             var game = Game.I;
+            var start = origin;
             float damage = data.damage;
             float left = data.range;
 
@@ -128,6 +177,11 @@ namespace CalmBreach
                 bool canPass = layer < data.maxLayers;
                 if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && (canPass || panel.IsOpen(hit.point)))
                 {
+                    if (data.breachRange > 0f && hit.distance + Vector3.Distance(start, origin) < data.breachRange)
+                    {
+                        var door = panel.GetComponentInParent<Door>();
+                        if (door != null && Vector3.Distance(door.lockPoint.position, hit.point) < 0.5f) breached = door;
+                    }
                     if (panel.Punch(hit.point, direction, data.holeRadius, out exit))
                     {
                         game.fx.PanelPunch(panel, hit.point, exit, direction);
@@ -149,14 +203,15 @@ namespace CalmBreach
                     if (target == null) game.fx.Impact(hit, direction);
                     else
                     {
-                        game.ReportHit(target.TakeHit(new HitInfo
+                        var result = target.TakeHit(new HitInfo
                         {
                             Point = hit.point,
                             Normal = hit.normal,
                             Direction = direction,
                             Damage = damage,
                             ImpactFactor = data.impactFactor
-                        }));
+                        });
+                        if (result > best) best = result;
                     }
                     return hit.point;
                 }
@@ -191,8 +246,8 @@ namespace CalmBreach
         void UpdateReload()
         {
             reloadClock += Time.deltaTime;
-            float main = reloadClock / data.reloadTime;
-            float charge = data.chargeTime > 0f ? (reloadClock - data.reloadTime) / data.chargeTime : 1f;
+            float main = reloadClock / Stats.reloadTime;
+            float charge = data.chargeTime > 0f ? (reloadClock - Stats.reloadTime) / data.chargeTime : 1f;
 
             if (stage == ReloadStage.Start && main >= MagOutAt) Reach(ReloadStage.MagOut);
             if (stage == ReloadStage.MagOut && main >= MagInAt) Reach(ReloadStage.MagIn);
@@ -216,7 +271,7 @@ namespace CalmBreach
             {
                 case ReloadStage.MagOut: Game.I.sound.Play(data.magOut, volume, 0.03f); break;
                 case ReloadStage.MagIn:
-                    Ammo = data.magazineSize;
+                    Ammo = Stats.magazineSize;
                     Game.I.sound.Play(data.magIn, volume, 0.03f);
                     break;
                 case ReloadStage.BoltBack: Game.I.sound.Play(data.boltBack, volume, 0.03f); break;

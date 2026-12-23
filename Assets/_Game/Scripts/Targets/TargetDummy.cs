@@ -14,6 +14,8 @@ namespace CalmBreach
         public Hitbox[] bones;
         public Transform pelvis;
         public Transform chest;
+        public Transform head;
+        [Tooltip("Beide Oberarme, danach beide Unterarme")] public Transform[] arms;
 
         Renderer[] renderers;
         Color[] colors;
@@ -21,6 +23,9 @@ namespace CalmBreach
         Vector3[] restPositions;
         Quaternion[] restRotations;
         float health;
+        float stunnedUntil;
+        float stun;
+        [HideInInspector] public Hitbox chestBone;
         float flash;
         Vector3[] flinch;
         float poolAt = float.PositiveInfinity;
@@ -31,10 +36,12 @@ namespace CalmBreach
         public event Action<TargetDummy> Died;
         public bool Alive { get; private set; } = true;
         public float Health => health;
+        public bool Stunned => Alive && Time.time < stunnedUntil;
 
         void Awake()
         {
             health = maxHealth;
+            chestBone = chest.GetComponent<Hitbox>();
             restPositions = new Vector3[bones.Length];
             restRotations = new Quaternion[bones.Length];
             flinch = new Vector3[bones.Length];
@@ -59,14 +66,17 @@ namespace CalmBreach
         {
             flash = 1f;
             var game = Game.I;
-            game.fx.Blood(hit.Point, hit.Direction, bone.head ? 1.5f : 1f);
-            game.fx.Wound(hit.Point, hit.Normal, bone.transform);
+            if (!hit.Blunt)
+            {
+                game.fx.Blood(hit.Point, hit.Direction, (bone.head ? 1.5f : 1f) * Mathf.Clamp(hit.Damage / 45f, 0.35f, 1.6f));
+                game.fx.Wound(hit.Point, hit.Normal, bone.transform);
+            }
             game.sound.Play(game.sounds.impactBody, game.feel.volumeFeedback * 0.8f, 0.1f, hit.Point);
 
             if (!Alive)
             {
                 // Liegende Puppen reagieren noch, geben aber keine Trefferwertung mehr.
-                bone.body.AddForceAtPosition(hit.Direction * (game.feel.ragdollForce * 0.55f), hit.Point, ForceMode.VelocityChange);
+                bone.body.AddForceAtPosition(hit.Direction * (game.feel.ragdollForce * 0.55f * hit.ImpactFactor), hit.Point, ForceMode.VelocityChange);
                 return HitResult.None;
             }
 
@@ -101,7 +111,7 @@ namespace CalmBreach
             foreach (var part in bones)
                 if (part.damageFactor < 1f) part.body.AddTorque(UnityEngine.Random.insideUnitSphere * feel.ragdollSpin, ForceMode.VelocityChange);
 
-            poolAt = Time.time + 1.1f;
+            if (!hit.Blunt) poolAt = Time.time + 1.1f;
             nextThud = Time.time + 0.12f;
             Died?.Invoke(this);
         }
@@ -115,6 +125,12 @@ namespace CalmBreach
                 if (bones[i] == bone) flinch[i] += axis * (bone.damageFactor < 1f ? 1.4f : 0.7f);
                 else if (bones[i].transform == chest) flinch[i] += axis * 0.35f;
             }
+        }
+
+        /// <summary>Geblendet oder überrumpelt: hält sich die Augen zu und taumelt.</summary>
+        public void Stun(float seconds)
+        {
+            if (Alive) stunnedUntil = Mathf.Max(stunnedUntil, Time.time + seconds);
         }
 
         public void OnBoneCollision(Collision collision)
@@ -138,6 +154,7 @@ namespace CalmBreach
                 flinch[i] = Vector3.zero;
             }
             health = maxHealth;
+            stunnedUntil = stun = 0f;
             pop = 0f;
             pelvis.localScale = Vector3.one * 0.01f;
             Alive = true;
@@ -159,6 +176,7 @@ namespace CalmBreach
 
             if (Alive)
             {
+                stun = Mathf.MoveTowards(stun, Stunned ? 1f : 0f, dt / 0.25f);
                 float recover = 1f - Mathf.Exp(-8f * dt);
                 float breath = Mathf.Sin(Time.time * 1.6f + transform.position.x) * 1.2f;
                 for (int i = 0; i < bones.Length; i++)
@@ -166,6 +184,7 @@ namespace CalmBreach
                     flinch[i] = Vector3.Lerp(flinch[i], Vector3.zero, recover);
                     var turn = flinch[i];
                     if (bones[i].transform == chest) turn.x += breath;
+                    if (stun > 0f) turn += StunPose(bones[i].transform) * Mathf.SmoothStep(0f, 1f, stun);
                     bones[i].transform.localRotation = Quaternion.AngleAxis(turn.magnitude, turn) * restRotations[i];
                 }
 
@@ -186,6 +205,17 @@ namespace CalmBreach
             flash = Mathf.MoveTowards(flash, 0f, dt / FlashTime);
             if (flash > 0f || wasFlashing) ApplyFlash();
             wasFlashing = flash > 0f;
+        }
+
+        // Vorne ist -Z, positive Drehung um X hebt die Arme nach vorn.
+        Vector3 StunPose(Transform bone)
+        {
+            float t = Time.time * 2.6f + transform.position.x;
+            if (bone == chest) return new Vector3(-16f + Mathf.Sin(t) * 5f, 0f, Mathf.Cos(t * 0.8f) * 9f);
+            if (bone == head) return new Vector3(-18f, Mathf.Sin(t * 1.3f) * 12f, 0f);
+            int arm = Array.IndexOf(arms, bone);
+            if (arm < 0) return Vector3.zero;
+            return new Vector3(arm < 2 ? 62f : 108f, 0f, 0f);
         }
 
         void ApplyFlash()
