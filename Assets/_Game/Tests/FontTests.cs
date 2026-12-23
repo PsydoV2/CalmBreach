@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace CalmBreach.Tests
 {
@@ -11,6 +12,22 @@ namespace CalmBreach.Tests
     [Category("Haus")]
     public sealed class FontTests : PictureFixture
     {
+        /// <summary>Der neue Textgenerator verzerrt die Schrift nur in manchen Programmstarts, deshalb wird hier die Einstellung selbst geprüft.</summary>
+        [UnityTest]
+        public IEnumerator Alle_Texte_nutzen_den_klassischen_Generator()
+        {
+            foreach (string scene in new[] { Game.HouseScene, Game.RangeScene })
+            {
+                yield return SceneManager.LoadSceneAsync(scene);
+                yield return null;
+                var root = Game.I.hud.GetComponent<UIDocument>().rootVisualElement;
+                Assert.AreEqual(TextGeneratorType.Standard, root.style.unityTextGenerator.value);
+                var texts = root.Query<TextElement>().ToList();
+                Assert.Greater(texts.Count, 50);
+                foreach (var text in texts) Assert.AreEqual(TextGeneratorType.Standard, text.resolvedStyle.unityTextGenerator, text.text);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Schrift_uebersteht_Szenenwechsel()
         {

@@ -12,10 +12,12 @@ namespace CalmBreach
 
         /// <summary>
         /// Bahnschrift gehört zu Windows. Fehlt sie, bleibt die Standardschrift.
-        /// Alle Szenen teilen sich ein Schriftobjekt: Wird es mit einer Szene entsorgt, zeichnet das Textsystem danach verzerrte Buchstaben.
+        /// Alle Szenen teilen sich ein Schriftobjekt.
+        /// Der klassische Textgenerator ist Absicht: Der neue von Unity 6.7 zeichnete in 11 von 40 Programmstarts riesige oder verzerrte Buchstaben.
         /// </summary>
         public static void ApplyFont(VisualElement root)
         {
+            root.style.unityTextGenerator = TextGeneratorType.Standard;
             if (font == null)
             {
                 font = FontAsset.CreateFontAsset("Bahnschrift", "Regular", 64);
