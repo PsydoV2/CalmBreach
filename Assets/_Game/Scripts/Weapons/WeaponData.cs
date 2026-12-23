@@ -31,6 +31,7 @@ namespace CalmBreach
         [Range(0f, 4f)] public float impactFactor = 1f;
         [Tooltip("Faktor auf die Anlegezeit, kleiner ist schneller")] [Range(0.3f, 2f)] public float aimTimeFactor = 1f;
         [Range(0.3f, 3f)] public float casingScale = 1f;
+        [Tooltip("Faktor auf das Lauftempo")] [Range(0.5f, 1.3f)] public float speedFactor = 1f;
 
         [Header("Nachladen")]
         [Min(0.2f)] public float reloadTime = 1.25f;

@@ -20,6 +20,9 @@ namespace CalmBreach
         AudioSource[] tails;
         AudioLowPassFilter tone;
         HelmetFilter helmet;
+
+        /// <summary>Aktiver Gehörschutz: Schritte und Stimmen rücken deutlich näher.</summary>
+        public bool KeenEars { get; set; }
         Transform ear;
         int nextVoice;
         int tail;
@@ -91,6 +94,7 @@ namespace CalmBreach
 
             AudioListener.volume = feel.volumeMaster;
             helmet.amount = feel.helmetSound;
+            helmet.lift = KeenEars ? 2.8f : 1.6f;
             tone.cutoffFrequency = feel.soundTone * 1000f * Mathf.Pow(0.06f, muffle) * Mathf.Lerp(1f, 0.4f, Game.I.clock.Focus);
             if (room != null) room.room = feel.volumeTail > 0.01f ? Mathf.RoundToInt(Mathf.Max(-10000f, 2000f * Mathf.Log10(feel.volumeTail) - 900f)) : -10000;
 

@@ -107,9 +107,10 @@ namespace CalmBreach
             var eye = game.look.cam.transform;
             var toFlash = center - eye.position;
             if (toFlash.magnitude > radius * 1.6f || Blocked(center, eye.position)) return;
-            game.sound.Muffle((1f - toFlash.magnitude / (radius * 1.6f)) * game.feel.selfFlash);
+            float shade = game.look.arsenal.Loadout.Dazzle;
+            game.sound.Muffle((1f - toFlash.magnitude / (radius * 1.6f)) * game.feel.selfFlash * shade);
             float facing = Mathf.InverseLerp(-0.1f, 0.85f, Vector3.Dot(eye.forward, toFlash.normalized));
-            game.hud.Blind(facing * (1f - toFlash.magnitude / (radius * 2.2f)) * game.feel.selfFlash);
+            game.hud.Blind(facing * (1f - toFlash.magnitude / (radius * 2.2f)) * game.feel.selfFlash * shade);
         }
 
         /// <summary>Alle stehenden Ziele im Umkreis. Trockenbau und Türen dämpfen, Festes schützt ganz.</summary>

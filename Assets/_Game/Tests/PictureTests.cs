@@ -14,7 +14,7 @@ namespace CalmBreach.Tests
         void Fit(int slot, params string[] names)
         {
             var weapon = (Weapon)Arsenal.ItemIn(slot);
-            var parts = slot == 0 ? Arsenal.Loadout.primaryParts : Arsenal.Loadout.secondaryParts;
+            var parts = slot == 0 ? Arsenal.Loadout.PartsOf(weapon.data) : Arsenal.Loadout.secondaryParts;
             foreach (var part in weapon.data.attachments)
                 if (System.Array.IndexOf(names, part.name) >= 0) Loadout.Choose(weapon.data, parts, part);
             Arsenal.Apply(Arsenal.Loadout);
@@ -61,6 +61,38 @@ namespace CalmBreach.Tests
                 yield return Tile();
             }
             SaveSheet("21_menue_alle");
+            Tab(0);
+            foreach (var (gun, parts) in new[]
+            {
+                ("Maschinenpistole", new string[0]), ("Maschinenpistole", new[] { "Holovisier", "Schalldämpfer", "Senkrechter Griff", "Trommel 60", "Lampe" }),
+                ("Präzisionsgewehr", new string[0]), ("Präzisionsgewehr", new[] { "Großes Zielfernrohr", "Schalldämpfer", "Zweibein", "Magazin 20", "Laser" })
+            })
+            {
+                Arsenal.Loadout.primary = gun;
+                Arsenal.Apply(Arsenal.Loadout);
+                Fit(0, parts);
+                Tab(0);
+                yield return Tile();
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Arsenal.Loadout.vest = (Vest)i;
+                Arsenal.Loadout.helmet = (Helmet)i;
+                Arsenal.Apply(Arsenal.Loadout);
+                Tab(4);
+                yield return Tile();
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                var preset = Arsenal.Loadout.PresetAt(i);
+                preset.name = i == 0 ? "Leise durchs Haus" : "Schwer und laut";
+                preset.used = true;
+                preset.gear.Take(Arsenal.Loadout);
+                if (i == 1) preset.gear.primary = "Maschinenpistole";
+            }
+            Tab(5);
+            yield return Tile();
+            SaveSheet("31_ruestkammer");
             Game.I.hud.LoadoutOpen = false;
             Game.I.hud.PauseOpen = true;
             yield return Capture("29_pause");

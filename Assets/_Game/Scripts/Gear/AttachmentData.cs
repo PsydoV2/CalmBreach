@@ -26,7 +26,7 @@ namespace CalmBreach
     /// <summary>Werte einer Waffe mit allen gewählten Anbauteilen.</summary>
     public struct WeaponStats
     {
-        public float recoil, hipSpread, aimTime, reloadTime, zoom;
+        public float damage, rate, recoil, hipSpread, aimTime, reloadTime, zoom;
         public int magazineSize;
         public bool suppressed;
 
@@ -34,7 +34,7 @@ namespace CalmBreach
         {
             var stats = new WeaponStats
             {
-                recoil = data.recoilFactor, hipSpread = data.hipSpread, aimTime = data.aimTimeFactor,
+                damage = data.damage * data.pellets, rate = data.roundsPerMinute, recoil = data.recoilFactor, hipSpread = data.hipSpread, aimTime = data.aimTimeFactor,
                 reloadTime = data.reloadTime, zoom = 1f, magazineSize = data.magazineSize
             };
             foreach (var part in parts)
@@ -54,21 +54,53 @@ namespace CalmBreach
     public enum GrenadeKit { Splitter, Blend, Gemischt }
     public enum SpecialKind { Türschrotflinte, Ramme, Schild }
 
-    /// <summary>Die Auswahl des Spielers. Anbauteile stehen mit ihrem Asset-Namen darin.</summary>
+    public enum Vest { Leicht, Standard, Schwer }
+    public enum Helmet { Nachtsicht, Visier, Gehörschutz }
+
+    /// <summary>Anbauteile einer weiteren Primärwaffe.</summary>
     [System.Serializable]
-    public sealed class Loadout
+    public sealed class WeaponParts
     {
+        public string weapon;
+        public List<string> parts = new List<string>();
+    }
+
+    /// <summary>Was der Spieler mitnimmt. Waffen und Anbauteile stehen mit ihrem Asset-Namen darin.</summary>
+    [System.Serializable]
+    public class Gear
+    {
+        const string Rifle = "Sturmgewehr";
+
+        public string primary = Rifle;
         public List<string> primaryParts = new List<string>();
+        public List<WeaponParts> morePrimaries = new List<WeaponParts>();
         public List<string> secondaryParts = new List<string>();
         public GrenadeKit grenades = GrenadeKit.Gemischt;
         public SpecialKind special = SpecialKind.Türschrotflinte;
-        public Difficulty difficulty = Difficulty.Fordernd;
-        [Tooltip("Szene des zuletzt gewählten Einsatzes")] public string mission;
-        public Daytime time = Daytime.Abend;
-        public Weather weather = Weather.Klar;
+        public Vest vest = Vest.Standard;
+        public Helmet helmet = Helmet.Nachtsicht;
 
         public int Frags => grenades == GrenadeKit.Splitter ? 3 : grenades == GrenadeKit.Blend ? 0 : 2;
         public int Flashes => grenades == GrenadeKit.Blend ? 3 : grenades == GrenadeKit.Splitter ? 0 : 1;
+
+        /// <summary>Faktor auf das Lauftempo.</summary>
+        public float Speed => vest == Vest.Leicht ? 1.07f : vest == Vest.Schwer ? 0.92f : 1f;
+        /// <summary>Faktor auf erlittenen Schaden.</summary>
+        public float Hurt => (vest == Vest.Leicht ? 1.2f : vest == Vest.Schwer ? 0.65f : 1f) * (helmet == Helmet.Visier ? 0.85f : 1f);
+        /// <summary>Faktor auf die eigene Blendung.</summary>
+        public float Dazzle => helmet == Helmet.Visier ? 0.4f : 1f;
+
+        /// <summary>Jede Primärwaffe merkt sich ihre eigenen Anbauteile.</summary>
+        public List<string> PartsOf(WeaponData data)
+        {
+            if (data.name == Rifle) return primaryParts;
+            var entry = morePrimaries.Find(p => p.weapon == data.name);
+            if (entry == null) morePrimaries.Add(entry = new WeaponParts { weapon = data.name });
+            return entry.parts;
+        }
+
+        /// <summary>Übernimmt nur die Ausrüstung von other, alles andere bleibt.</summary>
+        public void Take(Gear other) => JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(JsonUtility.FromJson<Gear>(JsonUtility.ToJson(other))), this);
 
         /// <summary>Je Platz genau ein Teil. Unbekanntes oder Fehlendes fällt auf das erste Teil des Platzes zurück.</summary>
         public static List<AttachmentData> Resolve(WeaponData data, List<string> names) =>
@@ -78,6 +110,34 @@ namespace CalmBreach
         {
             names.RemoveAll(n => data.attachments.Any(a => a.slot == part.slot && a.name == n));
             names.Add(part.name);
+        }
+    }
+
+    /// <summary>Ein benannter Speicherplatz.</summary>
+    [System.Serializable]
+    public sealed class Preset
+    {
+        public string name;
+        public bool used;
+        public Gear gear = new Gear();
+    }
+
+    /// <summary>Ausrüstung, gewählter Einsatz und Speicherplätze.</summary>
+    [System.Serializable]
+    public sealed class Loadout : Gear
+    {
+        public const int PresetCount = 4;
+
+        public Difficulty difficulty = Difficulty.Fordernd;
+        [Tooltip("Szene des zuletzt gewählten Einsatzes")] public string mission;
+        public Daytime time = Daytime.Abend;
+        public Weather weather = Weather.Klar;
+        public List<Preset> presets = new List<Preset>();
+
+        public Preset PresetAt(int index)
+        {
+            while (presets.Count <= index) presets.Add(new Preset { name = "Platz " + (presets.Count + 1) });
+            return presets[index];
         }
     }
 

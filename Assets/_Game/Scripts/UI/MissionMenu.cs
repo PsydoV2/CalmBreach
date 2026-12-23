@@ -89,7 +89,7 @@ namespace CalmBreach
             Fact(mission.hostages, "Geiseln");
             foreach (var (button, on) in choices) button.EnableInClassList("mission__level--on", on(loadout));
             effect.text = Challenge.Describe(loadout.difficulty);
-            air.text = Sky.Describe(loadout.time, loadout.weather);
+            air.text = Sky.Describe(loadout.time, loadout.weather) + (loadout.time == Daytime.Nacht && loadout.helmet != Helmet.Nachtsicht ? " Dein Helm hat keine Nachtsicht." : "");
         }
 
         void Fact(int count, string what) => facts.Add(Ui.Still("mission__fact").Holding(Ui.Text(count.ToString(), "mission__count"), Ui.Text(what, "text soft")));

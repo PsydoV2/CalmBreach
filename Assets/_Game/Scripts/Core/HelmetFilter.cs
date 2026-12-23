@@ -10,11 +10,12 @@ namespace CalmBreach
     public sealed class HelmetFilter : MonoBehaviour
     {
         const float Threshold = 0.11f;   // etwa -19 dB
-        const float Lift = 1.6f;         // etwa +4 dB für alles Leise
         const int DelaySize = 256;
 
         /// <summary>0 = ohne Helm, 1 = voller Helmklang.</summary>
         public float amount = 1f;
+        /// <summary>Verstärkung für alles Leise, 1,6 sind etwa +4 dB.</summary>
+        public float lift = 1.6f;
 
         struct Band
         {
@@ -104,7 +105,7 @@ namespace CalmBreach
                 delayAt = (delayAt + 1) & (DelaySize - 1);
 
                 level += (loud - level) * (loud > level ? attack : release);
-                float gain = Lift * (level > Threshold ? Mathf.Sqrt(Threshold / level) : 1f);
+                float gain = lift * (level > Threshold ? Mathf.Sqrt(Threshold / level) : 1f);
                 gain = 1f + (gain - 1f) * mix;
                 data[i] = Round(data[i] * gain);
                 data[i + 1] = Round(data[i + 1] * gain);

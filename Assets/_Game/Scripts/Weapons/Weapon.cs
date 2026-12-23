@@ -45,6 +45,7 @@ namespace CalmBreach
         public override float AimBlend => aimBlend;
         public override float Zoom => Stats.zoom;
         public override Weapon Gun => this;
+        public override float SpeedFactor => data.speedFactor;
         public bool Reloading => stage != ReloadStage.Done;
         public bool ReloadCharges => reloadCharges;
         /// <summary>Sekunden seit Beginn des Nachladens.</summary>

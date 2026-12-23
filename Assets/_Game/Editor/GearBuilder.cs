@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -46,6 +47,13 @@ namespace CalmBreach.EditorTools
             Add("Magazin 45", AttachmentSlot.Magazin, "45 Schuss", "Mehr Reserve, dauert länger beim Wechseln.", a => { a.magazineSize = 45; a.reloadTime = 1.25f; });
             Add("Pistolenmagazin 15", AttachmentSlot.Magazin, "15 Schuss", "Schließt bündig ab.");
             Add("Pistolenmagazin 21", AttachmentSlot.Magazin, "21 Schuss", "Verlängert, dauert etwas länger beim Wechseln.", a => { a.magazineSize = 21; a.reloadTime = 1.15f; });
+
+            Add("Großes Zielfernrohr", AttachmentSlot.Visier, "Großes Fernrohr", "Fast dreifach vergrößert, langsam im Anschlag.", a => { a.zoom = 0.36f; a.aimTime = 1.45f; });
+            Add("Zweibein", AttachmentSlot.Griff, "Zweibein", "Schwer und sehr ruhig, dafür träge im Anschlag.", a => { a.recoil = 0.6f; a.aimTime = 1.15f; });
+            Add("MP-Magazin 32", AttachmentSlot.Magazin, "32 Schuss", "Schmal und schnell gewechselt.");
+            Add("Trommel 60", AttachmentSlot.Magazin, "Trommel 60", "Reicht für ein ganzes Haus, dauert lange beim Wechseln.", a => { a.magazineSize = 60; a.reloadTime = 1.55f; a.aimTime = 1.12f; });
+            Add("Magazin 10", AttachmentSlot.Magazin, "10 Schuss", "Kurz, stört auch liegend nicht.");
+            Add("Magazin 20", AttachmentSlot.Magazin, "20 Schuss", "Doppelter Vorrat, dauert länger beim Wechseln.", a => { a.magazineSize = 20; a.reloadTime = 1.2f; });
 
             Add("Seite frei", AttachmentSlot.Seite, "Frei", "Nichts montiert.");
             Add("Lampe", AttachmentSlot.Seite, "Lampe", "Leuchtet dunkle Ecken aus. L schaltet.");
@@ -176,7 +184,13 @@ namespace CalmBreach.EditorTools
                 return weapon;
             }
             arsenal.hands = motion;
-            arsenal.primary = Gun(BuildRifle(eye.transform, rifleData, motion));
+            arsenal.primaries = new[]
+            {
+                Gun(BuildRifle(eye.transform, rifleData, motion)),
+                Gun(BuildSmg(eye.transform, Asset<WeaponData>("Maschinenpistole", FillSmg), motion)),
+                Gun(BuildMarksman(eye.transform, Asset<WeaponData>("Präzisionsgewehr", FillMarksman), motion))
+            };
+            arsenal.outfit = BuildOutfit(eye.transform, motion);
             arsenal.secondary = Gun(BuildPistol(eye.transform, pistolData, motion, out var supportHand));
             arsenal.shotgun = Gun(BuildShotgun(eye.transform, shotgunData));
             arsenal.ram = BuildRam(eye.transform, motion);
@@ -441,10 +455,7 @@ namespace CalmBreach.EditorTools
             Block(root, "Wangenauflage", new Vector3(0.042f, 0.014f, 0.115f), new Vector3(0f, 0.062f, -0.265f), gun, 0.006f);
             Block(root, "Schaftkappe", new Vector3(0.039f, 0.132f, 0.016f), new Vector3(0f, 0f, -0.336f), black, 0.006f);
             for (int i = 0; i < 5; i++) Block(root, "Kappenrille", new Vector3(0.04f, 0.007f, 0.008f), new Vector3(0f, -0.045f + i * 0.023f, -0.345f), gun, 0.002f);
-            Shape(root, "Griff", new[] { new Vector2(-0.016f, -0.018f), new Vector2(-0.066f, -0.012f), new Vector2(-0.1f, -0.108f), new Vector2(-0.056f, -0.12f) }, 0.031f, gun);
-            Block(root, "Abzugbügel unten", new Vector3(0.012f, 0.005f, 0.062f), new Vector3(0f, -0.046f, 0.012f), gun, 0.002f);
-            Block(root, "Abzugbügel vorn", new Vector3(0.012f, 0.024f, 0.005f), new Vector3(0f, -0.036f, 0.042f), gun, 0.002f);
-            Block(root, "Abzug", new Vector3(0.006f, 0.022f, 0.006f), new Vector3(0f, -0.032f, 0.004f), gunLight, 0.002f, new Vector3(-16f, 0f, 0f));
+            GripAndTrigger(root);
 
             var bolt = Empty(root, "Verschluss", new Vector3(0.0205f, 0.05f, 0.036f));
             Block(bolt, "Verschlussfläche", new Vector3(0.004f, 0.02f, 0.066f), Vector3.zero, gunLight, 0.001f);
@@ -471,64 +482,14 @@ namespace CalmBreach.EditorTools
                 return mag;
             }
 
-            // Visiere, alle auf derselben Höhe
-            var axis = new Vector3(0f, 0.126f, 0.04f);
-            // Holovisier: Gehäuse mit Haube, getöntem Glas und Absehen aus Ring und Punkt
-            var sight = Empty(root, "Visier", new Vector3(0f, 0.126f, 0.04f));
-            Block(sight, "Montage", new Vector3(0.028f, 0.012f, 0.082f), new Vector3(0f, -0.038f, -0.004f), gun, 0.003f);
-            Block(sight, "Klemmhebel", new Vector3(0.008f, 0.011f, 0.034f), new Vector3(0.018f, -0.039f, 0.01f), gunLight, 0.003f);
-            Block(sight, "Sockel", new Vector3(0.04f, 0.016f, 0.074f), new Vector3(0f, -0.028f, -0.006f), gun, 0.004f);
-            foreach (int side in new[] { -1, 1 }) Block(sight, "Taste", new Vector3(0.011f, 0.007f, 0.004f), new Vector3(side * 0.0095f, -0.0275f, -0.0445f), gunLight, 0.0015f);
-            Part(sight, "Haube", MeshFactory.Frame(0.053f, 0.046f, 0.008f, 0.0028f, 0.034f), gun, new Vector3(0f, 0f, 0.006f));
-            Part(sight, "Dichtung", MeshFactory.Frame(0.0478f, 0.0408f, 0.006f, 0.0014f, 0.004f), black, new Vector3(0f, 0f, 0.012f));
-            foreach (int side in new[] { -1, 1 })
-            {
-                Block(sight, "Haubenschutz", new Vector3(0.003f, 0.028f, 0.024f), new Vector3(side * 0.028f, -0.003f, 0.006f), gunTan, 0.001f);
-                Part(sight, "Haubenschraube", MeshFactory.Cylinder(6, 0.0032f, 0.0032f, 0.003f), gunLight, new Vector3(side * 0.03f, -0.016f, 0.006f), new Vector3(0f, 0f, 90f));
-            }
-            Part(sight, "Glas", MeshFactory.Box(new Vector3(0.0465f, 0.0395f, 0.0006f), 0.0001f), Palette.Glass("Visierglas", Palette.Hex("6FC7C0"), 0.07f), new Vector3(0f, 0f, 0.014f));
-
-            var dot = Empty(root, "Rotpunkt", axis);
-            Block(dot, "Montage", new Vector3(0.026f, 0.016f, 0.05f), new Vector3(0f, -0.036f, 0f), gun, 0.003f);
-            Block(dot, "Steg", new Vector3(0.014f, 0.01f, 0.026f), new Vector3(0f, -0.0268f, 0f), gun, 0.003f);
-            Part(dot, "Röhre", MeshFactory.Ring(16, 0.0228f, 0.0208f, 0.03f), gun, Vector3.zero);
-            foreach (int end in new[] { -1, 1 }) Part(dot, "Röhrenrand", MeshFactory.Ring(16, 0.024f, 0.0205f, 0.005f), gunLight, new Vector3(0f, 0f, end * 0.0135f));
-            Part(dot, "Drehknopf", MeshFactory.Cylinder(10, 0.009f, 0.009f, 0.012f), black, new Vector3(0.028f, 0f, 0f), new Vector3(0f, 0f, 90f));
-
-            // Sitzt etwas höher, damit Schiene und Korn nicht im Bild stehen
-            var scope = Empty(root, "Zielfernrohr", axis + Vector3.up * 0.012f);
-            foreach (float z in new[] { -0.014f, 0.014f }) Block(scope, "Montage", new Vector3(0.024f, 0.026f, 0.012f), new Vector3(0f, -0.044f, z), gunLight, 0.003f);
-            Part(scope, "Rohr", MeshFactory.Ring(20, 0.0305f, 0.0285f, 0.044f), gun, Vector3.zero);
-            Part(scope, "Okular", MeshFactory.Ring(20, 0.0318f, 0.028f, 0.012f), black, new Vector3(0f, 0f, -0.02f));
-            Part(scope, "Objektiv", MeshFactory.Ring(20, 0.0318f, 0.028f, 0.01f), gunTan, new Vector3(0f, 0f, 0.02f));
-            Part(scope, "Höhenturm", MeshFactory.Cylinder(10, 0.011f, 0.01f, 0.014f), gunLight, new Vector3(0f, 0.0385f, 0f));
-            Part(scope, "Seitenturm", MeshFactory.Cylinder(10, 0.011f, 0.01f, 0.014f), gunLight, new Vector3(0.0385f, 0f, 0f), new Vector3(0f, 0f, 90f));
-
-            // Zu Holovisier und Rotpunkt liegt die mechanische Visierung eingeklappt auf der Schiene.
-            foreach (var housing in new[] { sight, dot })
-            {
-                Block(housing, "Klappkorn", new Vector3(0.018f, 0.009f, 0.034f), new Vector3(0f, 0.088f, 0.415f) - axis, gun, 0.003f);
-                Block(housing, "Klappkimme", new Vector3(0.02f, 0.009f, 0.03f), new Vector3(0f, 0.088f, -0.07f) - axis, gun, 0.003f);
-            }
-
-            var irons = Empty(root, "Kimme und Korn");
-            var rear = Empty(irons, "Kimmenachse", new Vector3(0f, axis.y, -0.07f));
-            Part(irons, "Kimmenring", MeshFactory.Ring(14, 0.0095f, 0.0068f, 0.004f), gun, rear.localPosition);
-            Block(irons, "Kimmenfuß", new Vector3(0.012f, 0.032f, 0.008f), new Vector3(0f, 0.102f, -0.07f), gun, 0.002f);
-            Block(irons, "Kornfuß", new Vector3(0.018f, 0.018f, 0.012f), new Vector3(0f, 0.095f, 0.415f), gun, 0.002f);
-            Block(irons, "Korn", new Vector3(0.0028f, 0.0235f, 0.003f), new Vector3(0f, axis.y - 0.01175f, 0.415f), black, 0.0004f);
-            Block(irons, "Kornpunkt", new Vector3(0.0022f, 0.003f, 0.001f), new Vector3(0f, axis.y - 0.0022f, 0.413f), amber, 0.0002f);
-            foreach (int side in new[] { -1, 1 }) Block(irons, "Kornschutz", new Vector3(0.0025f, 0.03f, 0.008f), new Vector3(side * 0.0115f, axis.y - 0.011f, 0.415f), gun, 0.0008f, new Vector3(0f, 0f, side * -8f));
+            var sights = Only(RailSights(root, new Vector3(0f, 0.126f, 0.04f), 0.415f, -0.07f), data).ToArray();
 
             // Mündung, Griffe
             var suppressor = Empty(root, "Schalldämpfer", new Vector3(0f, 0.044f, 0f));
             Pipe(suppressor, "Dämpfer", 0.0195f, 0.17f, new Vector3(0f, 0f, 0.655f), black);
             foreach (float z in new[] { 0.578f, 0.615f, 0.652f, 0.689f, 0.733f }) Pipe(suppressor, "Dämpferring", 0.0208f, 0.007f, new Vector3(0f, 0f, z), gun);
 
-            var vertical = Empty(root, "Senkrechter Griff", new Vector3(0f, 0f, 0.375f));
-            Block(vertical, "Fuß", new Vector3(0.026f, 0.012f, 0.044f), new Vector3(0f, 0.01f, 0f), gun, 0.003f);
-            Part(vertical, "Säule", MeshFactory.Cylinder(8, 0.0155f, 0.0125f, 0.076f), gun, new Vector3(0f, -0.032f, 0f));
-            for (int i = 0; i < 3; i++) Part(vertical, "Rille", MeshFactory.Cylinder(8, 0.0158f, 0.0158f, 0.004f), black, new Vector3(0f, -0.022f - i * 0.016f, 0f));
+            var vertical = VerticalGrip(root, 0.375f);
 
             var angled = Empty(root, "Winkelgriff");
             Shape(angled, "Keil", new[] { new Vector2(0.352f, 0.014f), new Vector2(0.37f, -0.034f), new Vector2(0.384f, -0.036f), new Vector2(0.436f, 0.014f) }, 0.024f, gun);
@@ -541,24 +502,20 @@ namespace CalmBreach.EditorTools
             var quiet = Fit("Schalldämpfer", suppressor);
             quiet.muzzle = Empty(suppressor, "Dämpfermündung", new Vector3(0f, 0f, 0.745f));
 
-            view.sight = sight;
+            view.sight = sights[0].sight;
             view.magazine = magazine;
             view.bolt = bolt;
             view.leftHand = left;
             view.ejector = Empty(root, "Auswurf", new Vector3(0.036f, 0.055f, 0.036f));
             view.fittings = new[]
             {
-                FitSight("Holovisier", sight, sight, Reticle(sight, ReticleStyle.Holo), 0.021f, 0.29f),
-                FitSight("Rotpunkt", dot, dot, Reticle(dot, ReticleStyle.Punkt), 0.0202f, 0.25f),
-                FitSight("Zielfernrohr", scope, scope, Reticle(scope, ReticleStyle.Kreuz), 0.028f, 0.2f),
-                FitSight("Kimme und Korn", irons, rear, null, 0f, 0.21f),
                 Fit("Mündungsbremse", brake), quiet, Fit("Mündung frei", null),
                 Fit("Griff frei", null), Fit("Senkrechter Griff", vertical), Fit("Winkelgriff", angled),
                 Fit("Magazin 30", Curved("Magazin 30", 4, 1f)), Fit("Magazin 45", Curved("Magazin 45", 6, 0.62f)),
                 Fit("Seite frei", null),
                 FitLamp(root, new Vector3(-0.049f, 0.05f, 0.385f), 1f, 0.38f),
                 FitLaser(weapon, motion, new Vector3(-0.049f, 0.05f, 0.385f), 1f)
-            };
+            }.Concat(sights).ToArray();
             return weapon;
         }
 

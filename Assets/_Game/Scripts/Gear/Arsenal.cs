@@ -9,19 +9,22 @@ namespace CalmBreach
     {
         public const int SlotCount = 3;
 
-        public Weapon primary;
+        [Tooltip("Zur Wahl stehende Primärwaffen, die erste ist Standard")] public Weapon[] primaries;
         public Weapon secondary;
         public Weapon shotgun;
         public Ram ram;
         public Shield shield;
         public GrenadeHand grenades;
+        public Outfit outfit;
         public HandMotion hands;
 
+        Weapon picked;
         int slot;
         HeldItem shown;
         HeldItem inspected;
 
         public Loadout Loadout { get; private set; }
+        public Weapon primary => picked != null ? picked : primaries[0];
         public int Slot => slot;
         /// <summary>Der gewählte Gegenstand. Während des Wechsels ist er noch nicht in der Hand.</summary>
         public HeldItem Current => ItemIn(slot);
@@ -29,11 +32,12 @@ namespace CalmBreach
         /// <summary>Aus welcher Höhe gezielt wird, liest PlayerLook hier ab.</summary>
         public float AimBlend => shown != null ? shown.AimBlend : 0f;
         public float Zoom => shown != null ? shown.Zoom : 1f;
-        public float SpeedFactor => Current.SpeedFactor;
+        public float SpeedFactor => Current.SpeedFactor * Loadout.Speed;
 
         void Start()
         {
-            foreach (var item in new HeldItem[] { primary, secondary, shotgun, ram, shield, grenades }) item.Show(false);
+            foreach (var gun in primaries) gun.Show(false);
+            foreach (var item in new HeldItem[] { secondary, shotgun, ram, shield, grenades, outfit }) item.Show(false);
             Apply(LoadoutStore.Load());
         }
 
@@ -50,9 +54,12 @@ namespace CalmBreach
         public void Apply(Loadout loadout)
         {
             Loadout = loadout;
-            primary.Configure(Loadout.Resolve(primary.data, loadout.primaryParts));
+            picked = System.Array.Find(primaries, w => w.data.name == loadout.primary);
+            primary.Configure(Loadout.Resolve(primary.data, loadout.PartsOf(primary.data)));
             secondary.Configure(Loadout.Resolve(secondary.data, loadout.secondaryParts));
             shotgun.Configure(new List<AttachmentData>());
+            outfit.Wear(loadout.vest, loadout.helmet);
+            Game.I.sound.KeenEars = loadout.helmet == Helmet.Gehörschutz;
             Refill();
             if (inspected == null) Swap();
         }

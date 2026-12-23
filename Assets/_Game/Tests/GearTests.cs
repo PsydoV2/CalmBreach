@@ -127,11 +127,20 @@ namespace CalmBreach.Tests
         public IEnumerator Jedes_Anbauteil_wirkt_ist_sichtbar_und_das_Visier_sitzt_auf_der_Schusslinie()
         {
             var eye = Look.cam.transform;
-            foreach (int slot in new[] { 0, 1 })
+            yield return Draw(1);
+            foreach (var weapon in Arsenal.primaries.Prepend(Arsenal.secondary))
             {
-                yield return Draw(slot);
-                var weapon = (Weapon)Arsenal.ItemIn(slot);
-                var names = slot == 0 ? Arsenal.Loadout.primaryParts : Arsenal.Loadout.secondaryParts;
+                bool first = weapon != Arsenal.secondary;
+                if (first)
+                {
+                    Arsenal.Loadout.primary = weapon.data.name;
+                    Arsenal.Apply(Arsenal.Loadout);
+                    if (Arsenal.Slot != 0) Arsenal.Select(0);
+                    yield return new WaitForSeconds(Game.I.feel.swapTime + 0.15f);
+                    Assert.AreEqual(weapon, Arsenal.Current);
+                    Assert.IsTrue(weapon.Ready, weapon.label);
+                }
+                var names = first ? Arsenal.Loadout.PartsOf(weapon.data) : Arsenal.Loadout.secondaryParts;
                 foreach (var part in weapon.data.attachments)
                 {
                     Loadout.Choose(weapon.data, names, part);
@@ -213,7 +222,7 @@ namespace CalmBreach.Tests
             Assert.AreEqual(Weapon.Stats.magazineSize, Weapon.Ammo, "Zurücksetzen füllt auf");
             Assert.IsFalse(hud.MenuOpen);
 
-            foreach (var gun in new[] { Arsenal.primary, Arsenal.secondary })
+            foreach (var gun in Arsenal.primaries.Append(Arsenal.secondary))
                 foreach (var fitting in gun.view.fittings)
                     Assert.AreEqual(fitting.part != null, fitting.data.icon != null, "Symbol für " + fitting.data.name);
         }

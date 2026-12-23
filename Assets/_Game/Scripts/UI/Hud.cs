@@ -87,6 +87,8 @@ namespace CalmBreach
             }
         }
 
+        /// <summary>Im Namensfeld eines Speicherplatzes wird getippt.</summary>
+        public bool Typing => LoadoutOpen && loadout.Typing;
         public bool ResultOpen => Ui.IsOpen(result);
         public bool MenuOpen => PanelOpen || PauseOpen || LoadoutOpen || MissionsOpen || ResultOpen;
         public string PromptText => prompt.ClassListContains("prompt--on") ? promptText.text : null;
@@ -109,7 +111,8 @@ namespace CalmBreach
             gear = new GearStrip(Arsenal, textColor, accentColor);
             posture = new PostureGauge { color = textColor };
             tips = Ui.Still("tips");
-            bool dark = Game.I.mission != null && LoadoutStore.Load().time == Daytime.Nacht;
+            var stored = LoadoutStore.Load();
+            bool dark = Game.I.mission != null && stored.time == Daytime.Nacht && stored.helmet == Helmet.Nachtsicht;
             foreach (var (key, what) in new[] { dark ? ("N", "Nachtsicht") : ("B", "Ausrüstung"), ("Mausrad", "Drücken: Fokus"), ("Tab", "Spielgefühl"), ("Esc", "Pause und Steuerung") })
                 tips.Add(Ui.Still("tip").Holding(Ui.Key(key), Ui.Text(what, "text")));
             promptKey = Ui.Key("R");

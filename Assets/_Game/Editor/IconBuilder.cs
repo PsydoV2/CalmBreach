@@ -28,12 +28,13 @@ namespace CalmBreach.EditorTools
             key.intensity = 1.5f;
             key.color = Palette.Hex("FFF1DC");
 
-            foreach (var gun in new[] { arsenal.primary, arsenal.secondary, arsenal.shotgun })
+            var done = new System.Collections.Generic.HashSet<AttachmentData>();
+            foreach (var gun in arsenal.primaries.Append(arsenal.secondary).Append(arsenal.shotgun))
             {
                 gun.icon = Item(gun, gun.name);
                 gun.hudIcon = Outline(gun, gun.name);
                 foreach (var fitting in gun.view.fittings)
-                    if (fitting.part != null && (gun == arsenal.primary || fitting.data.icon == null || !arsenal.primary.data.attachments.Contains(fitting.data)))
+                    if (fitting.part != null && done.Add(fitting.data))
                     {
                         fitting.data.icon = Photograph(gun, fitting.part, "Teil " + fitting.data.name, 256, 176, new Vector3(-14f, -52f, 0f), false);
                         EditorUtility.SetDirty(fitting.data);
@@ -44,6 +45,10 @@ namespace CalmBreach.EditorTools
                 item.icon = Item(item, item.name);
                 item.hudIcon = Outline(item, item.name);
             }
+            var outfit = arsenal.outfit;
+            var front = new Vector3(-6f, 24f, 0f);
+            outfit.vestIcons = outfit.vests.Select((v, i) => Photograph(outfit, v, "Weste " + (Vest)i, 256, 256, front, false)).ToArray();
+            outfit.helmetIcons = outfit.helmets.Select((h, i) => Photograph(outfit, h, "Helm " + (Helmet)i, 256, 256, front, false)).ToArray();
             var hand = arsenal.grenades;
             hand.fragIcon = Photograph(hand, hand.fragModel, "Splittergranate", 160, 200, new Vector3(-8f, -60f, 0f), false);
             hand.flashIcon = Photograph(hand, hand.flashModel, "Blendgranate", 160, 200, new Vector3(-8f, -60f, 0f), false);
@@ -94,7 +99,7 @@ namespace CalmBreach.EditorTools
                 copy.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
                 copy.AddComponent<MeshRenderer>().sharedMaterials = filter.GetComponent<MeshRenderer>().sharedMaterials;
             }
-            if (only != null) KeepMainCluster(stage);
+            if (only != null && item is not Outfit) KeepMainCluster(stage);
             stage.SetPositionAndRotation(Studio, turn);
             foreach (var renderer in stage.GetComponentsInChildren<MeshRenderer>())
             {

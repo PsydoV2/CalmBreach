@@ -31,7 +31,7 @@ namespace CalmBreach
         public void Hit(Vector3 from, float damage)
         {
             if (Down || damage <= 0f) return;
-            health = Mathf.Max(0f, health - damage);
+            health = Mathf.Max(0f, health - damage * arsenal.Loadout.Hurt);
             hurtAt = Time.time;
             var game = Game.I;
             game.sound.Play(game.sounds.impactBody, game.feel.volumeFeedback * 0.9f, 0.08f, null, 0.2f);

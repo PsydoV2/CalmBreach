@@ -20,7 +20,7 @@ namespace CalmBreach.EditorTools
         const string Data = "Assets/_Game/Data";
         const string Prefabs = "Assets/_Game/Prefabs";
 
-        static Material floor, wall, wood, darkWood, teal, sand, coral, cream, navy, amber, gun, gunLight, gunTan, glove, sleeve, brass, glass;
+        static Material floor, wall, wood, darkWood, teal, sand, coral, cream, navy, amber, olive, gun, gunLight, gunTan, glove, sleeve, brass, glass;
         static Material floorLight, floorDark, skin, jacket, jacketDark, trousers, leather, black, plaster, rawWood, leaf, meadow, blood;
 
         [MenuItem("CalmBreach/Schießstand neu bauen")]
@@ -147,6 +147,7 @@ namespace CalmBreach.EditorTools
             coral = Palette.Lit("Ziel Koralle", Palette.Coral, 0.1f);
             cream = Palette.Lit("Ziel Creme", Palette.Cream, 0.1f);
             navy = Palette.Lit("Ziel Weste", Palette.Navy, 0.1f);
+            olive = Palette.Lit("Oliv", Palette.Hex("6E7552"), 0.2f);
             amber = Palette.Lit("Akzent", Palette.Amber);
             gun = Palette.Lit("Waffe dunkel", Palette.Gun, 0.35f);
             gunLight = Palette.Lit("Waffe Metall", Palette.GunLight, 0.45f, 0.3f);

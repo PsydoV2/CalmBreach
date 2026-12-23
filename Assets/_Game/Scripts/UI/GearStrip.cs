@@ -17,7 +17,7 @@ namespace CalmBreach
         readonly VisualElement[] icons = new VisualElement[Arsenal.SlotCount];
         readonly Nade frag, flash;
 
-        HeldItem shownItem, shownSpecial;
+        HeldItem shownItem, shownPrimary, shownSpecial;
         int shownAmmo = -1, shownSize = -1;
 
         sealed class Nade
@@ -68,8 +68,9 @@ namespace CalmBreach
             var item = arsenal.Current;
             var gun = item.Gun;
             var special = arsenal.ItemIn(2);
-            if (item != shownItem || special != shownSpecial)
+            if (item != shownItem || special != shownSpecial || arsenal.primary != shownPrimary)
             {
+                shownPrimary = arsenal.primary;
                 shownItem = item;
                 shownSpecial = special;
                 shownAmmo = -1;

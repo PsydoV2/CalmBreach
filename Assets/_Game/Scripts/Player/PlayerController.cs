@@ -111,7 +111,7 @@ namespace CalmBreach
                 return;
             }
             if (input.Panel.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen) hud.PanelOpen = !hud.PanelOpen;
-            if (input.Loadout.WasPressedThisFrame() && !hud.PauseOpen && !hud.PanelOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
+            if (input.Loadout.WasPressedThisFrame() && !hud.Typing && !hud.PauseOpen && !hud.PanelOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
             if (!input.Pause.WasPressedThisFrame()) return;
             if (hud.PanelOpen) hud.PanelOpen = false;
             else if (hud.LoadoutOpen) hud.LoadoutOpen = false;

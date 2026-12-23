@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 namespace CalmBreach
 {
     /// <summary>
-    /// Ausrüstungswahl. Links die vier Plätze, in der Mitte das echte Modell mit Linien zu seinen Anbauplätzen,
+    /// Ausrüstungswahl. Links die Plätze, in der Mitte das echte Modell mit Linien zu seinen Anbauplätzen,
     /// unten die Auswahl, rechts die Werte. Jede Änderung gilt sofort und wird gespeichert.
     /// </summary>
     public sealed class LoadoutMenu : VisualElement
@@ -26,8 +26,24 @@ namespace CalmBreach
             (SpecialKind.Schild, "Links der Schild, rechts die Pistole. F stößt zu.")
         };
 
+        static readonly (Vest kind, string title, string text)[] Vests =
+        {
+            (Vest.Leicht, "Leichte Weste", "Du läufst schneller, aber Treffer schmerzen mehr."),
+            (Vest.Standard, "Standardweste", "Ausgewogen zwischen Tempo und Schutz."),
+            (Vest.Schwer, "Schwere Weste", "Hält ein Drittel ab, macht dich etwas langsamer.")
+        };
+
+        static readonly (Helmet kind, string title, string text)[] Helmets =
+        {
+            (Helmet.Nachtsicht, "Nachtsichthelm", "N klappt das Gerät vor die Augen."),
+            (Helmet.Visier, "Visierhelm", "Weniger Schaden, Blendgranaten stören kaum."),
+            (Helmet.Gehörschutz, "Horchhelm", "Schritte und Stimmen klingen deutlich näher.")
+        };
+
+        const int PresetTab = 5;
+
         readonly Arsenal arsenal;
-        readonly Button[] picks = new Button[4];
+        readonly Button[] picks = new Button[6];
         readonly VisualElement stage = Ui.Box("loadout__stage");
         readonly VisualElement places = Ui.Still("screen");
         readonly VisualElement options = Ui.Box("options");
@@ -38,6 +54,7 @@ namespace CalmBreach
 
         int tab;
         AttachmentSlot place = AttachmentSlot.Visier;
+        bool atHelmet;
         Label info;
 
         public LoadoutMenu(Arsenal arsenal, Action done)
@@ -65,11 +82,13 @@ namespace CalmBreach
             Add(side);
             stats = new[]
             {
+                new StatRow("Wirkung", s => s.damage / 110f, s => $"{s.damage:0} je Schuss"),
+                new StatRow("Feuerrate", s => s.rate / 950f, s => $"{s.rate:0} pro Minute"),
                 new StatRow("Kontrolle", s => 0.5f / s.recoil, s => $"{s.recoil * 100f:0} % Rückstoß"),
                 new StatRow("Aus der Hüfte", s => 0.3f / s.hipSpread, s => $"{s.hipSpread:0.0}° Streuung"),
                 new StatRow("Anlegen", s => 0.5f / s.aimTime, s => $"{s.aimTime * Game.I.feel.aimTime:0.00} s"),
                 new StatRow("Nachladen", s => 0.7f / s.reloadTime, s => $"{s.reloadTime:0.00} s"),
-                new StatRow("Magazin", s => s.magazineSize / 50f, s => $"{s.magazineSize} Schuss")
+                new StatRow("Magazin", s => s.magazineSize / 60f, s => $"{s.magazineSize} Schuss")
             };
 
             // Ziehen dreht das Modell.
@@ -81,10 +100,14 @@ namespace CalmBreach
             });
         }
 
+        /// <summary>Ein Namensfeld hat die Tastatur.</summary>
+        public bool Typing => panel != null && panel.focusController.focusedElement is VisualElement at && (at is TextField || at.GetFirstAncestorOfType<TextField>() != null);
+
         public void Open() => Show(tab);
 
         public void Close()
         {
+            if (Typing) panel.focusController.focusedElement.Blur();
             callouts.Disconnect();
             arsenal.Inspect(null);
         }
@@ -102,7 +125,7 @@ namespace CalmBreach
             callouts.Disconnect();
 
             var loadout = arsenal.Loadout;
-            if (tab == 0) ShowWeapon(arsenal.primary, loadout.primaryParts);
+            if (tab == 0) ShowWeapon(arsenal.primary, loadout.PartsOf(arsenal.primary.data));
             else if (tab == 1) ShowWeapon(arsenal.secondary, loadout.secondaryParts);
             else if (tab == 2)
             {
@@ -112,6 +135,8 @@ namespace CalmBreach
                 ShowCards("Granaten", "G hält die Splittergranate bereit, V die Blendgranate. Loslassen wirft.", Kits.Select(k =>
                     (k.title, k.text, k.kit == loadout.grenades, KitIcons(k.kit), (Action)(() => loadout.grenades = k.kit))).ToArray());
             }
+            else if (tab == 4) ShowOutfit(loadout);
+            else if (tab == PresetTab) ShowPresets(loadout);
             else
             {
                 var item = arsenal.ItemIn(2);
@@ -136,13 +161,16 @@ namespace CalmBreach
                 ("Primärwaffe", arsenal.primary.label, new[] { arsenal.primary.icon }),
                 ("Zweitwaffe", arsenal.secondary.label, new[] { arsenal.secondary.icon }),
                 ("Granaten", Kits.First(k => k.kit == loadout.grenades).title, KitIcons(loadout.grenades)),
-                ("Spezialgerät", special.label, new[] { special.icon })
+                ("Spezialgerät", special.label, new[] { special.icon }),
+                ("Schutz", $"{loadout.helmet}, {loadout.vest}", new[] { arsenal.outfit.helmetIcons[(int)loadout.helmet], arsenal.outfit.vestIcons[(int)loadout.vest] }),
+                ("Speicherplätze", "Sichern und laden", new Texture2D[0])
             };
             for (int i = 0; i < picks.Length; i++)
             {
                 var (kind, title, images) = entries[i];
                 picks[i].Clear();
                 picks[i].EnableInClassList("pick--on", i == tab);
+                picks[i].EnableInClassList("pick--flat", images.Length == 0);
                 var icons = Ui.Still("pick__icons");
                 foreach (var image in images) icons.Add(Ui.Icon(image, images.Length > 1 ? "pick__icon pick__icon--nade" : "pick__icon"));
                 picks[i].Holding(Ui.Text(kind, "pick__kind"), Ui.Text(title, "pick__name"), icons);
@@ -182,7 +210,8 @@ namespace CalmBreach
             }
             options.Holding(Ui.Text(place.ToString(), "heading"), info, row);
 
-            side.Add(Ui.Text(weapon.label, "heading"));
+            if (weapon == arsenal.primary) AddWeaponChoice();
+            else side.Add(Ui.Text(weapon.label, "heading"));
             foreach (var stat in stats)
             {
                 stat.Base = weapon.Stats;
@@ -190,6 +219,90 @@ namespace CalmBreach
             }
             side.Add(note);
             Preview(current.description, weapon.Stats);
+        }
+
+        /// <summary>Oben rechts stehen die Primärwaffen zur Wahl. Beim Überfahren zeigen die Balken den Unterschied.</summary>
+        void AddWeaponChoice()
+        {
+            side.Add(Ui.Text("Primärwaffe", "heading gun__title"));
+            foreach (var gun in arsenal.primaries)
+            {
+                var button = Ui.Button("", "gun", () => Change(() => arsenal.Loadout.primary = gun.data.name), s => s.uiEquip);
+                button.name = "waffe-" + gun.data.name;
+                button.EnableInClassList("option--on", gun == arsenal.primary);
+                button.Holding(Ui.Text(gun.label, "gun__name"), Ui.Icon(gun.icon, "gun__icon"));
+                var candidate = WeaponStats.From(gun.data, Loadout.Resolve(gun.data, arsenal.Loadout.PartsOf(gun.data)));
+                string before = null;
+                button.RegisterCallback<PointerEnterEvent>(_ => { before = info.text; Preview(before, candidate); });
+                button.RegisterCallback<PointerLeaveEvent>(_ => Preview(before, arsenal.primary.Stats));
+                side.Add(button);
+            }
+        }
+
+        static string VestName(Vest vest) => Vests[(int)vest].title;
+
+        /// <summary>Helm und Weste an der eigenen Figur.</summary>
+        void ShowOutfit(Loadout loadout)
+        {
+            var outfit = arsenal.outfit;
+            arsenal.Inspect(outfit);
+            foreach (bool helmet in new[] { true, false })
+            {
+                bool at = helmet;
+                string slot = at ? "Helm" : "Weste";
+                var button = Ui.Button("", "place place--" + slot.ToLowerInvariant(), () => { atHelmet = at; Show(tab); });
+                button.name = "platz-" + slot;
+                button.EnableInClassList("place--on", at == atHelmet);
+                button.Holding(Ui.Text(slot, "place__slot"), Ui.Text(at ? Helmets[(int)loadout.helmet].title : VestName(loadout.vest), "place__part"));
+                places.Add(button);
+                callouts.Connect(button, outfit.transform, at ? new Vector3(0f, 1.8f, 0f) : new Vector3(0f, 1.3f, -0.15f), at == atHelmet);
+            }
+            if (atHelmet) ShowCards("Schutz", "", Helmets.Select(h =>
+                (h.title, h.text, h.kind == loadout.helmet, new[] { outfit.helmetIcons[(int)h.kind] }, (Action)(() => loadout.helmet = h.kind))).ToArray());
+            else ShowCards("Schutz", "", Vests.Select(v =>
+                (v.title, v.text, v.kind == loadout.vest, new[] { outfit.vestIcons[(int)v.kind] }, (Action)(() => loadout.vest = v.kind))).ToArray());
+            side.RemoveAt(1);
+            foreach (var (title, value, factor) in new[] { ("Lauftempo", loadout.Speed, 0.8f), ("Schaden durch Treffer", loadout.Hurt, 0.8f), ("Blendung", loadout.Dazzle, 0.8f) })
+            {
+                var bar = Ui.Still("stat__bar");
+                bar.style.width = Length.Percent(value * factor * 100f);
+                side.Add(Ui.Still("stat").Holding(Ui.Still("stat__line").Holding(Ui.Text(title, "text"), Ui.Text($"{value * 100f:0} %", "stat__change")), Ui.Still("stat__track").Holding(bar)));
+            }
+        }
+
+        /// <summary>Vier benannte Plätze für ganze Ausrüstungen.</summary>
+        void ShowPresets(Loadout loadout)
+        {
+            arsenal.Inspect(arsenal.primary);
+            var row = Ui.Box("options__row");
+            for (int i = 0; i < Loadout.PresetCount; i++)
+            {
+                var preset = loadout.PresetAt(i);
+                var title = new TextField { name = "name-" + i, value = preset.name, maxLength = 16, selectAllOnFocus = true }.With("preset__name");
+                title.RegisterValueChangedCallback(e =>
+                {
+                    preset.name = e.newValue;
+                    LoadoutStore.Save(loadout);
+                });
+                var gun = arsenal.primaries.FirstOrDefault(w => w.data.name == preset.gear.primary) ?? arsenal.primaries[0];
+                var load = Ui.Button("Laden", "button button--main preset__button", () => Change(() => loadout.Take(preset.gear)), s => s.uiEquip);
+                load.name = "laden-" + i;
+                load.SetEnabled(preset.used);
+                var save = Ui.Button(preset.used ? "Ersetzen" : "Speichern", "button preset__button", () => Change(() =>
+                {
+                    preset.gear.Take(loadout);
+                    preset.used = true;
+                }), s => s.uiConfirm);
+                save.name = "sichern-" + i;
+                var card = Ui.Box("option option--wide preset").Holding(title,
+                    preset.used ? Ui.Icon(gun.icon, "option__icon") : Ui.Text("Leer", "option__none"),
+                    Ui.Text(preset.used ? $"{gun.label}, {preset.gear.special}\n{Helmets[(int)preset.gear.helmet].title}, {VestName(preset.gear.vest)}" : "Sichert, was du gerade trägst.", "option__text"),
+                    Ui.Box("preset__buttons").Holding(load, save));
+                card.EnableInClassList("option--last", i == Loadout.PresetCount - 1);
+                row.Add(card);
+            }
+            options.Add(row);
+            side.Holding(Ui.Text("Speicherplätze", "heading"), Ui.Text("Ein Klick auf den Namen ändert ihn. Gesichert werden Waffen mit Anbauteilen, Granaten, Spezialgerät, Helm und Weste.", "text soft stat"));
         }
 
         void Preview(string description, WeaponStats candidate)

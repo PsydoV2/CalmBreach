@@ -57,6 +57,24 @@ namespace CalmBreach.EditorTools
                 var quiet = Quiet("ppq_nah_" + i % 3, "bersa_nah_" + i % 2, 1.03 + 0.02 * i);
                 Save("pistol_quiet_" + i, Mix(0.26, (quiet, 0, 0), (S("pistole_schlitten_vor").High(700).Low(4500), 0.022, -11)).Drive(2), -2);
             }
+            // Maschinenpistole: trocken und kurz, heller als das Gewehr
+            for (int i = 0; i < 4; i++)
+            {
+                var shot = Shot("bersa_nah_" + i % 2, "ppq_nah_" + i % 3, "colt_nah_" + i % 2, 0.96 + 0.014 * i, 0.88, 0.76, 0.045);
+                var full = Mix(0.36, (shot, 0, 0), (S("ar_verschluss").High(600).Low(6500), 0.024, -17), (shot.In(hall, 0.09), 0, -12));
+                Save("smg_shot_" + i, full.Drive(4).Shelf(7000, -2), -1.2);
+                if (i < 2) Save("smg_tail_" + i, shot.In(hall, 1.4).Drive(10).High(95).Low(8500), -3);
+                Save("smg_quiet_" + i, Mix(0.26, (Quiet("bersa_nah_" + i % 2, "colt_nah_" + i % 2, 0.94 + 0.02 * i), 0, 0), (S("ar_verschluss").High(500).Low(6000), 0.014, -10)).Drive(2), -2.5);
+            }
+            // Präzisionsgewehr: großes Kaliber mit viel Druck und langem Raum
+            for (int i = 0; i < 3; i++)
+            {
+                var shot = Shot("ak_nah_" + i, "nova_nah_" + i % 2, "nova_mitte", 0.9 + 0.012 * i, 0.9, 0.66, 0.12);
+                var full = Mix(0.6, (shot, 0, 0), (S("ar_verschluss").High(350).Low(6000), 0.05, -18), (shot.In(hall, 0.14), 0, -9));
+                Save("dmr_shot_" + i, full.Drive(6).Shelf(7000, -1.5), -0.3);
+                if (i < 2) Save("dmr_tail_" + i, shot.In(hall, 2.1).Drive(12).High(70).Low(8000), -1.2);
+                Save("dmr_quiet_" + i, Mix(0.36, (Quiet("ak_nah_" + i, "nova_mitte", 0.82 + 0.02 * i), 0, 0), (S("ar_verschluss").High(350).Low(6000), 0.02, -9)).Drive(2.5), -1.5);
+            }
             for (int i = 0; i < 3; i++)
             {
                 var shot = Shot(i % 2 == 0 ? "nova_nah_0" : "nova_nah_1", "daly_nah_" + i % 2, "nova_mitte", 0.97 + 0.012 * i, 0.88, 0.72, 0.13);

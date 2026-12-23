@@ -32,8 +32,12 @@ namespace CalmBreach
 
         void OnDestroy() => Destroy(image.profile);
 
+        /// <summary>Nur der Helm mit Nachtsicht hat das Gerät.</summary>
+        static bool Fitted => Game.I.look.arsenal.Loadout.helmet == Helmet.Nachtsicht;
+
         public void Toggle()
         {
+            if (!Fitted) return;
             On = !On;
             var game = Game.I;
             game.sound.Play(On ? game.sounds.aimIn : game.sounds.aimOut, game.feel.volumeMechanics * 0.9f, 0.03f, null, 0f);
@@ -42,6 +46,7 @@ namespace CalmBreach
 
         void LateUpdate()
         {
+            On &= Fitted;
             flip = Mathf.MoveTowards(flip, On ? 1f : 0f, Time.unscaledDeltaTime / FlipTime);
             bool active = flip > 0.5f;
             image.weight = active ? 1f : 0f;
