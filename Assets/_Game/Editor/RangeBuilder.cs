@@ -821,14 +821,38 @@ namespace CalmBreach.EditorTools
             var document = screen.AddComponent<UIDocument>();
             document.panelSettings = PanelSettingsAsset();
             game.hud = screen.AddComponent<Hud>();
-            game.hud.arsenal = player.arsenal;
-            game.hud.motor = player.motor;
+            game.hud.player = player;
+            game.hud.look = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Oberflaeche.uss");
+            game.hud.menuBlur = BuildMenuBlur(root.transform);
             game.hud.textColor = Palette.Cream;
             game.hud.accentColor = Palette.Amber;
 
             player.targetGroups = groups;
             EditorUtility.SetDirty(player);
             PrefabUtility.RecordPrefabInstancePropertyModifications(player);
+        }
+
+        /// <summary>Unscharfer Hintergrund, vor dem das Modell im Menü scharf steht.</summary>
+        static Volume BuildMenuBlur(Transform parent)
+        {
+            const string path = "Assets/_Game/Art/Menü.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            Override<DepthOfField>(profile, d =>
+            {
+                d.mode.Override(DepthOfFieldMode.Gaussian);
+                d.gaussianStart.Override(0.8f);
+                d.gaussianEnd.Override(3f);
+                d.gaussianMaxRadius.Override(1.5f);
+                d.highQualitySampling.Override(true);
+            });
+            var volume = Empty(parent, "Menüunschärfe").gameObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10f;
+            volume.weight = 0f;
+            volume.sharedProfile = profile;
+            return volume;
         }
 
         /// <summary>Nachhall der Halle für alles außer den Schüssen, passend zu deren berechnetem Hall in SoundMixer.</summary>

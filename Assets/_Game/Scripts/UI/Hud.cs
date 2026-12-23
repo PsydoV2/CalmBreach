@@ -1,55 +1,59 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 namespace CalmBreach
 {
-    /// <summary>Bildschirmanzeige: Fadenkreuz, Hitmarker, Ausrüstung, Blendung, Pause und die Menüs.</summary>
+    /// <summary>Hält die Anzeige im Spiel und alle Menüs zusammen: Fadenkreuz, Hitmarker, Ausrüstung, Haltung, Blendung, Pause.</summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class Hud : MonoBehaviour
     {
-        public Arsenal arsenal;
-        public PlayerMotor motor;
+        const float TipTime = 14f;
+
+        public PlayerController player;
+        public StyleSheet look;
+        [Tooltip("Macht den Hintergrund im Menü unscharf")] public Volume menuBlur;
         [Header("Farben")]
         public Color textColor = Color.white;
         public Color accentColor = Color.yellow;
-        public Color panelColor = new Color(0.08f, 0.1f, 0.13f, 0.92f);
 
         Reticle reticle;
-        Label ammo;
-        Label grenades;
-        VisualElement gear;
-        Label hint;
-        Label stance;
-        readonly Label[] slots = new Label[Arsenal.SlotCount];
+        VisualElement playing;
+        GearStrip gear;
+        PostureGauge posture;
+        VisualElement tips;
+        VisualElement prompt;
         VisualElement blind;
-        float blindness;
         LoadoutMenu loadout;
-        VisualElement panel;
-        VisualElement pause;
+        FeelPanel panel;
+        PauseMenu pause;
+        float blindness;
         float markerClock = 1f;
         bool markerKill;
         float gap = 8f;
+        float played;
+
+        Arsenal Arsenal => player.arsenal;
 
         public bool PanelOpen
         {
-            get => panel.style.display == DisplayStyle.Flex;
-            set => panel.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
+            get => Ui.IsOpen(panel);
+            set => Ui.Open(panel, value);
         }
 
         public bool PauseOpen
         {
-            get => pause.style.display == DisplayStyle.Flex;
-            set => pause.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
+            get => Ui.IsOpen(pause);
+            set => Ui.Open(pause, value);
         }
 
         public bool LoadoutOpen
         {
-            get => loadout.style.display == DisplayStyle.Flex;
+            get => Ui.IsOpen(loadout);
             set
             {
                 if (value == LoadoutOpen) return;
-                loadout.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
-                gear.style.display = hint.style.display = value ? DisplayStyle.None : DisplayStyle.Flex;
+                Ui.Open(loadout, value);
                 if (value) loadout.Open();
                 else loadout.Close();
             }
@@ -64,80 +68,31 @@ namespace CalmBreach
         {
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.Clear();
-            root.style.color = textColor;
+            root.styleSheets.Add(look);
+            Ui.ApplyFont(root);
 
+            blind = Ui.Still("screen blind");
             reticle = new Reticle { lineColor = textColor };
-            root.Add(reticle);
+            gear = new GearStrip(Arsenal, textColor, accentColor);
+            posture = new PostureGauge { color = textColor };
+            tips = Ui.Still("tips");
+            foreach (var (key, what) in new[] { ("B", "Ausrüstung"), ("Tab", "Spielgefühl"), ("Esc", "Pause und Steuerung") })
+                tips.Add(Ui.Still("tip").Holding(Ui.Key(key), Ui.Text(what, "text")));
+            prompt = Ui.Still("prompt").Holding(Ui.Still("prompt__box").Holding(Ui.Key("R"), Ui.Text("Nachladen", "text")));
+            playing = Ui.Still("screen").Holding(gear, posture, tips, prompt);
 
-            blind = new VisualElement { pickingMode = PickingMode.Ignore };
-            FeelPanel.Fill(blind);
-            blind.style.backgroundColor = new Color(1f, 0.98f, 0.94f);
-            root.Add(blind);
-
-            gear = new VisualElement { pickingMode = PickingMode.Ignore };
-            gear.style.position = Position.Absolute;
-            gear.style.right = 44f;
-            gear.style.bottom = 28f;
-            gear.style.alignItems = Align.FlexEnd;
-            root.Add(gear);
-            for (int i = 0; i < slots.Length; i++)
-            {
-                slots[i] = new Label { pickingMode = PickingMode.Ignore };
-                slots[i].style.fontSize = 16f;
-                gear.Add(slots[i]);
-            }
-            stance = new Label { pickingMode = PickingMode.Ignore };
-            stance.style.fontSize = 16f;
-            stance.style.opacity = 0.8f;
-            stance.style.marginTop = 8f;
-            grenades = new Label { pickingMode = PickingMode.Ignore };
-            grenades.style.fontSize = 16f;
-            grenades.style.opacity = 0.8f;
-
-            ammo = new Label { pickingMode = PickingMode.Ignore };
-            ammo.style.fontSize = 40f;
-            ammo.style.unityFontStyleAndWeight = FontStyle.Bold;
-            gear.Add(ammo);
-            gear.Add(grenades);
-            gear.Add(stance);
-
-            hint = new Label(
-                "WASD Laufen · Shift Sprint · Alt halten Schleichen · C Ducken · X Hinlegen · Q/E Lehnen · Leertaste Springen\n" +
-                "1/2/3 Waffe · R Nachladen · G Splittergranate · V Blendgranate · F Schildstoß · L Licht/Laser\n" +
-                "B Ausrüstung · T Alles zurücksetzen · Tab Regler · Esc Pause") { pickingMode = PickingMode.Ignore };
-            hint.style.position = Position.Absolute;
-            hint.style.left = 28f;
-            hint.style.bottom = 32f;
-            hint.style.fontSize = 15f;
-            hint.style.opacity = 0.65f;
-            root.Add(hint);
-
-            panel = new FeelPanel(Game.I.feel, panelColor, accentColor);
-            root.Add(panel);
-            loadout = new LoadoutMenu(arsenal, panelColor, accentColor, textColor, () => LoadoutOpen = false);
-            loadout.style.display = DisplayStyle.None;
-            root.Add(loadout);
-            pause = BuildPause();
-            root.Add(pause);
-            PanelOpen = false;
-            PauseOpen = false;
+            panel = new FeelPanel(Game.I.feel, () => PanelOpen = false);
+            loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
+            pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => Switch(() => PanelOpen = true),
+                () => { player.ResetRange(); PauseOpen = false; }, Quit);
+            root.Holding(blind, playing, reticle, panel, loadout, pause);
+            foreach (var screen in new VisualElement[] { panel, loadout, pause }) Ui.Open(screen, false);
         }
 
-        VisualElement BuildPause()
+        void Switch(System.Action open)
         {
-            var cover = new VisualElement();
-            FeelPanel.Fill(cover);
-            cover.style.alignItems = Align.Center;
-            cover.style.justifyContent = Justify.Center;
-            cover.style.backgroundColor = new Color(panelColor.r, panelColor.g, panelColor.b, 0.6f);
-
-            var title = new Label("Pause");
-            title.style.fontSize = 44f;
-            title.style.marginBottom = 20f;
-            cover.Add(title);
-            cover.Add(FeelPanel.MakeButton("Weiter", () => PauseOpen = false, 220f));
-            cover.Add(FeelPanel.MakeButton("Beenden", Quit, 220f));
-            return cover;
+            PauseOpen = false;
+            open();
         }
 
         static void Quit()
@@ -165,6 +120,7 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
+            bool hidden = LoadoutOpen || PauseOpen;
 
             markerClock += dt / (feel.hitmarkerTime * (markerKill ? 1.8f : 1f));
             float t = Mathf.Clamp01(markerClock);
@@ -174,26 +130,26 @@ namespace CalmBreach
             blindness = Mathf.MoveTowards(blindness, 0f, Time.deltaTime / 1.6f);
             blind.style.opacity = blindness * (2f - blindness);
 
-            var item = arsenal.Current;
+            var motor = player.motor;
+            var item = Arsenal.Current;
             var gun = item.Gun;
             bool reloading = gun != null && gun.Reloading;
             float spread = gun != null ? gun.Stats.hipSpread + gun.data.pelletSpread : 0f;
-            gap = Mathf.Lerp(gap, 7f + spread * 5f + motor.MoveWeight * 5f + Game.I.look.Recoil.x * 6f, 1f - Mathf.Exp(-22f * dt));
+            gap = Mathf.Lerp(gap, 7f + spread * 5f + motor.MoveWeight * 5f + player.look.Recoil.x * 6f, 1f - Mathf.Exp(-22f * dt));
             reticle.gap = gap;
-            reticle.crosshairAlpha = Mathf.Clamp01(1f - item.AimBlend * 2f) * (reloading ? 0.35f : 1f) * (LoadoutOpen ? 0f : 1f);
+            reticle.crosshairAlpha = hidden || reloading ? 0f : Mathf.Clamp01(1f - item.AimBlend * 2f);
+            reticle.reload = reloading && !hidden ? gun.ReloadProgress : -1f;
             reticle.MarkDirtyRepaint();
 
-            ammo.text = gun == null || reloading && gun.Ammo == 0 ? "–" : gun.Ammo.ToString();
-            ammo.style.color = gun != null && gun.Ammo <= gun.Stats.magazineSize / 5 ? accentColor : textColor;
-            grenades.text = $"G Splitter {arsenal.grenades.Frags} · V Blend {arsenal.grenades.Flashes}";
-            stance.text = motor.Sneaking ? motor.Stance + " · schleicht" : motor.Stance.ToString();
-            for (int i = 0; i < slots.Length; i++)
-            {
-                bool chosen = i == arsenal.Slot;
-                slots[i].text = $"{i + 1}  {arsenal.ItemIn(i).label}";
-                slots[i].style.opacity = chosen ? 1f : 0.5f;
-                slots[i].style.color = chosen ? accentColor : textColor;
-            }
+            playing.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
+            // Links unten liegt sonst das Reglerfenster darüber.
+            posture.visible = tips.visible = !PanelOpen;
+            gear.Refresh();
+            posture.Set((int)motor.Stance, player.look.Lean, motor.Loudness * motor.MoveWeight, dt);
+            prompt.EnableInClassList("prompt--on", gun != null && gun.Ammo == 0 && !reloading);
+            if (!MenuOpen) played += dt;
+            tips.EnableInClassList("tips--gone", played > TipTime);
+            if (menuBlur != null) menuBlur.weight = Mathf.MoveTowards(menuBlur.weight, hidden ? 1f : 0f, dt * 7f);
         }
     }
 }

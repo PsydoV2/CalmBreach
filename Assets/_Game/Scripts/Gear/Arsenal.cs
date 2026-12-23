@@ -41,8 +41,10 @@ namespace CalmBreach
         {
             0 => primary,
             1 => secondary,
-            _ => Loadout.special switch { SpecialKind.Ramme => ram, SpecialKind.Schild => shield, _ => shotgun }
+            _ => Special(Loadout.special)
         };
+
+        public HeldItem Special(SpecialKind kind) => kind switch { SpecialKind.Ramme => ram, SpecialKind.Schild => shield, _ => shotgun };
 
         /// <summary>Übernimmt eine Auswahl. Magazine und Granaten sind danach voll.</summary>
         public void Apply(Loadout loadout)

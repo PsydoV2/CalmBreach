@@ -93,6 +93,34 @@ namespace CalmBreach
             ApplyLight();
         }
 
+        /// <summary>Wo ein Anbauplatz sitzt, in Koordinaten der Waffe. Ist nichts angebaut, zählt die Stelle, an der etwas säße.</summary>
+        public Vector3 AnchorOf(AttachmentSlot slot)
+        {
+            Fitting best = null;
+            foreach (var fitting in fittings)
+                if (fitting.data.slot == slot && fitting.part != null && (best == null || fitting.part.activeSelf)) best = fitting;
+            if (best == null) return Vector3.zero;
+
+            var filters = best.part.GetComponentsInChildren<MeshFilter>(true);
+            if (best.part.activeSelf)
+            {
+                var sum = Vector3.zero;
+                foreach (var filter in filters) sum += InWeapon(filter, filter.sharedMesh.bounds.center);
+                return sum / filters.Length;
+            }
+
+            // Leerer Platz: dort, wo das Teil die Waffe berühren würde
+            var nearest = Vector3.positiveInfinity;
+            foreach (var filter in filters)
+            {
+                var point = InWeapon(filter, filter.sharedMesh.bounds.ClosestPoint(filter.transform.InverseTransformPoint(weapon.transform.position)));
+                if (point.sqrMagnitude < nearest.sqrMagnitude) nearest = point;
+            }
+            return nearest;
+        }
+
+        Vector3 InWeapon(MeshFilter filter, Vector3 local) => weapon.transform.InverseTransformPoint(filter.transform.TransformPoint(local));
+
         public void ApplyLight()
         {
             foreach (var fitting in fittings)

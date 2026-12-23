@@ -18,6 +18,7 @@ namespace CalmBreach
         public Grenade flashPrefab;
         public GameObject fragModel;
         public GameObject flashModel;
+        public Texture2D fragIcon, flashIcon, fragHudIcon, flashHudIcon;
         public Vector3 raisedPosition = new Vector3(0.12f, -0.115f, 0.4f);
 
         GrenadeKind kind;

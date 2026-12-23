@@ -16,6 +16,9 @@ namespace CalmBreach
     public abstract class HeldItem : MonoBehaviour
     {
         public string label;
+        [Tooltip("Kurzer Zusatz unter dem Namen in der Anzeige")] public string hint;
+        [Tooltip("Für das Menü, in Farbe")] public Texture2D icon;
+        [Tooltip("Für die Anzeige im Spiel, hell zum Einfärben")] public Texture2D hudIcon;
         public InspectPose inspect;
         [Tooltip("Werden im Ausrüstungsmenü ausgeblendet")] public GameObject[] hands;
 

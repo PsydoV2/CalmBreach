@@ -20,6 +20,8 @@ namespace CalmBreach
         /// <summary>0 = in der Hand, 1 = weggesteckt.</summary>
         public float Drop { get; set; }
         public bool Inspecting { get; set; }
+        /// <summary>Vom Spieler im Menü gedreht, in Grad.</summary>
+        public float InspectSpin { get; set; }
         public bool BlockSprintPose { get; set; }
 
         void LateUpdate()
@@ -51,8 +53,8 @@ namespace CalmBreach
             if (Inspecting)
             {
                 float t = Time.unscaledTime;
-                var turn = Quaternion.Euler(Mathf.Sin(t * 0.5f) * 5f, -90f + item.inspect.turn + Mathf.Sin(t * 0.7f) * 14f, 0f);
-                var place = new Vector3(0.34f, 0.02f, 1f) * item.inspect.distance;
+                var turn = Quaternion.Euler(Mathf.Sin(t * 0.5f) * 5f, -90f + item.inspect.turn + InspectSpin + Mathf.Sin(t * 0.7f) * 9f, 0f);
+                var place = new Vector3(0.01f, 0.11f, 1f) * (item.inspect.distance * 1.12f);
                 target.localRotation = turn;
                 target.localScale = Vector3.one * InspectScale;
                 target.localPosition = (place - turn * item.inspect.center) * InspectScale;

@@ -177,6 +177,48 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
+        public IEnumerator Pause_fuehrt_in_alle_Menues_und_die_Anzeige_stimmt()
+        {
+            var hud = Game.I.hud;
+            var root = hud.GetComponent<UIDocument>().rootVisualElement;
+            void Press(string name)
+            {
+                using var submit = NavigationSubmitEvent.GetPooled();
+                submit.target = root.Q<Button>(name);
+                Assert.IsNotNull(submit.target, name);
+                root.Q<Button>(name).SendEvent(submit);
+            }
+
+            Weapon.SetTrigger(true, true);
+            yield return null;
+            Weapon.SetTrigger(false, false);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(Weapon.Ammo.ToString(), root.Q<Label>(className: "gear__ammo").text);
+            Assert.AreEqual("/ " + Weapon.Stats.magazineSize, root.Q<Label>(className: "gear__size").text);
+
+            hud.PauseOpen = true;
+            yield return null;
+            Press("zur-ausruestung");
+            Assert.IsTrue(hud.LoadoutOpen);
+            Assert.IsFalse(hud.PauseOpen);
+            Press("fertig");
+            hud.PauseOpen = true;
+            Press("zum-spielgefuehl");
+            Assert.IsTrue(hud.PanelOpen);
+            Assert.IsFalse(hud.PauseOpen);
+            hud.PanelOpen = false;
+            hud.PauseOpen = true;
+            Press("zuruecksetzen");
+            Assert.AreEqual(Weapon.Stats.magazineSize, Weapon.Ammo, "Zurücksetzen füllt auf");
+            Assert.IsFalse(hud.MenuOpen);
+
+            foreach (var gun in new[] { Arsenal.primary, Arsenal.secondary })
+                foreach (var fitting in gun.view.fittings)
+                    Assert.AreEqual(fitting.part != null, fitting.data.icon != null, "Symbol für " + fitting.data.name);
+        }
+
+        [UnityTest]
         public IEnumerator Menue_waehlt_speichert_und_laedt_die_Ausruestung()
         {
             var hud = Game.I.hud;
@@ -196,9 +238,11 @@ namespace CalmBreach.Tests
                 yield return null;
             }
             yield return Press("teil-Zielfernrohr");
+            yield return Press("platz-Magazin");
             yield return Press("teil-Magazin 45");
             yield return Press("reiter-1");
             Assert.IsTrue(Arsenal.secondary.gameObject.activeSelf, "Pistole wird gezeigt");
+            yield return Press("platz-Mündung");
             yield return Press("teil-Schalldämpfer");
             yield return Press("reiter-2");
             yield return Press("karte-Blendgranaten");

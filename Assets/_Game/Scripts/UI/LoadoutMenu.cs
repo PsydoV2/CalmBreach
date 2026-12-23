@@ -6,111 +6,146 @@ using UnityEngine.UIElements;
 
 namespace CalmBreach
 {
-    /// <summary>Ausrüstungswahl: links die Auswahl, rechts dreht sich der gewählte Gegenstand. Jede Änderung gilt sofort und wird gespeichert.</summary>
+    /// <summary>
+    /// Ausrüstungswahl. Links die vier Plätze, in der Mitte das echte Modell mit Linien zu seinen Anbauplätzen,
+    /// unten die Auswahl, rechts die Werte. Jede Änderung gilt sofort und wird gespeichert.
+    /// </summary>
     public sealed class LoadoutMenu : VisualElement
     {
-        static readonly string[] TabNames = { "Primärwaffe", "Zweitwaffe", "Granaten", "Spezial" };
-
         static readonly (GrenadeKit kit, string title, string text)[] Kits =
         {
-            (GrenadeKit.Gemischt, "Gemischt", "2 Splitter, 1 Blend. Für alles etwas dabei."),
+            (GrenadeKit.Gemischt, "Gemischt", "2 Splitter und 1 Blend. Für alles etwas dabei."),
             (GrenadeKit.Splitter, "Splittergranaten", "3 Stück. Wirft um, reißt Türen und Trockenbau auf."),
-            (GrenadeKit.Blend, "Blendgranaten", "3 Stück. Wer hinsieht, taumelt für ein paar Sekunden.")
+            (GrenadeKit.Blend, "Blendgranaten", "3 Stück. Wer hinsieht, taumelt ein paar Sekunden.")
         };
 
-        static readonly (SpecialKind kind, string title, string text)[] Specials =
+        static readonly (SpecialKind kind, string text)[] Specials =
         {
-            (SpecialKind.Türschrotflinte, "Türschrotflinte", "Ein Schuss aufs Schloss aus der Nähe öffnet jede Tür."),
-            (SpecialKind.Ramme, "Ramme", "Ein Stoß öffnet Türen, bricht durch Trockenbau und wirft Gegner um."),
-            (SpecialKind.Schild, "Schild", "Links der Schild, rechts die Pistole. F stößt mit dem Schild zu.")
+            (SpecialKind.Türschrotflinte, "Ein Schuss aufs Schloss aus der Nähe öffnet jede Tür."),
+            (SpecialKind.Ramme, "Öffnet Türen, bricht durch Trockenbau, wirft Gegner um."),
+            (SpecialKind.Schild, "Links der Schild, rechts die Pistole. F stößt zu.")
         };
 
         readonly Arsenal arsenal;
-        readonly Color accent;
-        readonly Color text;
-        readonly VisualElement content;
-        readonly List<Button> tabs = new List<Button>();
-        int tab;
+        readonly Button[] picks = new Button[4];
+        readonly VisualElement stage = Ui.Box("loadout__stage");
+        readonly VisualElement places = Ui.Still("screen");
+        readonly VisualElement options = Ui.Box("options");
+        readonly VisualElement side = Ui.Box("loadout__side");
+        readonly Callouts callouts;
+        readonly StatRow[] stats;
+        readonly Label note = Ui.Text("", "text small soft sound-note");
 
-        public LoadoutMenu(Arsenal arsenal, Color background, Color accent, Color text, Action done)
+        int tab;
+        AttachmentSlot place = AttachmentSlot.Visier;
+        Label info;
+
+        public LoadoutMenu(Arsenal arsenal, Action done)
         {
             this.arsenal = arsenal;
-            this.accent = accent;
-            this.text = text;
             name = "ausruestung";
-            FeelPanel.Fill(this);
+            this.With("screen fade loadout");
 
-            var panel = new VisualElement();
-            panel.style.position = Position.Absolute;
-            panel.style.left = panel.style.top = panel.style.bottom = 40f;
-            panel.style.width = 800f;
-            panel.style.backgroundColor = background;
-            panel.style.paddingLeft = panel.style.paddingRight = 32f;
-            panel.style.paddingTop = panel.style.paddingBottom = 26f;
-            FeelPanel.Round(panel, 12f);
-            Add(panel);
+            callouts = new Callouts(this);
+            Add(callouts);
 
-            var title = Text("Ausrüstung", 34f);
-            title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            title.style.marginBottom = 14f;
-            panel.Add(title);
-
-            var bar = Row();
-            for (int i = 0; i < TabNames.Length; i++)
+            var rail = Ui.Box("loadout__rail").Holding(Ui.Text("Ausrüstung", "title"));
+            for (int i = 0; i < picks.Length; i++)
             {
                 int index = i;
-                var button = FeelPanel.MakeButton(TabNames[i], () => { Click(); Show(index); }, 172f);
-                button.name = "reiter-" + i;
-                tabs.Add(button);
-                bar.Add(button);
+                picks[i] = Ui.Button("", "pick", () => Show(index), s => s.uiTab);
+                picks[i].name = "reiter-" + i;
+                rail.Add(picks[i]);
             }
-            panel.Add(bar);
+            var ready = Ui.Button("Einsatzbereit", "button button--main", done, s => s.uiConfirm);
+            ready.name = "fertig";
+            Add(rail.Holding(Ui.Still("grow"), ready, Ui.Still("loadout__close").Holding(Ui.Key("B"), Ui.Text("öffnet und schließt die Ausrüstung", "text small soft"))));
 
-            content = new VisualElement();
-            content.style.flexGrow = 1f;
-            content.style.marginTop = 10f;
-            panel.Add(content);
+            Add(stage.Holding(places, options));
+            Add(side);
+            stats = new[]
+            {
+                new StatRow("Kontrolle", s => 0.5f / s.recoil, s => $"{s.recoil * 100f:0} % Rückstoß"),
+                new StatRow("Aus der Hüfte", s => 0.3f / s.hipSpread, s => $"{s.hipSpread:0.0}° Streuung"),
+                new StatRow("Anlegen", s => 0.5f / s.aimTime, s => $"{s.aimTime * Game.I.feel.aimTime:0.00} s"),
+                new StatRow("Nachladen", s => 0.7f / s.reloadTime, s => $"{s.reloadTime:0.00} s"),
+                new StatRow("Magazin", s => s.magazineSize / 50f, s => $"{s.magazineSize} Schuss")
+            };
 
-            var foot = Row();
-            foot.style.alignItems = Align.Center;
-            foot.style.marginTop = 10f;
-            var go = FeelPanel.MakeButton("Einsatzbereit", () => { Click(); done(); }, 220f);
-            go.name = "fertig";
-            go.style.height = 48f;
-            go.style.fontSize = 19f;
-            foot.Add(go);
-            var hint = Text("Mit B jederzeit wieder öffnen", 15f);
-            hint.style.opacity = 0.7f;
-            hint.style.marginLeft = 10f;
-            foot.Add(hint);
-            panel.Add(foot);
+            // Ziehen dreht das Modell.
+            stage.RegisterCallback<PointerDownEvent>(e => stage.CapturePointer(e.pointerId));
+            stage.RegisterCallback<PointerUpEvent>(e => stage.ReleasePointer(e.pointerId));
+            stage.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (stage.HasPointerCapture(e.pointerId)) arsenal.hands.InspectSpin -= e.deltaPosition.x * 0.35f;
+            });
         }
 
         public void Open() => Show(tab);
 
-        public void Close() => arsenal.Inspect(null);
+        public void Close()
+        {
+            callouts.Disconnect();
+            arsenal.Inspect(null);
+        }
+
+        // --- Aufbau ----------------------------------------------------------------
 
         void Show(int index)
         {
+            if (index != tab) arsenal.hands.InspectSpin = 0f;
             tab = index;
-            for (int i = 0; i < tabs.Count; i++) Mark(tabs[i], i == tab);
-            content.Clear();
+            RefreshPicks();
+            places.Clear();
+            options.Clear();
+            side.Clear();
+            callouts.Disconnect();
 
             var loadout = arsenal.Loadout;
             if (tab == 0) ShowWeapon(arsenal.primary, loadout.primaryParts);
             else if (tab == 1) ShowWeapon(arsenal.secondary, loadout.secondaryParts);
             else if (tab == 2)
             {
-                arsenal.Inspect(arsenal.grenades);
-                arsenal.grenades.Display(loadout.grenades);
-                foreach (var (kit, title, info) in Kits)
-                    content.Add(Card(title, info, kit == loadout.grenades, () => loadout.grenades = kit));
+                var hand = arsenal.grenades;
+                arsenal.Inspect(hand);
+                hand.Display(loadout.grenades);
+                ShowCards("Granaten", "G hält die Splittergranate bereit, V die Blendgranate. Loslassen wirft.", Kits.Select(k =>
+                    (k.title, k.text, k.kit == loadout.grenades, KitIcons(k.kit), (Action)(() => loadout.grenades = k.kit))).ToArray());
             }
             else
             {
-                arsenal.Inspect(arsenal.ItemIn(2));
-                foreach (var (kind, title, info) in Specials)
-                    content.Add(Card(title, info, kind == loadout.special, () => loadout.special = kind));
+                var item = arsenal.ItemIn(2);
+                arsenal.Inspect(item);
+                ShowCards("Spezialgerät", "Liegt auf Taste 3.", Specials.Select(s =>
+                    (s.kind.ToString(), s.text, s.kind == loadout.special, new[] { arsenal.Special(s.kind).icon }, (Action)(() => loadout.special = s.kind))).ToArray());
+            }
+        }
+
+        Texture2D[] KitIcons(GrenadeKit kit)
+        {
+            Texture2D frag = arsenal.grenades.fragIcon, flash = arsenal.grenades.flashIcon;
+            return kit == GrenadeKit.Splitter ? new[] { frag, frag, frag } : kit == GrenadeKit.Blend ? new[] { flash, flash, flash } : new[] { frag, frag, flash };
+        }
+
+        void RefreshPicks()
+        {
+            var loadout = arsenal.Loadout;
+            var special = arsenal.ItemIn(2);
+            var entries = new[]
+            {
+                ("Primärwaffe", arsenal.primary.label, new[] { arsenal.primary.icon }),
+                ("Zweitwaffe", arsenal.secondary.label, new[] { arsenal.secondary.icon }),
+                ("Granaten", Kits.First(k => k.kit == loadout.grenades).title, KitIcons(loadout.grenades)),
+                ("Spezialgerät", special.label, new[] { special.icon })
+            };
+            for (int i = 0; i < picks.Length; i++)
+            {
+                var (kind, title, images) = entries[i];
+                picks[i].Clear();
+                picks[i].EnableInClassList("pick--on", i == tab);
+                var icons = Ui.Still("pick__icons");
+                foreach (var image in images) icons.Add(Ui.Icon(image, images.Length > 1 ? "pick__icon pick__icon--nade" : "pick__icon"));
+                picks[i].Holding(Ui.Text(kind, "pick__kind"), Ui.Text(title, "pick__name"), icons);
             }
         }
 
@@ -118,49 +153,73 @@ namespace CalmBreach
         {
             arsenal.Inspect(weapon);
             var data = weapon.data;
-            var heading = Text(data.displayName, 24f);
-            heading.style.unityFontStyleAndWeight = FontStyle.Bold;
-            content.Add(heading);
-
             var chosen = Loadout.Resolve(data, names);
+            if (chosen.All(p => p.slot != place)) place = chosen[0].slot;
+
             foreach (var part in chosen)
             {
-                var label = Text(part.slot.ToString(), 15f);
-                label.style.color = accent;
-                label.style.marginTop = 7f;
-                content.Add(label);
-
-                var row = Row();
-                row.style.marginTop = 2f;
-                foreach (var option in data.attachments.Where(a => a.slot == part.slot))
-                {
-                    var button = FeelPanel.MakeButton(option.displayName, () => Change(() => Loadout.Choose(data, names, option)), 172f);
-                    button.name = "teil-" + option.name;
-                    button.style.fontSize = 15f;
-                    button.style.marginBottom = 2f;
-                    Mark(button, option == part);
-                    row.Add(button);
-                }
-                content.Add(row);
-                var info = Text(part.description, 14f);
-                info.style.opacity = 0.7f;
-                content.Add(info);
+                var slot = part.slot;
+                var button = Ui.Button("", "place place--" + slot.ToString().ToLowerInvariant(), () => { place = slot; Show(tab); });
+                button.name = "platz-" + slot;
+                button.EnableInClassList("place--on", slot == place);
+                button.Holding(Ui.Text(slot.ToString(), "place__slot"), Ui.Text(part.displayName, "place__part"));
+                places.Add(button);
+                callouts.Connect(button, weapon.transform, weapon.view.AnchorOf(slot), slot == place);
             }
 
-            var stats = weapon.Stats;
-            var spacer = new VisualElement();
-            spacer.style.flexGrow = 1f;
-            content.Add(spacer);
-            content.Add(Bar("Kontrolle", 0.5f / stats.recoil, $"{stats.recoil * 100f:0} % Rückstoß"));
-            content.Add(Bar("Aus der Hüfte", 0.3f / stats.hipSpread, $"{stats.hipSpread:0.0}° Streuung"));
-            content.Add(Bar("Anlegen", 0.5f / stats.aimTime, $"{stats.aimTime * Game.I.feel.aimTime:0.00} s"));
-            content.Add(Bar("Nachladen", 0.7f / stats.reloadTime, $"{stats.reloadTime:0.00} s"));
-            content.Add(Bar("Magazin", stats.magazineSize / 50f, $"{stats.magazineSize} Schuss"));
+            var current = chosen.First(p => p.slot == place);
+            info = Ui.Text(current.description, "text soft options__info");
+            var row = Ui.Box("options__row");
+            foreach (var option in data.attachments.Where(a => a.slot == place))
+            {
+                var button = Ui.Button("", "option", () => Change(() => Loadout.Choose(data, names, option)), s => s.uiEquip);
+                button.name = "teil-" + option.name;
+                button.EnableInClassList("option--on", option == current);
+                button.Holding(option.icon != null ? Ui.Icon(option.icon, "option__icon") : Ui.Text("–", "option__none"), Ui.Text(option.displayName, "option__name"));
+                button.RegisterCallback<PointerEnterEvent>(_ => Preview(option.description, WeaponStats.From(data, chosen.Select(p => p.slot == option.slot ? option : p))));
+                button.RegisterCallback<PointerLeaveEvent>(_ => Preview(current.description, weapon.Stats));
+                row.Add(button);
+            }
+            options.Holding(Ui.Text(place.ToString(), "heading"), info, row);
+
+            side.Add(Ui.Text(weapon.label, "heading"));
+            foreach (var stat in stats)
+            {
+                stat.Base = weapon.Stats;
+                side.Add(stat);
+            }
+            side.Add(note);
+            Preview(current.description, weapon.Stats);
+        }
+
+        void Preview(string description, WeaponStats candidate)
+        {
+            info.text = description;
+            foreach (var stat in stats) stat.Show(candidate);
+            note.text = candidate.suppressed ? "Schallgedämpft: leise und ohne Mündungsfeuer." : "Ungedämpft: weit zu hören.";
+        }
+
+        void ShowCards(string title, string text, (string title, string text, bool chosen, Texture2D[] icons, Action choose)[] cards)
+        {
+            var row = Ui.Box("options__row");
+            for (int i = 0; i < cards.Length; i++)
+            {
+                var card = cards[i];
+                var button = Ui.Button("", "option option--wide", () => Change(card.choose), s => s.uiEquip);
+                button.name = "karte-" + card.title;
+                button.EnableInClassList("option--on", card.chosen);
+                button.EnableInClassList("option--last", i == cards.Length - 1);
+                var icons = Ui.Still("row grow");
+                icons.style.alignItems = Align.Stretch;
+                foreach (var image in card.icons) icons.Add(Ui.Icon(image, card.icons.Length > 1 ? "option__icon pick__icon--nade" : "option__icon"));
+                row.Add(button.Holding(icons, Ui.Text(card.title, "option__name"), Ui.Text(card.text, "option__text")));
+            }
+            options.Add(row);
+            side.Holding(Ui.Text(title, "heading"), Ui.Text(text, "text soft stat"));
         }
 
         void Change(Action choose)
         {
-            Click();
             choose();
             LoadoutStore.Save(arsenal.Loadout);
             arsenal.Apply(arsenal.Loadout);
@@ -169,79 +228,86 @@ namespace CalmBreach
 
         // --- Bausteine -----------------------------------------------------------
 
-        static void Click() => Game.I.sound.Play(Game.I.sounds.uiClick, Game.I.feel.volumeMechanics, 0.02f);
-
-        Label Text(string value, float size)
+        /// <summary>Ein Wert mit Balken. Beim Überfahren eines Teils zeigt er, was sich ändern würde.</summary>
+        sealed class StatRow : VisualElement
         {
-            var label = new Label(value);
-            label.style.fontSize = size;
-            label.style.color = text;
-            label.style.whiteSpace = WhiteSpace.Normal;
-            return label;
-        }
+            readonly Func<WeaponStats, float> level;
+            readonly Func<WeaponStats, string> text;
+            readonly Label value = Ui.Text("", "stat__change");
+            readonly VisualElement change = Ui.Still("stat__bar"), bar = Ui.Still("stat__bar");
 
-        static VisualElement Row()
-        {
-            var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.flexShrink = 0f;
-            return row;
-        }
+            public WeaponStats Base;
 
-        void Mark(Button button, bool chosen)
-        {
-            button.style.backgroundColor = chosen ? accent : new Color(1f, 1f, 1f, 0.12f);
-            button.style.color = chosen ? new Color(0.06f, 0.07f, 0.09f) : text;
-            button.style.unityFontStyleAndWeight = chosen ? FontStyle.Bold : FontStyle.Normal;
-        }
-
-        Button Card(string title, string info, bool chosen, Action choose)
-        {
-            var card = FeelPanel.MakeButton("", () => Change(choose), 730f);
-            card.name = "karte-" + title;
-            card.style.height = 104f;
-            card.style.marginTop = 10f;
-            card.style.paddingLeft = 20f;
-            card.style.alignItems = Align.FlexStart;
-            card.style.justifyContent = Justify.Center;
-            Mark(card, chosen);
-            var ink = chosen ? new Color(0.1f, 0.12f, 0.15f) : text;
-            foreach (var (value, size) in new[] { (title, 22f), (info, 16f) })
+            public StatRow(string title, Func<WeaponStats, float> level, Func<WeaponStats, string> text)
             {
-                var label = Text(value, size);
-                label.style.color = ink;
-                label.pickingMode = PickingMode.Ignore;
-                card.Add(label);
+                this.level = level;
+                this.text = text;
+                pickingMode = PickingMode.Ignore;
+                this.With("stat").Holding(Ui.Still("stat__line").Holding(Ui.Text(title, "text"), value), Ui.Still("stat__track").Holding(change, bar));
             }
-            return card;
+
+            public void Show(WeaponStats candidate)
+            {
+                float now = Mathf.Clamp01(level(Base)), then = Mathf.Clamp01(level(candidate));
+                bool better = then > now + 0.002f, worse = then < now - 0.002f;
+                value.text = text(candidate);
+                value.EnableInClassList("stat__change--better", better);
+                value.EnableInClassList("stat__change--worse", worse);
+                change.EnableInClassList("stat__bar--better", better);
+                change.EnableInClassList("stat__bar--worse", worse);
+                bar.style.width = Length.Percent(Mathf.Min(now, then) * 100f);
+                change.style.width = Length.Percent(Mathf.Max(now, then) * 100f);
+            }
         }
 
-        VisualElement Bar(string title, float fill, string value)
+        /// <summary>Linien von den Schildern zu den Stellen am Modell. Sie folgen der Drehung.</summary>
+        sealed class Callouts : VisualElement
         {
-            var row = Row();
-            row.style.alignItems = Align.Center;
-            row.style.marginBottom = 4f;
-            var label = Text(title, 15f);
-            label.style.width = 140f;
-            row.Add(label);
+            readonly List<(VisualElement label, Transform item, Vector3 local, bool active)> links = new List<(VisualElement, Transform, Vector3, bool)>();
+            readonly VisualElement owner;
 
-            var track = new VisualElement();
-            track.style.width = 380f;
-            track.style.height = 8f;
-            track.style.backgroundColor = new Color(1f, 1f, 1f, 0.12f);
-            FeelPanel.Round(track, 4f);
-            var level = new VisualElement();
-            level.style.height = 8f;
-            level.style.width = Length.Percent(Mathf.Clamp01(fill) * 100f);
-            level.style.backgroundColor = accent;
-            FeelPanel.Round(level, 4f);
-            track.Add(level);
-            row.Add(track);
+            public Callouts(VisualElement owner)
+            {
+                this.owner = owner;
+                pickingMode = PickingMode.Ignore;
+                AddToClassList("screen");
+                generateVisualContent += Draw;
+                schedule.Execute(MarkDirtyRepaint).Every(0);
+            }
 
-            var number = Text(value, 15f);
-            number.style.marginLeft = 16f;
-            row.Add(number);
-            return row;
+            public void Disconnect() => links.Clear();
+
+            public void Connect(VisualElement label, Transform item, Vector3 local, bool active) => links.Add((label, item, local, active));
+
+            void Draw(MeshGenerationContext context)
+            {
+                var camera = Game.I != null ? Game.I.look.cam : null;
+                if (camera == null || !Ui.IsOpen(owner)) return;
+                var painter = context.painter2D;
+                painter.lineCap = LineCap.Round;
+                foreach (var (label, item, local, active) in links)
+                {
+                    var view = camera.WorldToViewportPoint(item.TransformPoint(local));
+                    var end = new Vector2(view.x * contentRect.width, (1f - view.y) * contentRect.height);
+                    var box = this.WorldToLocal(label.worldBound);
+                    if (float.IsNaN(box.width) || box.width < 1f) continue;
+                    var start = new Vector2(Mathf.Clamp(end.x, box.xMin + 18f, box.xMax - 18f), end.y > box.center.y ? box.yMax : box.yMin);
+                    var color = active ? new Color(0.96f, 0.72f, 0.23f) : new Color(0.96f, 0.9f, 0.78f, 0.75f);
+                    foreach (var (width, tint) in new[] { (4f, new Color(0f, 0f, 0f, 0.3f)), (1.8f, color) })
+                    {
+                        painter.strokeColor = tint;
+                        painter.lineWidth = width;
+                        painter.BeginPath();
+                        painter.MoveTo(start);
+                        painter.LineTo(end);
+                        painter.Stroke();
+                    }
+                    painter.fillColor = color;
+                    painter.BeginPath();
+                    painter.Arc(end, 5f, 0f, 360f);
+                    painter.Fill();
+                }
+            }
         }
     }
 }

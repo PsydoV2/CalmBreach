@@ -6,86 +6,71 @@ using UnityEngine.UIElements;
 
 namespace CalmBreach
 {
-    /// <summary>Regler für jeden Wert der GameFeelConfig. Änderungen wirken sofort.</summary>
+    /// <summary>Regler für jeden Wert der GameFeelConfig, nach Themen sortiert. Änderungen wirken sofort.</summary>
     public sealed class FeelPanel : VisualElement
     {
         readonly GameFeelConfig config;
         readonly List<(Slider slider, FieldInfo field)> rows = new List<(Slider, FieldInfo)>();
-        readonly Label status;
+        readonly List<(Button tab, VisualElement page)> pages = new List<(Button, VisualElement)>();
+        readonly ScrollView list = new ScrollView(ScrollViewMode.Vertical);
+        readonly Label status = Ui.Text("Änderungen wirken sofort", "text small soft");
 
-        public FeelPanel(GameFeelConfig config, Color background, Color accent)
+        public FeelPanel(GameFeelConfig config, Action close)
         {
             this.config = config;
             name = "regler";
-            style.position = Position.Absolute;
-            style.left = style.top = 20f;
-            style.bottom = 70f;
-            style.width = 500f;
-            style.backgroundColor = background;
-            style.paddingLeft = style.paddingRight = 18f;
-            style.paddingTop = style.paddingBottom = 14f;
-            Round(this, 10f);
+            this.With("feel fade");
 
-            var title = new Label("Spielgefühl");
-            title.style.fontSize = 24f;
-            title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            Add(title);
+            var closeButton = Ui.Button("Schließen", "button", close, s => s.uiBack);
+            Add(Ui.Box("row").Holding(Ui.Text("Spielgefühl", "heading grow"), closeButton));
+            var tabs = Ui.Box("feel__tabs");
+            Add(tabs);
+            Add(list.With("feel__list"));
 
-            var scroll = new ScrollView();
-            scroll.style.flexGrow = 1f;
-            scroll.style.marginTop = scroll.style.marginBottom = 8f;
-            Add(scroll);
-
+            VisualElement page = null;
             foreach (var (field, feel, header) in GameFeelConfig.Entries())
             {
                 if (header != null)
                 {
-                    var section = new Label(header);
-                    section.style.color = accent;
-                    section.style.fontSize = 16f;
-                    section.style.marginTop = 12f;
-                    section.style.marginBottom = 2f;
-                    scroll.Add(section);
+                    page = new VisualElement();
+                    var shown = page;
+                    // Der Zusatz in Klammern steht für den Inspector, auf dem Reiter wäre er zu lang.
+                    int bracket = header.IndexOf(" (", StringComparison.Ordinal);
+                    var tab = Ui.Button(bracket < 0 ? header : header.Substring(0, bracket), "button feel__tab", () => Show(shown), s => s.uiTab);
+                    pages.Add((tab, page));
+                    tabs.Add(tab);
+                    list.Add(page);
                 }
-                scroll.Add(MakeSlider(field, feel));
+                page.Add(MakeSlider(field, feel));
+                if (!string.IsNullOrEmpty(feel.Tip)) page.Add(Ui.Text(feel.Tip, "feel__tip"));
             }
 
-            var buttons = new VisualElement();
-            buttons.style.flexDirection = FlexDirection.Row;
-            buttons.style.flexShrink = 0f;
-            buttons.Add(MakeButton("Speichern", Save, 150f));
-            buttons.Add(MakeButton("Standardwerte", ResetValues, 170f));
-            Add(buttons);
+            Add(Ui.Box("feel__foot").Holding(
+                Ui.Button("Speichern", "button button--main", Save, s => s.uiConfirm),
+                Ui.Button("Standardwerte", "button", ResetValues), status));
+            Show(pages[0].page);
+        }
 
-            status = new Label("Tab schließt das Panel");
-            status.style.opacity = 0.7f;
-            status.style.flexShrink = 0f;
-            status.style.marginTop = 6f;
-            Add(status);
+        void Show(VisualElement wanted)
+        {
+            foreach (var (tab, page) in pages)
+            {
+                page.style.display = page == wanted ? DisplayStyle.Flex : DisplayStyle.None;
+                tab.EnableInClassList("feel__tab--on", page == wanted);
+            }
+            list.scrollOffset = Vector2.zero;
         }
 
         Slider MakeSlider(FieldInfo field, FeelAttribute feel)
         {
-            var slider = new Slider(feel.Label, feel.Min, feel.Max) { showInputField = true, name = field.Name, tooltip = feel.Tip };
-            slider.style.marginTop = slider.style.marginBottom = 2f;
-            slider.labelElement.style.minWidth = 205f;
-            slider.labelElement.style.color = Color.white;
-            var number = slider.Q<TextField>();
-            if (number != null)
-            {
-                number.style.width = 62f;
-                var box = number.Q(className: TextField.inputUssClassName);
-                box.style.backgroundColor = new Color(1f, 1f, 1f, 0.1f);
-                box.style.color = Color.white;
-                box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = 0f;
-            }
+            var slider = new Slider(feel.Label, feel.Min, feel.Max) { showInputField = true, fill = true, name = field.Name };
             slider.SetValueWithoutNotify((float)field.GetValue(config));
             slider.RegisterValueChangedCallback(change =>
             {
                 float rounded = (float)Math.Round(change.newValue, 3);
                 field.SetValue(config, rounded);
                 slider.SetValueWithoutNotify(rounded);
-                status.text = "Geändert, noch nicht gespeichert";
+                status.text = "Noch nicht gespeichert";
             });
             rows.Add((slider, field));
             return slider;
@@ -102,32 +87,6 @@ namespace CalmBreach
             config.ResetToDefaults();
             foreach (var (slider, field) in rows) slider.SetValueWithoutNotify((float)field.GetValue(config));
             status.text = "Standardwerte geladen, noch nicht gespeichert";
-        }
-
-        public static Button MakeButton(string text, Action action, float width)
-        {
-            var button = new Button(action) { text = text, focusable = false };
-            button.style.width = width;
-            button.style.height = 38f;
-            button.style.fontSize = 16f;
-            button.style.color = new Color(0.1f, 0.12f, 0.15f);
-            button.style.backgroundColor = new Color(0.96f, 0.72f, 0.23f);
-            button.style.marginRight = 10f;
-            button.style.marginBottom = 8f;
-            Round(button, 6f);
-            return button;
-        }
-
-        public static void Fill(VisualElement element)
-        {
-            element.style.position = Position.Absolute;
-            element.style.left = element.style.right = element.style.top = element.style.bottom = 0f;
-        }
-
-        public static void Round(VisualElement element, float radius)
-        {
-            element.style.borderTopLeftRadius = element.style.borderTopRightRadius = radius;
-            element.style.borderBottomLeftRadius = element.style.borderBottomRightRadius = radius;
         }
     }
 }

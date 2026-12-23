@@ -1,0 +1,83 @@
+using System;
+using UnityEngine;
+using UnityEngine.TextCore.Text;
+using UnityEngine.UIElements;
+
+namespace CalmBreach
+{
+    /// <summary>Kurze Bausteine für die Oberflächen. Aussehen steht in UI/Oberflaeche.uss.</summary>
+    public static class Ui
+    {
+        /// <summary>Bahnschrift gehört zu Windows. Fehlt sie, bleibt die Standardschrift.</summary>
+        public static void ApplyFont(VisualElement root)
+        {
+            var font = FontAsset.CreateFontAsset("Bahnschrift", "Regular", 64);
+            if (font != null) root.style.unityFontDefinition = FontDefinition.FromSDFFont(font);
+        }
+
+        public static T With<T>(this T element, string classes) where T : VisualElement
+        {
+            foreach (var part in classes.Split(' ')) element.AddToClassList(part);
+            return element;
+        }
+
+        /// <summary>Hängt Kinder an und gibt das Element zurück.</summary>
+        public static T Holding<T>(this T element, params VisualElement[] children) where T : VisualElement
+        {
+            foreach (var child in children) element.Add(child);
+            return element;
+        }
+
+        public static VisualElement Box(string classes) => new VisualElement().With(classes);
+
+        /// <summary>Nur zum Ansehen, fängt keine Mausklicks ab.</summary>
+        public static VisualElement Still(string classes)
+        {
+            var box = Box(classes);
+            box.pickingMode = PickingMode.Ignore;
+            return box;
+        }
+
+        public static Label Text(string value, string classes)
+        {
+            var label = new Label(value) { pickingMode = PickingMode.Ignore };
+            return label.With(classes);
+        }
+
+        public static VisualElement Icon(Texture2D image, string classes)
+        {
+            var icon = Still(classes);
+            icon.style.backgroundImage = image;
+            return icon;
+        }
+
+        public static Label Key(string value) => Text(value, "key");
+
+        public static Button Button(string text, string classes, Action action, Func<SoundBank, AudioClip> sound = null)
+        {
+            // Ohne Fokus, damit die Leertaste im Spiel keinen Knopf auslöst.
+            var button = new Button { text = text, focusable = false };
+            button.RemoveFromClassList(UnityEngine.UIElements.Button.ussClassName);
+            button.clicked += () =>
+            {
+                Sound(sound ?? (s => s.uiClick));
+                action();
+            };
+            button.RegisterCallback<PointerEnterEvent>(_ => Sound(s => s.uiHover));
+            return button.With(classes);
+        }
+
+        public static void Sound(Func<SoundBank, AudioClip> pick) =>
+            Game.I.sound.Play(pick(Game.I.sounds), Game.I.feel.volumeMechanics * 0.8f, 0.02f, null, 0f);
+
+        /// <summary>Blendet einen Bildschirm ein oder nimmt ihn sofort weg.</summary>
+        public static void Open(VisualElement screen, bool open)
+        {
+            screen.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            if (open) screen.schedule.Execute(() => screen.EnableInClassList("fade--in", IsOpen(screen)));
+            else screen.RemoveFromClassList("fade--in");
+        }
+
+        public static bool IsOpen(VisualElement screen) => screen.style.display == DisplayStyle.Flex;
+    }
+}

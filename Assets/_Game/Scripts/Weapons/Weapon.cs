@@ -50,6 +50,8 @@ namespace CalmBreach
         /// <summary>Sekunden seit Beginn des Nachladens.</summary>
         public float ReloadClock => reloadClock;
 
+        public float ReloadProgress => reloadClock / (Stats.reloadTime + (reloadCharges ? data.chargeTime : 0f));
+
         /// <summary>Baut die gewählten Teile an und übernimmt ihre Werte.</summary>
         public void Configure(List<AttachmentData> parts)
         {

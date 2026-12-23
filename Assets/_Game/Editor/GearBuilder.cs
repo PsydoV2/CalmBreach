@@ -192,6 +192,7 @@ namespace CalmBreach.EditorTools
             player.look = look;
             player.arsenal = arsenal;
 
+            IconBuilder.Build(arsenal);
             foreach (var visual in eye.GetComponentsInChildren<Renderer>(true)) visual.shadowCastingMode = ShadowCastingMode.Off;
             MeshMerger.Merge(root, "Spieler");
             SetLayer(root, Layers.Player);
@@ -220,6 +221,7 @@ namespace CalmBreach.EditorTools
             var weapon = root.gameObject.AddComponent<Weapon>();
             weapon.data = data;
             weapon.label = data.displayName;
+            weapon.hint = data.automatic ? "Dauerfeuer" : "Einzelschuss";
             weapon.view = root.gameObject.AddComponent<WeaponView>();
             weapon.view.weapon = weapon;
             return weapon;
@@ -729,6 +731,7 @@ namespace CalmBreach.EditorTools
             var root = Empty(eye, "Ramme");
             var ram = root.gameObject.AddComponent<Ram>();
             ram.label = "Ramme";
+            ram.hint = "Klick stößt zu";
             ram.eye = eye;
             ram.motion = motion;
             ram.inspect = new InspectPose { center = new Vector3(0f, 0.02f, 0.01f), distance = 0.82f, turn = -14f };
@@ -768,11 +771,12 @@ namespace CalmBreach.EditorTools
             var root = Empty(eye, "Schild");
             var shield = root.gameObject.AddComponent<Shield>();
             shield.label = "Schild und Pistole";
+            shield.hint = "F stößt zu";
             shield.pistol = pistol;
             shield.pistolLeftHand = supportHand;
             shield.eye = eye;
             shield.motion = motion;
-            shield.inspect = new InspectPose { center = Vector3.zero, distance = 1.25f, turn = -62f };
+            shield.inspect = new InspectPose { center = Vector3.zero, distance = 1.55f, turn = -62f };
 
             // Drei Bahnen, die äußeren leicht angewinkelt, oben ein Panzerglasfenster
             for (int i = -1; i <= 1; i++)

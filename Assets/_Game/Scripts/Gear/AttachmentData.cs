@@ -13,6 +13,7 @@ namespace CalmBreach
         public string displayName = "Anbauteil";
         [TextArea] public string description;
         public AttachmentSlot slot;
+        [Tooltip("Leer bedeutet: kein Teil an diesem Platz")] public Texture2D icon;
         [Range(0.3f, 2f)] public float recoil = 1f;
         [Range(0.3f, 2f)] public float hipSpread = 1f;
         [Tooltip("Kleiner ist schneller")] [Range(0.3f, 2f)] public float aimTime = 1f;

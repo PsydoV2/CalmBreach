@@ -44,6 +44,8 @@ namespace CalmBreach.Tests
             settings.targetTexture = ui;
             settings.clearColor = true;
             settings.colorClearValue = Color.clear;
+            // Menüs blenden ein, bevor sie fertig aussehen.
+            if (Game.I.hud.MenuOpen) yield return new WaitForSecondsRealtime(0.4f);
             yield return null;
             yield return null;
             yield return null;
@@ -109,6 +111,13 @@ namespace CalmBreach.Tests
         {
             Game.I.hud.LoadoutOpen = true;
             yield return Capture("20_menue");
+            using (var hover = PointerEnterEvent.GetPooled())
+            {
+                var option = Game.I.hud.GetComponent<UIDocument>().rootVisualElement.Q<Button>("teil-Zielfernrohr");
+                hover.target = option;
+                option.SendEvent(hover);
+            }
+            yield return Capture("30_vergleich");
             Fit(0, "Zielfernrohr", "Schalldämpfer", "Senkrechter Griff", "Magazin 45", "Laser");
             Fit(1, "Rotpunkt", "Schalldämpfer", "Pistolenmagazin 21", "Lampe");
             Tab(0);
@@ -131,6 +140,9 @@ namespace CalmBreach.Tests
             }
             SaveSheet("21_menue_alle");
             Game.I.hud.LoadoutOpen = false;
+            Game.I.hud.PauseOpen = true;
+            yield return Capture("29_pause");
+            Game.I.hud.PauseOpen = false;
         }
 
         IEnumerator AimShot(Weapon weapon)
