@@ -15,6 +15,7 @@ namespace CalmBreach.Tests
         protected Weapon Weapon;
         protected PlayerLook Look;
         protected TargetGroup[] Groups;
+        protected virtual string Scene => Game.RangeScene;
         string savedFeel;
 
         [UnitySetUp]
@@ -23,13 +24,14 @@ namespace CalmBreach.Tests
             // Eigene Datei, damit die gespeicherte Auswahl des Spielers unberührt bleibt
             LoadoutStore.FileName = "loadout-test.json";
             LoadoutStore.Delete();
-            yield return SceneManager.LoadSceneAsync("Schiessstand");
+            yield return SceneManager.LoadSceneAsync(Scene);
             yield return null;
             Player = Object.FindAnyObjectByType<PlayerController>();
             Player.enabled = false;
             Player.chooseLoadoutFirst = false;
             Arsenal = Player.arsenal;
             Game.I.hud.LoadoutOpen = false;
+            Game.I.clock.Held = false;
             Weapon = Arsenal.primary;
             Look = Player.look;
             Groups = Player.targetGroups;

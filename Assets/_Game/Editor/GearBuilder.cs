@@ -192,12 +192,36 @@ namespace CalmBreach.EditorTools
             player.look = look;
             player.arsenal = arsenal;
 
+            var health = root.AddComponent<PlayerHealth>();
+            health.arsenal = arsenal;
+            health.eye = eye.transform;
+            player.health = health;
+            var reach = root.AddComponent<Interaction>();
+            reach.eye = eye.transform;
+            reach.arsenal = arsenal;
+            reach.motor = motor;
+            reach.leg = BuildLeg(eye.transform);
+            player.interaction = reach;
+
             IconBuilder.Build(arsenal);
             foreach (var visual in eye.GetComponentsInChildren<Renderer>(true)) visual.shadowCastingMode = ShadowCastingMode.Off;
             MeshMerger.Merge(root, "Spieler");
             SetLayer(root, Layers.Player);
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, $"{Prefabs}/Spieler.prefab", InteractionMode.AutomatedAction);
             return player;
+        }
+
+        /// <summary>Stiefel und Schienbein für den Tritt. Die Sohle zeigt nach vorn.</summary>
+        static Transform BuildLeg(Transform eye)
+        {
+            var leg = Empty(eye, "Bein");
+            Block(leg, "Hosenbein", new Vector3(0.15f, 0.16f, 0.6f), new Vector3(0f, -0.02f, -0.24f), sleeve, 0.03f);
+            Block(leg, "Knieschoner", new Vector3(0.13f, 0.05f, 0.15f), new Vector3(0f, 0.075f, -0.42f), black, 0.02f);
+            Block(leg, "Schaft", new Vector3(0.135f, 0.15f, 0.2f), new Vector3(0f, -0.02f, 0.1f), leather, 0.025f);
+            Block(leg, "Fuß", new Vector3(0.115f, 0.27f, 0.09f), new Vector3(0f, 0.05f, 0.21f), leather, 0.025f);
+            Block(leg, "Sohle", new Vector3(0.125f, 0.29f, 0.03f), new Vector3(0f, 0.05f, 0.265f), black, 0.01f);
+            for (int i = 0; i < 4; i++) Block(leg, "Schnürung", new Vector3(0.07f, 0.012f, 0.012f), new Vector3(0f, 0.06f, 0.05f + i * 0.035f), cream, 0.003f);
+            return leg;
         }
 
         // --- Bausteine für Waffen -------------------------------------------------

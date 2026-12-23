@@ -22,7 +22,7 @@ namespace CalmBreach.EditorTools
         {
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { RangeBuilder.ScenePath },
+                scenes = new[] { RangeBuilder.HousePath, RangeBuilder.ScenePath },
                 locationPathName = "Builds/Windows/CalmBreach.exe",
                 target = BuildTarget.StandaloneWindows64
             });

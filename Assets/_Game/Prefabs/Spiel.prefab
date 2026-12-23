@@ -1,0 +1,363 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &106622636126064342
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 531463374422409652}
+  - component: {fileID: 6691226936026390465}
+  m_Layer: 0
+  m_Name: Effekte
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &531463374422409652
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 106622636126064342}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5042887306989687158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6691226936026390465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 106622636126064342}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f6db9c9a158e71488a69ade3e0ac250, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CalmBreach::CalmBreach.FxDirector
+  puffMesh: {fileID: 4300000, guid: c2f5c3e162224c94a95ec73b836fe137, type: 2}
+  shardMesh: {fileID: 4300000, guid: 9773422bbc34d9b4c9667d1e709706aa, type: 2}
+  sparkMesh: {fileID: 4300000, guid: 06ee6bb0deff20343a25920c4ed7509d, type: 2}
+  litParticle: {fileID: 2100000, guid: 8e13d7f59edf9a64ba1bda535bf796af, type: 2}
+  glowParticle: {fileID: 2100000, guid: e449f197447d3334a8f862cc312dffd3, type: 2}
+  holePrefab: {fileID: 8863362012198824376, guid: 19e2b68e9cf34e342a52dfc6dfb160a3, type: 3}
+  splatPrefab: {fileID: 7796897199369606803, guid: 0ba4294561e6a36478b6daa6be249fad, type: 3}
+  scorchPrefab: {fileID: 6817431440070029874, guid: ac3ad378e103d624f98d74c4801fda37, type: 3}
+  scorchSize: 0.6
+  splatMeshes:
+  - {fileID: 4300000, guid: 8c0d23e5f15cdca488554b9b013afd84, type: 2}
+  - {fileID: 4300000, guid: 16e9a397d906aba4c9d5c559aa18efee, type: 2}
+  - {fileID: 4300000, guid: 824be98bcdda6f640a962939db4562e5, type: 2}
+  - {fileID: 4300000, guid: 59097592daff453419c34d1d400ab138, type: 2}
+  - {fileID: 4300000, guid: 682320dfdf0b5dc45bc882e4c018586e, type: 2}
+  dropMesh: {fileID: 4300000, guid: b3f8b3b5d0b2cd1469a4bd962860528b, type: 2}
+  tracerPrefab: {fileID: 7307123655696733220, guid: 6228ad6012a084c4a970fb7f6de46229, type: 3}
+  casingPrefab: {fileID: 377534735716505087, guid: c7adc8864bbcbda47b16a943252c7bd4, type: 3}
+  dustColor: {r: 0.92156863, g: 0.8509804, b: 0.7372549, a: 1}
+  smokeColor: {r: 0.8117647, g: 0.7764706, b: 0.7294118, a: 1}
+  bloodColor: {r: 0.5568628, g: 0.05882353, b: 0.078431375, a: 1}
+  sparkColor: {r: 4, g: 3.0431373, b: 1.4117647, a: 4}
+--- !u!1 &1585079883376223232
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5042887306989687158}
+  - component: {fileID: 6939004708390426089}
+  - component: {fileID: 631877566774438083}
+  m_Layer: 0
+  m_Name: Spiel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5042887306989687158
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1585079883376223232}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6085371508837259672}
+  - {fileID: 531463374422409652}
+  - {fileID: 5212668813888609975}
+  - {fileID: 5386361700244413170}
+  - {fileID: 2047073240525734768}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6939004708390426089
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1585079883376223232}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a1f64244b9582c4998504e3cb1a2923, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CalmBreach::CalmBreach.Game
+  feel: {fileID: 11400000, guid: b8ec8bf84d176a440a23941a208e72f0, type: 2}
+  sounds: {fileID: 11400000, guid: 7f9387237bae54f46845df3850a7a10d, type: 2}
+  clock: {fileID: 631877566774438083}
+  sound: {fileID: 2646864811767935517}
+  fx: {fileID: 6691226936026390465}
+  hud: {fileID: 6724740723126934261}
+  look: {fileID: 0}
+  mission: {fileID: 0}
+--- !u!114 &631877566774438083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1585079883376223232}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cd96ad4c3a475b42b3b1eea25a4a4c3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CalmBreach::CalmBreach.TimeController
+--- !u!1 &1697498685217363338
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6085371508837259672}
+  - component: {fileID: 2646864811767935517}
+  m_Layer: 0
+  m_Name: Ton
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6085371508837259672
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1697498685217363338}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5042887306989687158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2646864811767935517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1697498685217363338}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 833573c2214755d44ae00b68b8aeb1ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CalmBreach::CalmBreach.AudioDirector
+  room: {fileID: 0}
+--- !u!1 &3278452200635278841
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5386361700244413170}
+  - component: {fileID: 5244485636792748651}
+  m_Layer: 0
+  m_Name: "Men\xFCunsch\xE4rfe"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5386361700244413170
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3278452200635278841}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5042887306989687158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5244485636792748651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3278452200635278841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 10
+  blendDistance: 0
+  weight: 0
+  sharedProfile: {fileID: 11400000, guid: ed6f0a447b7966449a1899d9e6100cfc, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
+--- !u!1 &4124035056183695383
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2047073240525734768}
+  - component: {fileID: 6323153844074276580}
+  m_Layer: 0
+  m_Name: Fokusbild
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2047073240525734768
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4124035056183695383}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5042887306989687158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6323153844074276580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4124035056183695383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 5
+  blendDistance: 0
+  weight: 0
+  sharedProfile: {fileID: 11400000, guid: a8edb63e36b1d25438bfaf9f182c4027, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
+--- !u!1 &6854046702839284959
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5212668813888609975}
+  - component: {fileID: 4295805483245233475}
+  - component: {fileID: 6724740723126934261}
+  m_Layer: 0
+  m_Name: Anzeige
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5212668813888609975
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6854046702839284959}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5042887306989687158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4295805483245233475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6854046702839284959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: e6bced2b70baeb9449a09bbeb262d0d3, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 0}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+  m_GenerateAccessibilityHierarchy: 1
+--- !u!114 &6724740723126934261
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6854046702839284959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14428c65e3e8f7340ae17c819d564f9e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CalmBreach::CalmBreach.Hud
+  player: {fileID: 0}
+  look: {fileID: 7433441132597879392, guid: 1c2b7351e37e81f42adc1b8510fc2354, type: 3}
+  menuBlur: {fileID: 5244485636792748651}
+  focusLook: {fileID: 6323153844074276580}
+  textColor: {r: 0.9647059, g: 0.9019608, b: 0.78431374, a: 1}
+  accentColor: {r: 0.9607843, g: 0.7176471, b: 0.23137255, a: 1}
+  hurtColor: {r: 0.96, g: 0.45, b: 0.32, a: 1}

@@ -14,6 +14,7 @@ namespace CalmBreach.EditorTools
     public static partial class RangeBuilder
     {
         public const string ScenePath = "Assets/_Game/Scenes/Schiessstand.unity";
+        const string GamePrefab = "Assets/_Game/Prefabs/Spiel.prefab";
         const string Data = "Assets/_Game/Data";
         const string Prefabs = "Assets/_Game/Prefabs";
 
@@ -44,9 +45,13 @@ namespace CalmBreach.EditorTools
 
             foreach (var root in new[] { "Halle", "Draußen", "Einrichtung" }) MeshMerger.Merge(GameObject.Find(root), root);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
-            AssetDatabase.SaveAssets();
+            // Spieler und Dienste kommen als Prefab ins Haus, damit beide Karten dieselben benutzen.
+            PrefabUtility.SaveAsPrefabAsset(GameObject.Find("Spiel"), GamePrefab);
+            EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Schießstand gebaut");
+            BuildHouse();
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(HousePath, true), new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
         }
 
         // --- Daten ---------------------------------------------------------
@@ -108,6 +113,12 @@ namespace CalmBreach.EditorTools
             bank.ram = SoundBuilder.Clip("ram");
             bank.shieldHit = SoundBuilder.Clip("shield_hit");
             bank.doorBurst = SoundBuilder.Clip("door_burst");
+            bank.doorOpen = SoundBuilder.Clip("door_open");
+            bank.kick = SoundBuilder.Clip("kick");
+            bank.focusIn = SoundBuilder.Clip("focus_in");
+            bank.focusOut = SoundBuilder.Clip("focus_out");
+            bank.untie = SoundBuilder.Clip("untie");
+            bank.freed = SoundBuilder.Clip("freed");
             bank.grenadePin = SoundBuilder.Clip("grenade_pin");
             bank.grenadeSpoon = SoundBuilder.Clip("grenade_spoon");
             bank.grenadeBounce = SoundBuilder.Clips("grenade_bounce");
@@ -196,6 +207,27 @@ namespace CalmBreach.EditorTools
 
         static void BuildLighting()
         {
+            var root = BuildMood("Stimmung");
+            foreach (float z in new[] { 1f, 9f, 18f, 27f, 34f }) Lamp(root, new Vector3(0f, 4.3f, z), 13f, 38f);
+        }
+
+        static void Lamp(Transform root, Vector3 position, float range, float intensity)
+        {
+            var lamp = new GameObject("Lampe").AddComponent<Light>();
+            lamp.transform.SetParent(root);
+            lamp.transform.SetPositionAndRotation(position, Quaternion.Euler(90f, 0f, 0f));
+            lamp.type = LightType.Spot;
+            lamp.spotAngle = 140f;
+            lamp.innerSpotAngle = 60f;
+            lamp.range = range;
+            lamp.color = Palette.Lamp;
+            lamp.intensity = intensity;
+            lamp.shadows = LightShadows.None;
+        }
+
+        /// <summary>Tiefe Nachmittagssonne, warmes Umgebungslicht, Dunst und Farbabstimmung.</summary>
+        static Transform BuildMood(string profileName)
+        {
             var root = Empty(null, "Licht");
 
             var sun = new GameObject("Sonne").AddComponent<Light>();
@@ -206,20 +238,6 @@ namespace CalmBreach.EditorTools
             sun.intensity = 2.6f;
             sun.shadows = LightShadows.Soft;
             RenderSettings.sun = sun;
-
-            foreach (float z in new[] { 1f, 9f, 18f, 27f, 34f })
-            {
-                var lamp = new GameObject("Lampe").AddComponent<Light>();
-                lamp.transform.SetParent(root);
-                lamp.transform.SetPositionAndRotation(new Vector3(0f, 4.3f, z), Quaternion.Euler(90f, 0f, 0f));
-                lamp.type = LightType.Spot;
-                lamp.spotAngle = 140f;
-                lamp.innerSpotAngle = 60f;
-                lamp.range = 13f;
-                lamp.color = Palette.Lamp;
-                lamp.intensity = 38f;
-                lamp.shadows = LightShadows.None;
-            }
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -232,7 +250,7 @@ namespace CalmBreach.EditorTools
             RenderSettings.fogStartDistance = 14f;
             RenderSettings.fogEndDistance = 120f;
 
-            string path = "Assets/_Game/Art/Stimmung.asset";
+            string path = $"Assets/_Game/Art/{profileName}.asset";
             AssetDatabase.DeleteAsset(path);
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(profile, path);
@@ -246,6 +264,7 @@ namespace CalmBreach.EditorTools
             volume.transform.SetParent(root);
             volume.isGlobal = true;
             volume.sharedProfile = profile;
+            return root;
         }
 
         static void Override<T>(VolumeProfile profile, System.Action<T> set) where T : VolumeComponent
@@ -632,7 +651,18 @@ namespace CalmBreach.EditorTools
 
         static TargetDummy BuildDummyPrefab()
         {
-            var root = new GameObject("Zielpuppe");
+            var root = Figure("Zielpuppe", jacket, jacketDark, trousers, coral, new string[0]);
+            MeshMerger.Merge(root, "Zielpuppe");
+            SetLayer(root, Layers.Target);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Prefabs}/Zielpuppe.prefab");
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<TargetDummy>();
+        }
+
+        /// <summary>Gelenkfigur mit Trefferflächen und Ragdoll. without lässt Kleidungsteile weg.</summary>
+        static GameObject Figure(string figureName, Material jacket, Material jacketDark, Material trousers, Material hat, string[] without)
+        {
+            var root = new GameObject(figureName);
             var dummy = root.AddComponent<TargetDummy>();
             var bones = new List<Hitbox>();
 
@@ -670,8 +700,12 @@ namespace CalmBreach.EditorTools
                 joint.enablePreprocessing = false;
             }
 
-            void Add(Hitbox bone, string name, Mesh mesh, Material material, Vector3 position, Vector3 euler = default) => Part(bone.transform, name, mesh, material, position, euler);
+            void Add(Hitbox bone, string name, Mesh mesh, Material material, Vector3 position, Vector3 euler = default)
+            {
+                if (!without.Contains(name)) Part(bone.transform, name, mesh, material, position, euler);
+            }
             var flat = new Vector3(90f, 0f, 0f);
+            var hands = without.Contains("Handschuhe") ? skin : black;
 
             // Die Puppe schaut entlang -Z, also zum Spieler. Vorne ist deshalb -Z.
             var pelvis = Bone("Becken", root.transform, new Vector3(0f, 0.96f, 0f), new Vector3(0.31f, 0.2f, 0.21f), Vector3.zero, 12f, 1f, trousers);
@@ -715,7 +749,7 @@ namespace CalmBreach.EditorTools
                 Add(head, "Braue", MeshFactory.Box(new Vector3(0.05f, 0.012f, 0.016f), 0.004f), leather, new Vector3(side * 0.046f, 0.19f, -0.105f), new Vector3(0f, 0f, side * 12f));
                 Add(head, "Ohr", MeshFactory.Box(new Vector3(0.02f, 0.055f, 0.035f), 0.008f), skin, new Vector3(side * 0.1f, 0.15f, 0.005f));
             }
-            Add(head, "Mütze", MeshFactory.Box(new Vector3(0.215f, 0.09f, 0.235f), 0.04f, 0.72f), coral, new Vector3(0f, 0.27f, 0f));
+            Add(head, "Mütze", MeshFactory.Box(new Vector3(0.215f, 0.09f, 0.235f), 0.04f, 0.72f), hat, new Vector3(0f, 0.27f, 0f));
             Add(head, "Mützenbund", MeshFactory.Box(new Vector3(0.222f, 0.045f, 0.242f), 0.018f), jacketDark, new Vector3(0f, 0.222f, 0f));
             Joint(head, chest, Vector3.right, Vector3.forward, -45f, 35f, 35f, 35f);
 
@@ -731,9 +765,9 @@ namespace CalmBreach.EditorTools
                 var lowerArm = Bone("Unterarm" + label, upperArm.transform, new Vector3(side * 0.275f, 1.17f, 0f), new Vector3(0.095f, 0.26f, 0.1f), new Vector3(0f, -0.12f, 0f), 1.8f, 0.8f, jacket, 1.15f);
                 Add(lowerArm, "Ellbogenschutz", MeshFactory.Box(new Vector3(0.09f, 0.09f, 0.03f), 0.014f), black, new Vector3(0f, -0.01f, 0.058f));
                 Add(lowerArm, "Ärmelbund", MeshFactory.Box(new Vector3(0.094f, 0.035f, 0.1f), 0.014f), jacketDark, new Vector3(0f, -0.235f, 0f));
-                Add(lowerArm, "Handfläche", MeshFactory.Box(new Vector3(0.045f, 0.09f, 0.085f), 0.014f), black, new Vector3(0f, -0.295f, 0f));
-                Add(lowerArm, "Finger", MeshFactory.Box(new Vector3(0.036f, 0.07f, 0.075f), 0.012f), black, new Vector3(side * -0.012f, -0.365f, -0.004f), new Vector3(0f, 0f, side * -16f));
-                Add(lowerArm, "Daumen", MeshFactory.Box(new Vector3(0.026f, 0.065f, 0.024f), 0.008f), black, new Vector3(side * -0.012f, -0.3f, -0.05f), new Vector3(-20f, 0f, 0f));
+                Add(lowerArm, "Handfläche", MeshFactory.Box(new Vector3(0.045f, 0.09f, 0.085f), 0.014f), hands, new Vector3(0f, -0.295f, 0f));
+                Add(lowerArm, "Finger", MeshFactory.Box(new Vector3(0.036f, 0.07f, 0.075f), 0.012f), hands, new Vector3(side * -0.012f, -0.365f, -0.004f), new Vector3(0f, 0f, side * -16f));
+                Add(lowerArm, "Daumen", MeshFactory.Box(new Vector3(0.026f, 0.065f, 0.024f), 0.008f), hands, new Vector3(side * -0.012f, -0.3f, -0.05f), new Vector3(-20f, 0f, 0f));
                 Joint(lowerArm, upperArm, Vector3.right, Vector3.forward, -5f, 125f, 8f, 20f);
 
                 var upperLeg = Bone("Oberschenkel" + label, pelvis.transform, new Vector3(side * 0.1f, 0.88f, 0f), new Vector3(0.155f, 0.42f, 0.17f), new Vector3(0f, -0.19f, 0f), 7f, 0.8f, trousers, 1.1f);
@@ -756,11 +790,7 @@ namespace CalmBreach.EditorTools
             dummy.head = head.transform;
             dummy.arms = new[] { "Oberarm links", "Oberarm rechts", "Unterarm links", "Unterarm rechts" }.Select(n => bones.First(b => b.name == n).transform).ToArray();
             dummy.bones = bones.ToArray();
-            MeshMerger.Merge(root, "Zielpuppe");
-            SetLayer(root, Layers.Target);
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Prefabs}/Zielpuppe.prefab");
-            Object.DestroyImmediate(root);
-            return prefab.GetComponent<TargetDummy>();
+            return root;
         }
 
         static TargetGroup[] PlaceTargets(TargetDummy prefab)
@@ -824,6 +854,7 @@ namespace CalmBreach.EditorTools
             game.hud.player = player;
             game.hud.look = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Oberflaeche.uss");
             game.hud.menuBlur = BuildMenuBlur(root.transform);
+            game.hud.focusLook = BuildFocusLook(root.transform);
             game.hud.textColor = Palette.Cream;
             game.hud.accentColor = Palette.Amber;
 
@@ -850,6 +881,24 @@ namespace CalmBreach.EditorTools
             var volume = Empty(parent, "Menüunschärfe").gameObject.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 10f;
+            volume.weight = 0f;
+            volume.sharedProfile = profile;
+            return volume;
+        }
+
+        /// <summary>Bildwirkung der Zeitlupe: wärmer, etwas entsättigt, dunkler Rand.</summary>
+        static Volume BuildFocusLook(Transform parent)
+        {
+            const string path = "Assets/_Game/Art/Fokus.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            Override<Vignette>(profile, v => { v.color.Override(Palette.Hex("1A1206")); v.intensity.Override(0.42f); v.smoothness.Override(0.65f); });
+            Override<ColorAdjustments>(profile, c => { c.saturation.Override(-38f); c.contrast.Override(22f); c.colorFilter.Override(Palette.Hex("FFE2B0")); c.postExposure.Override(0.08f); });
+            Override<ChromaticAberration>(profile, c => c.intensity.Override(0.22f));
+            var volume = Empty(parent, "Fokusbild").gameObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 5f;
             volume.weight = 0f;
             volume.sharedProfile = profile;
             return volume;

@@ -130,6 +130,8 @@ namespace CalmBreach.EditorTools
                 Save("shatter_" + i, Mix(1.0, (S("glas_" + i).Shelf(7000, -2), 0, 0), (S("glas_scherben_" + i % 2).Shelf(7000, -3), 0.16, -9)), -3);
             }
             Save("ram", Mix(0.8, (S("wucht_holz").Pitch(0.86).Low(8400.0).Env(0, 0.08, 0.13), 0, 0), (S("metall_schlag").Pitch(0.8).Low(4900.0), 0, -5), (S("holz_krachen").Low(9800.0), 0.03, -10)).Drive(3), -0.8);
+            Save("kick", Mix(0.5, (S("koerper_b").Pitch(0.8).Low(1200).Env(0, 0.05, 0.08).Norm(), 0, 0), (S("holz_dumpf").Low(3500), 0, -4), (S("sohle_0").High(300).Low(5000), 0, -9)).Drive(2), -1.5);
+            Save("door_open", Mix(1.0, (S("raste_c").High(250).Low(6500), 0, -2), (S("griff_0").High(300).Low(6000), 0.02, -6), (S("schleifen").Pitch(0.5).High(150).Low(1600).Env(0.12, 0.2, 0.25).Norm(), 0.12, -15), (S("holz_hohl").Pitch(0.8).Low(1500), 0.5, -12)), -7);
             Save("shield_hit", Mix(0.5, (S("koerper_b").Pitch(0.85).Low(1600), 0, 0), (S("schild_platte").High(120).Low(6300.0), 0, -4)), -2);
             Save("door_burst", Mix(1.3, (S("tuer_schlag").Shelf(6000, -1), 0, 0), (S("wucht_holz").Low(1500).Env(0, 0.05, 0.1), 0, -2), (S("metall_1").High(300).Low(9800.0), 0.006, -9),
                 (S("holz_krachen").Shelf(7000, -1), 0.025, -5), (S("holz_faellt").Shelf(6000, -1), 0.36, -13)).Drive(3), -0.6);
@@ -195,6 +197,12 @@ namespace CalmBreach.EditorTools
             Save("headshot", Mix(0.3, (S("holz_klang").Pitch(1.15).High(300).Low(5000).Env(0, 0.02, 0.05), 0, 0), (S("messing_1").High(900).Low(7000).Env(0, 0.01, 0.04), 0, -12)), -6);
             // Kill: ein satter, tiefer Schlag mit kurzem dunklen Nachklang
             Save("kill", Mix(0.7, (S("koerper_b").Pitch(0.72).Low(420).Env(0, 0.05, 0.1).Norm(), 0, 0), (S("metall_klang").Pitch(0.7).High(140).Low(2800), 0.004, -7), (S("raste_b").High(600).Low(4500), 0, -11)), -2);
+
+            // Fokus: tiefer Sog hinein, kurzes Aufschnappen heraus
+            Save("focus_in", Mix(1.1, (S("druckwelle").Pitch(0.6).Low(700).Env(0.02, 0.2, 0.3).Norm(), 0, -2), (S("rauschen").Cut(1.0, 0.9).Env(0.3, 0.05, 0.2).High(120).Low(1500).Norm(), 0, -5), (S("metall_klang").Pitch(0.5).High(120).Low(1800).Env(0.05, 0.2, 0.3).Norm(), 0.02, -14)), -5);
+            Save("focus_out", Mix(0.6, (S("rauschen").Cut(2.0, 0.5).Env(0.26, 0.02, 0.06).High(200).Low(2600).Norm(), 0, -2), (S("stoss_dumpf").Pitch(0.8).Low(700).Norm(), 0.27, -4)), -8);
+            Save("untie", Mix(1.0, (Rustle(80, 0.9), 0, 0), (S("griff_1").High(400).Low(5000), 0.2, -8), (S("griff_0").High(400).Low(5000), 0.62, -8)), -8);
+            Save("freed", Mix(0.8, (S("messing_2").Pitch(0.6).High(250).Low(4500), 0, -4), (S("messing_0").Pitch(0.75).High(250).Low(4500), 0.13, -5), (S("raste_a").High(300).Low(6000), 0, -9)), -7);
 
             Save("ui_hover", Mix(0.06, (S("tick").High(500).Low(5000).Env(0, 0.004, 0.012), 0, 0)), -16);
             Save("ui_click", Mix(0.12, (S("schalter").High(200).Low(6500), 0, 0)), -8);
