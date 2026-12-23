@@ -34,7 +34,7 @@ namespace CalmBreach
         VisualElement goals;
         Label enemiesLeft, hostagesFree;
         ResultScreen result;
-        VisualElement blind;
+        VisualElement blind, goggles;
         LoadoutMenu loadout;
         FeelPanel panel;
         PauseMenu pause;
@@ -104,11 +104,13 @@ namespace CalmBreach
             Ui.ApplyFont(root);
 
             blind = Ui.Still("screen blind");
+            goggles = Ui.Still("screen goggles");
             reticle = new Reticle { lineColor = textColor };
             gear = new GearStrip(Arsenal, textColor, accentColor);
             posture = new PostureGauge { color = textColor };
             tips = Ui.Still("tips");
-            foreach (var (key, what) in new[] { ("B", "Ausrüstung"), ("Mausrad", "Drücken: Fokus"), ("Tab", "Spielgefühl"), ("Esc", "Pause und Steuerung") })
+            bool dark = Game.I.mission != null && LoadoutStore.Load().time == Daytime.Nacht;
+            foreach (var (key, what) in new[] { dark ? ("N", "Nachtsicht") : ("B", "Ausrüstung"), ("Mausrad", "Drücken: Fokus"), ("Tab", "Spielgefühl"), ("Esc", "Pause und Steuerung") })
                 tips.Add(Ui.Still("tip").Holding(Ui.Key(key), Ui.Text(what, "text")));
             promptKey = Ui.Key("R");
             promptText = Ui.Text("Nachladen", "text");
@@ -136,7 +138,7 @@ namespace CalmBreach
                 () => { PauseOpen = false; player.StartOver(); }, () => { if (onMission) ToRange(); else Switch(() => MissionsOpen = true); }, Quit, onMission);
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, blind, playing, reticle, panel, loadout, pause, missions, result);
+            root.Holding(edge, goggles, blind, playing, reticle, panel, loadout, pause, missions, result);
             foreach (var screen in new VisualElement[] { panel, loadout, pause, missions, result }) Ui.Open(screen, false);
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
             if (player.health != null) player.health.Hurt += threats.AddHit;
@@ -214,6 +216,7 @@ namespace CalmBreach
 
             blindness = Mathf.MoveTowards(blindness, 0f, Time.deltaTime / 1.6f);
             blind.style.opacity = blindness * (2f - blindness);
+            goggles.style.opacity = Game.I.nightVision.Cover;
 
             var motor = player.motor;
             var item = Arsenal.Current;

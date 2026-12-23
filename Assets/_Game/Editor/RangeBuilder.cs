@@ -903,6 +903,7 @@ namespace CalmBreach.EditorTools
             game.missions = MissionAssets();
             game.clock = root.AddComponent<TimeController>();
             game.look = player.look;
+            game.nightVision = BuildNightVision(root.transform);
             game.sound = Empty(root.transform, "Ton").gameObject.AddComponent<AudioDirector>();
             game.sound.room = BuildRoomTone();
             game.fx = BuildFx(root.transform);
@@ -962,6 +963,45 @@ namespace CalmBreach.EditorTools
             volume.weight = 0f;
             volume.sharedProfile = profile;
             return volume;
+        }
+
+        /// <summary>Grünes Restlichtbild mit Korn und rundem Rand.</summary>
+        static NightVision BuildNightVision(Transform parent)
+        {
+            const string path = "Assets/_Game/Art/Nachtsicht.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            Override<ColorAdjustments>(profile, c => { c.postExposure.Override(1.9f); c.contrast.Override(12f); c.saturation.Override(0f); });
+            Override<ChannelMixer>(profile, m =>
+            {
+                m.redOutRedIn.Override(12f); m.redOutGreenIn.Override(22f); m.redOutBlueIn.Override(12f);
+                m.greenOutRedIn.Override(38f); m.greenOutGreenIn.Override(70f); m.greenOutBlueIn.Override(38f);
+                m.blueOutRedIn.Override(16f); m.blueOutGreenIn.Override(28f); m.blueOutBlueIn.Override(16f);
+            });
+            Override<WhiteBalance>(profile, w => w.temperature.Override(0f));
+            Override<FilmGrain>(profile, g => { g.type.Override(FilmGrainLookup.Medium4); g.intensity.Override(0.55f); g.response.Override(0.35f); });
+            Override<Vignette>(profile, v => { v.color.Override(Palette.Hex("020603")); v.intensity.Override(0.42f); v.smoothness.Override(0.24f); v.rounded.Override(true); });
+            Override<Bloom>(profile, b => { b.threshold.Override(0.9f); b.intensity.Override(0.7f); b.scatter.Override(0.7f); });
+            var root = Empty(parent, "Nachtsicht");
+            var goggles = root.gameObject.AddComponent<NightVision>();
+            var volume = root.gameObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 4f;
+            volume.weight = 0f;
+            volume.sharedProfile = profile;
+            goggles.image = volume;
+            var infrared = Empty(root, "Infrarot").gameObject.AddComponent<Light>();
+            infrared.type = LightType.Spot;
+            infrared.spotAngle = 95f;
+            infrared.innerSpotAngle = 40f;
+            infrared.range = 26f;
+            infrared.intensity = 9f;
+            infrared.color = Color.white;
+            infrared.shadows = LightShadows.None;
+            infrared.enabled = false;
+            goggles.infrared = infrared;
+            return goggles;
         }
 
         /// <summary>Nachhall der Halle für alles außer den Schüssen, passend zu deren berechnetem Hall in SoundMixer.</summary>

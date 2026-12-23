@@ -100,7 +100,7 @@ namespace CalmBreach.EditorTools
             var enemies = PlaceEnemies(posts, Prefab<Enemy>("Gegner Gewehr"), Prefab<Enemy>("Gegner Pistole"));
             var hostages = new[] { PlaceHostage(Prefab<Hostage>("Geisel Petrol"), -4.7f, 13.2f, 180f), PlaceHostage(Prefab<Hostage>("Geisel Weiß"), 7f, 12.7f, 215f) };
 
-            FinishMission("Einsatz Wohnhaus", 8, 1, new Vector3(0f, 0.05f, -7.4f), inside, enemies, hostages, new Transform[0]);
+            FinishMission("Einsatz Wohnhaus", 8, 1, new Vector3(0f, 0.05f, -7.4f), inside, enemies, hostages, new Transform[0], BuildSky(lights, inside, Rect.MinMaxRect(-13f, -10.5f, 13f, 19f)));
             foreach (var root in new[] { house, garden, furniture }) MeshMerger.Merge(root.gameObject, "Haus " + root.name);
             Photograph("Wohnhaus", new Vector3(8.8f, 2.6f, -9.4f), new Vector3(-0.6f, 2.1f, 0f), 58f);
             EditorSceneManager.SaveScene(scene, HousePath);
@@ -110,7 +110,10 @@ namespace CalmBreach.EditorTools
 
         static readonly string[] Pictures = { "Wohnhaus", "Hotel" };
 
-        static string PicturePath(string picture) => $"Assets/_Game/UI/Einsätze/{picture}.png";
+        static IEnumerable<(Daytime time, Weather weather)> Skies =>
+            from time in (Daytime[])System.Enum.GetValues(typeof(Daytime)) from weather in (Weather[])System.Enum.GetValues(typeof(Weather)) select (time, weather);
+
+        static string PicturePath(string picture) => $"Assets/_Game/UI/Einsätze/{picture}.jpg";
 
         /// <summary>Beim allerersten Aufbau gibt es noch kein Foto, dann hält ein leeres Bild den Platz.</summary>
         static Texture2D PictureAsset(string picture)
@@ -119,7 +122,7 @@ namespace CalmBreach.EditorTools
             if (!System.IO.File.Exists(path))
             {
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-                System.IO.File.WriteAllBytes(path, new Texture2D(16, 9).EncodeToPNG());
+                System.IO.File.WriteAllBytes(path, new Texture2D(16, 9).EncodeToJPG());
                 AssetDatabase.ImportAsset(path);
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -138,12 +141,13 @@ namespace CalmBreach.EditorTools
             info.scene = scene;
             info.briefing = briefing;
             info.picture = PictureAsset(picture);
+            info.pictures = Skies.Select(s => PictureAsset($"{picture} {s.time} {s.weather}")).ToArray();
             EditorUtility.SetDirty(info);
             return info;
         }
 
         /// <summary>Setzt Spieler, Dienste und Einsatzablauf in die fertige Karte und trägt die Zahlen für die Auswahl ein.</summary>
-        static void FinishMission(string asset, int rooms, int floors, Vector3 start, Bounds inside, Enemy[] enemies, Hostage[] hostages, Transform[] spots)
+        static void FinishMission(string asset, int rooms, int floors, Vector3 start, Bounds inside, Enemy[] enemies, Hostage[] hostages, Transform[] spots, Sky sky)
         {
             var info = AssetDatabase.LoadAssetAtPath<MissionInfo>($"{Data}/{asset}.asset");
             info.rooms = rooms;
@@ -167,6 +171,7 @@ namespace CalmBreach.EditorTools
             mission.hostageSpots = spots;
             mission.player = player;
             mission.health = player.health;
+            mission.sky = sky;
             game.mission = mission;
             foreach (var changed in new Object[] { player, game, game.hud, game.sound }) PrefabUtility.RecordPrefabInstancePropertyModifications(changed);
             Debug.Log($"{info.displayName} gebaut: {enemies.Length} Gegner, {hostages.Length} Geiseln");
@@ -186,21 +191,112 @@ namespace CalmBreach.EditorTools
             camera.transform.LookAt(to);
             camera.fieldOfView = view;
             camera.farClipPlane = 150f;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Palette.Sky;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             camera.targetTexture = target;
-            RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
-            RenderTexture.active = target;
             var image = new Texture2D(width, height, TextureFormat.RGB24, false);
-            image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            RenderTexture.active = null;
-            PictureAsset(picture);
-            System.IO.File.WriteAllBytes(PicturePath(picture), image.EncodeToPNG());
-            AssetDatabase.ImportAsset(PicturePath(picture));
+            var sky = Object.FindAnyObjectByType<Sky>();
+            void Take(string name)
+            {
+                RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                RenderTexture.active = null;
+                PictureAsset(name);
+                System.IO.File.WriteAllBytes(PicturePath(name), image.EncodeToJPG(88));
+                AssetDatabase.ImportAsset(PicturePath(name));
+            }
+            foreach (var (time, weather) in Skies)
+            {
+                sky.Apply(time, weather);
+                foreach (var system in sky.rain)
+                    if (weather == Weather.Regen) system.Simulate(1.5f, true, true);
+                Take($"{picture} {time} {weather}");
+                if (time == Daytime.Abend && weather == Weather.Klar) Take(picture);
+            }
+            sky.Undo();
             foreach (var trash in new Object[] { camera.gameObject, image, target }) Object.DestroyImmediate(trash);
             player.SetActive(true);
+        }
+
+        /// <summary>Tageszeit und Wetter. Der Regen fällt in vier Streifen rund ums Haus, nie hinein.</summary>
+        static Sky BuildSky(Transform lights, Bounds inside, Rect ground)
+        {
+            var sky = lights.gameObject.AddComponent<Sky>();
+            sky.sun = lights.Find("Sonne").GetComponent<Light>();
+            sky.mood = lights.Find("Stimmung").GetComponent<Volume>();
+            sky.inside = inside;
+            sky.glowing = new[] { Palette.Glow("Leuchtmittel", Palette.Lamp, 3f), Palette.Glow("Lampenschirm", Palette.Hex("FFD59A"), 1.15f), Palette.Glow("Leuchtschrift", Palette.Hex("FFC25A"), 1.7f), Palette.Glow("Bildschirm", Palette.Hex("9FD3C7"), 0.9f), windowGlass, Palette.Glass("Visierglas", Palette.Hex("6FC7C0"), 0.07f) };
+            var off = Palette.Lit("Lampe aus", Palette.Hex("CDB893"), 0.1f);
+            sky.dimmed = new[] { off, off, off, black, Palette.Glass("Fensterglas Nacht", Palette.Hex("31435E"), 0.2f), Palette.Glass("Visierglas Nacht", Palette.Hex("14302E"), 0.07f) };
+            const string path = "Assets/_Game/Art/Materials/Himmel.mat";
+            sky.dome = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (sky.dome == null)
+            {
+                sky.dome = new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/_Game/Art/Himmel.shader"));
+                AssetDatabase.CreateAsset(sky.dome, path);
+            }
+
+            const float eaves = 1.35f;
+            var dry = Rect.MinMaxRect(inside.min.x - eaves, inside.min.z - eaves, inside.max.x + eaves, inside.max.z + eaves);
+            var root = Empty(null, "Regen");
+            var drops = Palette.Particle("Regen", false);
+            sky.rain = Around(ground, dry).SelectMany(area => new[] { Rain(root, area, drops), Splashes(root, area, drops) }).ToArray();
+            return sky;
+        }
+
+        static ParticleSystem Rain(Transform parent, Rect area, Material material)
+        {
+            const float height = 9f, speed = 13f;
+            var system = Precipitation(parent, "Tropfen", area, height, material, 9f, out var visual);
+            system.transform.localEulerAngles = new Vector3(86f, 0f, 0f);
+            var main = system.main;
+            main.startLifetime = height / speed;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.95f, speed * 1.02f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.004f, 0.008f);
+            visual.renderMode = ParticleSystemRenderMode.Stretch;
+            visual.velocityScale = 0.028f;
+            visual.lengthScale = 1f;
+            return system;
+        }
+
+        static ParticleSystem Splashes(Transform parent, Rect area, Material material)
+        {
+            var system = Precipitation(parent, "Spritzer", area, 0.02f, material, 2.6f, out var visual);
+            system.transform.localEulerAngles = new Vector3(90f, 0f, 0f);
+            var main = system.main;
+            main.startLifetime = 0.26f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.5f, 1.1f);
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.15f), new Keyframe(0.65f, 1f), new Keyframe(1f, 0f)));
+            visual.renderMode = ParticleSystemRenderMode.Mesh;
+            visual.mesh = MeshFactory.Ring(8, 0.05f, 0.042f, 0.002f);
+            visual.alignment = ParticleSystemRenderSpace.Local;
+            return system;
+        }
+
+        static ParticleSystem Precipitation(Transform parent, string name, Rect area, float height, Material material, float density, out ParticleSystemRenderer visual)
+        {
+            var system = Empty(parent, name, new Vector3(area.center.x, height, area.center.y)).gameObject.AddComponent<ParticleSystem>();
+            var main = system.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.prewarm = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.maxParticles = 6000;
+            var emission = system.emission;
+            emission.rateOverTime = area.width * area.height * density;
+            var shape = system.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(area.width, area.height, 0.01f);
+            visual = system.GetComponent<ParticleSystemRenderer>();
+            visual.sharedMaterial = material;
+            visual.shadowCastingMode = ShadowCastingMode.Off;
+            visual.receiveShadows = false;
+            return system;
         }
 
         /// <summary>Beim Szenenwechsel entlädt Unity Prefabs, deshalb wird erst danach geladen.</summary>

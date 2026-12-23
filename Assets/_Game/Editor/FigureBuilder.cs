@@ -92,7 +92,20 @@ namespace CalmBreach.EditorTools
             Pipe(gunRoot, "Lauf", 0.011f, 0.2f, new Vector3(0f, 0.03f, 0.5f), gunLight);
             Pipe(gunRoot, "Bremse", 0.017f, 0.05f, new Vector3(0f, 0.03f, 0.6f), black);
             Block(gunRoot, "Korn", new Vector3(0.008f, 0.05f, 0.012f), new Vector3(0f, 0.06f, 0.52f), black, 0.002f);
-            return EnemyWeapon(gunRoot, "Sturmgewehr", new Vector3(0f, 0.03f, 0.63f), new Vector3(0f, 0f, 0.13f), new Vector3(0.05f, 0.14f, 0.9f), 3, 0.13f);
+            Pipe(gunRoot, "Lampengehäuse", 0.016f, 0.09f, new Vector3(-0.036f, 0.022f, 0.38f), black);
+            var weapon = EnemyWeapon(gunRoot, "Sturmgewehr", new Vector3(0f, 0.03f, 0.63f), new Vector3(0f, 0f, 0.13f), new Vector3(0.05f, 0.14f, 0.9f), 3, 0.13f);
+            var lamp = Empty(gunRoot, "Lampe", new Vector3(-0.036f, 0.022f, 0.43f));
+            weapon.lampGlass = Pipe(lamp, "Lampenglas", 0.0155f, 0.004f, Vector3.zero, Palette.Glow("Lampenglas Gegner", Palette.Hex("FFE9C4"), 3.2f));
+            weapon.lamp = lamp.gameObject.AddComponent<Light>();
+            weapon.lamp.type = LightType.Spot;
+            weapon.lamp.spotAngle = 46f;
+            weapon.lamp.innerSpotAngle = 16f;
+            weapon.lamp.range = 13f;
+            weapon.lamp.intensity = 40f;
+            weapon.lamp.color = Palette.Hex("FFE2B4");
+            weapon.lamp.shadows = LightShadows.None;
+            weapon.lamp.enabled = false;
+            return weapon;
         }
 
         static EnemyGun BuildEnemyPistol(Transform parent)

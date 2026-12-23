@@ -22,6 +22,7 @@ namespace CalmBreach
         public Hostage[] hostages;
         public PlayerController player;
         public PlayerHealth health;
+        public Sky sky;
         [Tooltip("Mehr Plätze als Geiseln: Jeder Anlauf verteilt sie neu")] public Transform[] hostageSpots;
 
         float endAt = float.PositiveInfinity;
@@ -38,8 +39,10 @@ namespace CalmBreach
         public float HitChance => Mathf.Clamp01(Game.I.feel.enemyAccuracy * Challenge.Accuracy);
         public float Damage => Game.I.feel.enemyDamage * Challenge.Damage;
         public Vector3 Eye => player.look.cam.transform.position;
-        /// <summary>Faktor auf die Zeit bis zum Bemerken. Geduckt und schleichend fällt man später auf.</summary>
-        public float Hidden => (player.motor.Stance == Stance.Stehend ? 1f : player.motor.Stance == Stance.Geduckt ? 1.35f : 1.8f) * (player.motor.Sneaking ? 1.25f : 1f);
+        /// <summary>Der Spieler leuchtet mit seiner Waffe und ist deshalb auch im Dunkeln gut zu sehen.</summary>
+        public bool Shining => player.arsenal.Current.Gun is Weapon gun && gun.view.Shining;
+        /// <summary>Faktor auf die Zeit bis zum Bemerken. Geduckt, schleichend, im Dunkeln und im Nebel fällt man später auf.</summary>
+        public float Hidden(float distance) => sky.Concealment(distance, Shining) * (player.motor.Stance == Stance.Stehend ? 1f : player.motor.Stance == Stance.Geduckt ? 1.35f : 1.8f) * (player.motor.Sneaking ? 1.25f : 1f);
 
         public int EnemiesLeft => enemies.Count(e => e.Alive);
         public int HostagesFree => hostages.Count(h => h.Free);
@@ -111,6 +114,8 @@ namespace CalmBreach
         {
             if (Quiet) return;
             radius *= Game.I.feel.enemyHearing;
+            // Regen übertönt Schritte, aber keine Schüsse.
+            if (radius < 12f && sky.Weather == Weather.Regen) radius *= 0.65f;
             foreach (var enemy in enemies)
             {
                 if (!enemy.Alive) continue;

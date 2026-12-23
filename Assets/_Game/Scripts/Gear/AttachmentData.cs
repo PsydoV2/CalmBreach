@@ -64,6 +64,8 @@ namespace CalmBreach
         public SpecialKind special = SpecialKind.Türschrotflinte;
         public Difficulty difficulty = Difficulty.Fordernd;
         [Tooltip("Szene des zuletzt gewählten Einsatzes")] public string mission;
+        public Daytime time = Daytime.Abend;
+        public Weather weather = Weather.Klar;
 
         public int Frags => grenades == GrenadeKit.Splitter ? 3 : grenades == GrenadeKit.Blend ? 0 : 2;
         public int Flashes => grenades == GrenadeKit.Blend ? 3 : grenades == GrenadeKit.Splitter ? 0 : 1;

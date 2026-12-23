@@ -104,4 +104,49 @@ namespace CalmBreach.Tests
             yield return Capture("h8_auswertung");
         }
     }
+
+    /// <summary>Tageszeiten, Wetter und Nachtsicht zum Ansehen.</summary>
+    [Category("Himmel")]
+    public sealed class SkyPictures : PictureFixture
+    {
+        protected override string Scene => Game.HouseScene;
+
+        [UnityTest]
+        public IEnumerator Himmel()
+        {
+            Calm();
+            var sky = Mission.sky;
+            var goggles = Game.I.nightVision;
+            void Night(Weather weather)
+            {
+                sky.Apply(Daytime.Nacht, weather);
+                foreach (var enemy in Mission.enemies) enemy.gun.Carry(true);
+            }
+            sky.Apply(Daytime.Tag, Weather.Klar);
+            yield return Shot(null, 1.5f, -9.2f, -1.5f, 2f, 0f);
+            yield return Shot(null, -2.2f, 0.6f, -6.5f, 1.1f, 6.5f);
+            sky.Apply(Daytime.Tag, Weather.Regen);
+            yield return new WaitForSeconds(0.9f);
+            yield return Shot(null, 1.5f, -9.2f, -1.5f, 2f, 0f);
+            yield return Shot(null, -3.2f, 2.4f, -4.8f, 1.5f, -2f);
+            sky.Apply(Daytime.Abend, Weather.Nebel);
+            yield return Shot(null, 1.5f, -9.2f, -1.5f, 2f, 0f);
+            yield return Shot(null, -7.4f, 8.5f, 7f, 1.3f, 8.5f);
+            SaveSheet("h9_tag");
+            Night(Weather.Klar);
+            yield return Shot(null, 1.5f, -9.2f, -1.5f, 2f, 0f);
+            yield return Shot(null, -2.2f, 0.6f, -6.5f, 1.1f, 6.5f);
+            goggles.Toggle();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot(null, 1.5f, -9.2f, -1.5f, 2f, 0f);
+            yield return Shot(null, -2.2f, 0.6f, -6.5f, 1.1f, 6.5f);
+            var enemyAt = Mission.enemies.First(e => e.name == "Gegner Wohnzimmer 1");
+            enemyAt.Post(new Vector3(-5.6f, 0f, 6.2f), 160f);
+            yield return Shot(null, -3f, 1.6f, -5.6f, 1.2f, 6.2f);
+            goggles.Toggle();
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return Shot(null, -3f, 1.6f, -5.6f, 1.2f, 6.2f);
+            SaveSheet("h10_nacht");
+        }
+    }
 }

@@ -81,6 +81,12 @@ namespace CalmBreach.Tests
             yield return Shot("k10_tafel", front.x, front.z, board.position.x, 1.35f, board.position.z);
             Game.I.hud.MissionsOpen = true;
             yield return Capture("k11_auswahl");
+            Game.I.hud.MissionsOpen = false;
+            Arsenal.Loadout.mission = Game.HotelScene;
+            Arsenal.Loadout.time = Daytime.Nacht;
+            Arsenal.Loadout.weather = Weather.Regen;
+            Game.I.hud.MissionsOpen = true;
+            yield return Capture("k12_nacht");
         }
     }
 }

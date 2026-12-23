@@ -15,6 +15,7 @@ namespace CalmBreach
         public FxDirector fx;
         public Hud hud;
         public PlayerLook look;
+        public NightVision nightVision;
         [Tooltip("Nur im Einsatz, auf dem Schießstand leer")] public Mission mission;
         [Tooltip("Zur Auswahl im Schießstand")] public MissionInfo[] missions;
 

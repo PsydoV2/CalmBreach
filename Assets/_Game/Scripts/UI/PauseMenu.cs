@@ -18,7 +18,7 @@ namespace CalmBreach
 
         static readonly (string group, (string keys, string what)[] lines)[] Right =
         {
-            ("Kämpfen", new[] { ("Maus L", "Schießen, zustoßen"), ("Maus R", "Zielen"), ("R", "Nachladen"), ("L", "Licht und Laser"), ("Mausrad", "Drücken für Fokus") }),
+            ("Kämpfen", new[] { ("Maus L", "Schießen, zustoßen"), ("Maus R", "Zielen"), ("R", "Nachladen"), ("L", "Licht und Laser"), ("N", "Nachtsicht"), ("Mausrad", "Drücken für Fokus") }),
             ("Taste F", new[] { ("F", "Tür öffnen, Schildstoß"), ("F", "Halten: eintreten, befreien"), ("F", "Einsatztafel lesen") }),
             ("Ausrüstung", new[] { ("1 2 3", "Waffe wählen"), ("Mausrad", "Waffe wechseln"), ("G", "Splittergranate werfen"), ("V", "Blendgranate werfen") })
         };

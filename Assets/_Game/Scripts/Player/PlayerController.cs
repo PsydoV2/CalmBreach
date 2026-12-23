@@ -91,6 +91,7 @@ namespace CalmBreach
             motor.SetInput(move, sprint, sneak, input.Jump.WasPressedThisFrame());
             item.SetAim(aim);
             item.SetTrigger(fire, input.Fire.WasPressedThisFrame() && !waitForFireRelease);
+            if (input.Goggles.WasPressedThisFrame()) Game.I.nightVision.Toggle();
             if (input.Focus.WasPressedThisFrame()) Game.I.clock.ToggleFocus();
             if (input.Reload.WasPressedThisFrame()) item.Reload();
             if (input.ResetTargets.WasPressedThisFrame()) StartOver();

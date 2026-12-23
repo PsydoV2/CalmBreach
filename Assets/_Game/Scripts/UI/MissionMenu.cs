@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 
 namespace CalmBreach
@@ -6,13 +7,12 @@ namespace CalmBreach
     /// <summary>Einsatzauswahl im Schießstand: links die Einsätze, rechts Bild, Lage, Schwierigkeit und Start.</summary>
     public sealed class MissionMenu : VisualElement
     {
-        static readonly Difficulty[] Levels = (Difficulty[])Enum.GetValues(typeof(Difficulty));
-
         readonly MissionInfo[] missions;
         readonly Arsenal arsenal;
-        readonly Button[] cards, levels;
+        readonly Button[] cards;
+        readonly List<(Button button, Func<Loadout, bool> on)> choices = new List<(Button, Func<Loadout, bool>)>();
         readonly VisualElement picture = Ui.Still("mission__picture"), facts = Ui.Still("mission__facts");
-        readonly Label title = Ui.Text("", "title mission__title"), briefing = Ui.Text("", "text soft mission__briefing"), effect = Ui.Text("", "text soft mission__effect");
+        readonly Label title = Ui.Text("", "title mission__title"), briefing = Ui.Text("", "text soft mission__briefing"), effect = Ui.Text("", "text soft small mission__effect"), air = Ui.Text("", "text soft small mission__effect");
         int chosen;
 
         public MissionInfo Chosen => missions[chosen];
@@ -40,15 +40,9 @@ namespace CalmBreach
             back.name = "zurueck";
             rail.Add(back);
 
-            var pick = Ui.Box("mission__levels");
-            levels = new Button[Levels.Length];
-            for (int i = 0; i < Levels.Length; i++)
-            {
-                var level = Levels[i];
-                levels[i] = Ui.Button(level.ToString(), "button mission__level", () => SetLevel(level));
-                levels[i].name = "stufe-" + i;
-                pick.Add(levels[i]);
-            }
+            var level = Row<Difficulty>("Stufe", "stufe-", l => l.difficulty, (l, v) => l.difficulty = v);
+            var time = Row<Daytime>("Tageszeit", "zeit-", l => l.time, (l, v) => l.time = v);
+            var weather = Row<Weather>("Wetter", "wetter-", l => l.weather, (l, v) => l.weather = v);
             var go = Ui.Button("Einsatz starten", "button button--main mission__start", () => start(Chosen), s => s.uiConfirm);
             go.name = "starten";
             var gear = Ui.Button("Ausrüstung", "button mission__gear", loadout, s => s.uiTab);
@@ -57,7 +51,25 @@ namespace CalmBreach
             Add(rail);
             Add(Ui.Box("mission").Holding(picture, Ui.Box("mission__body").Holding(
                 Ui.Box("mission__text").Holding(title, briefing, facts),
-                Ui.Box("mission__side").Holding(Ui.Text("Schwierigkeit", "heading"), pick, effect, Ui.Still("grow"), Ui.Box("row").Holding(gear, go)))));
+                Ui.Box("mission__side").Holding(level, time, weather, effect, air, Ui.Still("grow"), Ui.Box("row").Holding(gear, go)))));
+        }
+
+        /// <summary>Eine Zeile mit Knöpfen, einer je Wert.</summary>
+        VisualElement Row<T>(string title, string id, Func<Loadout, T> now, Action<Loadout, T> set) where T : Enum
+        {
+            var row = Ui.Box("mission__levels").Holding(Ui.Text(title, "text mission__label"));
+            foreach (T value in Enum.GetValues(typeof(T)))
+            {
+                var button = Ui.Button(value.ToString(), "button mission__level", () =>
+                {
+                    set(arsenal.Loadout, value);
+                    Keep();
+                });
+                button.name = id + Convert.ToInt32(value);
+                choices.Add((button, l => now(l).Equals(value)));
+                row.Add(button);
+            }
+            return row;
         }
 
         /// <summary>Beim Öffnen steht, was zuletzt gewählt war.</summary>
@@ -66,7 +78,8 @@ namespace CalmBreach
             chosen = Math.Max(0, Array.FindIndex(missions, m => m.scene == arsenal.Loadout.mission));
             var mission = Chosen;
             for (int i = 0; i < cards.Length; i++) cards[i].EnableInClassList("pick--on", i == chosen);
-            picture.style.backgroundImage = mission.picture;
+            var loadout = arsenal.Loadout;
+            picture.style.backgroundImage = mission.PictureOf(loadout.time, loadout.weather);
             title.text = mission.displayName;
             briefing.text = mission.briefing;
             facts.Clear();
@@ -74,8 +87,9 @@ namespace CalmBreach
             Fact(mission.floors, mission.floors == 1 ? "Etage" : "Etagen");
             Fact(mission.enemies, "Gegner");
             Fact(mission.hostages, "Geiseln");
-            for (int i = 0; i < levels.Length; i++) levels[i].EnableInClassList("mission__level--on", Levels[i] == arsenal.Loadout.difficulty);
-            effect.text = Challenge.Describe(arsenal.Loadout.difficulty);
+            foreach (var (button, on) in choices) button.EnableInClassList("mission__level--on", on(loadout));
+            effect.text = Challenge.Describe(loadout.difficulty);
+            air.text = Sky.Describe(loadout.time, loadout.weather);
         }
 
         void Fact(int count, string what) => facts.Add(Ui.Still("mission__fact").Holding(Ui.Text(count.ToString(), "mission__count"), Ui.Text(what, "text soft")));
@@ -83,12 +97,6 @@ namespace CalmBreach
         void Choose(int index)
         {
             arsenal.Loadout.mission = missions[index].scene;
-            Keep();
-        }
-
-        void SetLevel(Difficulty level)
-        {
-            arsenal.Loadout.difficulty = level;
             Keep();
         }
 

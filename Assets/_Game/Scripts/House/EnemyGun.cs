@@ -10,6 +10,8 @@ namespace CalmBreach
         public WeaponData data;
         public Transform muzzle;
         public GameObject flash;
+        [Tooltip("Waffenlampe, nur nachts an. Leer bei Pistolen")] public Light lamp;
+        public GameObject lampGlass;
         public Rigidbody body;
         public Collider shape;
         [Min(1)] public int burst = 3;
@@ -20,6 +22,7 @@ namespace CalmBreach
         void Awake()
         {
             flash.SetActive(false);
+            Carry(false);
             shape.enabled = false;
             body.isKinematic = true;
         }
@@ -27,6 +30,14 @@ namespace CalmBreach
         void Update()
         {
             if (flash.activeSelf && Time.time >= flashUntil) flash.SetActive(false);
+        }
+
+        /// <summary>Schaltet die Waffenlampe. Wer eine trägt, ist im Dunkeln schon von Weitem zu sehen.</summary>
+        public void Carry(bool on)
+        {
+            if (lamp == null) return;
+            lamp.enabled = on;
+            lampGlass.SetActive(on);
         }
 
         /// <summary>Durchladen als Ankündigung: Der Spieler hört, dass ihn jemand bemerkt hat.</summary>

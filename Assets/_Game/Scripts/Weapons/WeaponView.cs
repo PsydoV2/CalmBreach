@@ -121,6 +121,17 @@ namespace CalmBreach
 
         Vector3 InWeapon(MeshFilter filter, Vector3 local) => weapon.transform.InverseTransformPoint(filter.transform.TransformPoint(local));
 
+        /// <summary>Eine montierte Lampe ist an.</summary>
+        public bool Shining
+        {
+            get
+            {
+                foreach (var fitting in fittings)
+                    if (fitting.lamp != null && fitting.lamp.enabled && fitting.part.activeSelf) return true;
+                return false;
+            }
+        }
+
         public void ApplyLight()
         {
             foreach (var fitting in fittings)

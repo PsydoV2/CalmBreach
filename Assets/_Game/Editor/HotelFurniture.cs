@@ -269,7 +269,7 @@ namespace CalmBreach.EditorTools
             Vase(fire, new Vector3(-0.7f, 1.215f, 0.05f), 1);
             Vase(fire, new Vector3(0.75f, 1.215f, 0.05f), 2);
             Picture(fire, new Vector3(0f, 1.8f, 0.17f), 0f, 0.9f, 0.7f, teal);
-            Glimmer(lights, fire.TransformPoint(new Vector3(0f, 0.6f, 0.6f)), 5f, 5f);
+            Glimmer(lights, fire.TransformPoint(new Vector3(0f, 0.6f, 0.6f)), 5f, 5f, "Feuerschein");
         }
 
         /// <summary>Billardtisch, hoch und massiv genug, um dahinter in Deckung zu gehen.</summary>

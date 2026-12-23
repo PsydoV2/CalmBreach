@@ -150,7 +150,7 @@ namespace CalmBreach
             var way = eye - Head;
             float distance = way.magnitude;
             float view = Mood == Mood.Kampf ? 100f : Mood == Mood.Aufmerksam ? 75f : 58f;
-            if (distance < ViewRange && Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(way, Vector3.up)) < view)
+            if (distance < ViewRange * Mission.sky.Reach && Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(way, Vector3.up)) < view)
             {
                 var chest = eye + Vector3.down * 0.35f;
                 if (Sight.Clear(Head, chest)) { Sees = true; aimAt = chest; }
@@ -168,7 +168,7 @@ namespace CalmBreach
                 }
                 seenAt = Time.time;
                 lastSeen = aimAt;
-                float notice = Mathf.Max(0.02f, Mission.NoticeTime) * Mathf.Lerp(0.7f, 2f, distance / 14f) * Mission.Hidden * (Mood == Mood.Aufmerksam ? 0.7f : 1f);
+                float notice = Mathf.Max(0.02f, Mission.NoticeTime) * Mathf.Lerp(0.7f, 2f, distance / 14f) * Mission.Hidden(distance) * (Mood == Mood.Aufmerksam ? 0.7f : 1f);
                 awareness = Mathf.Min(1f, awareness + Time.deltaTime / notice);
                 if (awareness >= 1f && Mood != Mood.Kampf) Engage(aimAt);
             }

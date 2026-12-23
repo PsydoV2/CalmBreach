@@ -10,7 +10,14 @@ namespace CalmBreach
         [TextArea] public string briefing;
         [Tooltip("Name der Szene, sie muss in den Build Settings stehen")] public string scene;
         public Texture2D picture;
+        [Tooltip("Je Tageszeit und Wetter ein Foto")] public Texture2D[] pictures;
         public int rooms, floors, enemies, hostages;
+
+        public Texture2D PictureOf(Daytime time, Weather weather)
+        {
+            int index = (int)time * 3 + (int)weather;
+            return pictures != null && index < pictures.Length && pictures[index] != null ? pictures[index] : picture;
+        }
     }
 
     public enum Difficulty { Gelassen, Fordernd, Meisterlich }

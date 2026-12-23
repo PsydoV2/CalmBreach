@@ -56,6 +56,7 @@
 .button--main:active { background-color: rgb(225, 163, 43); }
 
 /* --- Anzeige im Spiel --- */
+.goggles { background-color: rgb(6, 10, 8); opacity: 0; }
 .blind { background-color: rgb(255, 250, 240); }
 .gear {
     position: absolute; right: 44px; bottom: 40px; width: 404px;
@@ -133,18 +134,19 @@
 .mission__thumb { height: 164px; margin-bottom: 10px; -unity-background-scale-mode: scale-and-crop; border-top-right-radius: 5px; }
 .mission { flex-grow: 1; margin: 56px; background-color: var(--ink-panel); border-radius: 8px; overflow: hidden; }
 .mission__picture { flex-grow: 1; -unity-background-scale-mode: scale-and-crop; }
-.mission__body { flex-direction: row; height: 372px; padding: 32px 40px 36px 40px; }
+.mission__body { flex-direction: row; height: 412px; padding: 32px 40px 36px 40px; }
 .mission__text { flex-grow: 1; flex-basis: 0; margin-right: 56px; }
 .mission__title { margin-bottom: 8px; }
 .mission__briefing { font-size: 20px; }
 .mission__facts { flex-direction: row; margin-top: auto; }
 .mission__fact { margin-right: 44px; }
 .mission__count { font-size: 40px; -unity-font-style: bold; margin: 0; padding: 0; }
-.mission__side { width: 560px; }
-.mission__levels { flex-direction: row; margin: 16px 0 14px 0; }
-.mission__level { flex-grow: 1; flex-basis: 0; margin-right: 8px; }
+.mission__side { width: 600px; }
+.mission__levels { flex-direction: row; align-items: center; margin: 0 0 10px 0; }
+.mission__label { width: 112px; }
+.mission__level { height: 42px; padding: 0; flex-grow: 1; flex-basis: 0; margin-right: 8px; }
 .mission__level--on, .mission__level--on:hover { border-color: var(--amber); background-color: rgba(245, 183, 59, 0.14); -unity-font-style: bold; }
-.mission__effect { height: 56px; }
+.mission__effect { margin: 6px 0 0 0; }
 .mission__gear { width: 170px; height: 60px; margin-right: 12px; }
 .mission__start { flex-grow: 1; height: 60px; font-size: 23px; margin-right: 8px; }
 

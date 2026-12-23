@@ -362,9 +362,9 @@ namespace CalmBreach.EditorTools
             Lamp(lights, pendant.position + Vector3.down * 0.42f, range, intensity);
         }
 
-        static void Glimmer(Transform lights, Vector3 position, float range, float intensity)
+        static void Glimmer(Transform lights, Vector3 position, float range, float intensity, string name = "Schein")
         {
-            var light = new GameObject("Schein").AddComponent<Light>();
+            var light = new GameObject(name).AddComponent<Light>();
             light.transform.SetParent(lights);
             light.transform.position = position;
             light.type = LightType.Point;
