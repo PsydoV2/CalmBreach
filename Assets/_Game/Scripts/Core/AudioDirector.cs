@@ -18,13 +18,11 @@ namespace CalmBreach
 
         Voice[] voices;
         AudioSource[] tails;
-        AudioSource ambience;
         AudioLowPassFilter tone;
         HelmetFilter helmet;
         Transform ear;
         int nextVoice;
         int tail;
-        float duck;
         float muffle;
 
         struct Voice
@@ -64,11 +62,6 @@ namespace CalmBreach
                 tails[i].reverbZoneMix = 0f;
                 tails[i].priority = 20;
             }
-
-            ambience = NewSource("Umgebung");
-            ambience.loop = true;
-            ambience.reverbZoneMix = 0f;
-            ambience.priority = 0;
         }
 
         AudioSource NewSource(string label)
@@ -84,8 +77,6 @@ namespace CalmBreach
         void Start()
         {
             ear = Game.I.look.cam.transform;
-            ambience.clip = Game.I.sounds.ambience;
-            ambience.Play();
             tone = ear.gameObject.AddComponent<AudioLowPassFilter>();
             tone.lowpassResonanceQ = 0.7f;
             helmet = ear.gameObject.AddComponent<HelmetFilter>();
@@ -96,13 +87,9 @@ namespace CalmBreach
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
             for (int i = 0; i < VoiceCount; i++) voices[i].Source.pitch = voices[i].Pitch * Slowdown;
-            ambience.pitch = Slowdown;
-            duck = Mathf.MoveTowards(duck, 0f, dt / 1.4f);
             muffle = Mathf.MoveTowards(muffle, 0f, dt / 2.6f);
 
             AudioListener.volume = feel.volumeMaster;
-            // Nach einem Schuss tritt der Raumton kurz zurück, so wie sich das Ohr auf Lautes einstellt.
-            ambience.volume = feel.volumeAmbience * (1f - 0.75f * duck);
             helmet.amount = feel.helmetSound;
             tone.cutoffFrequency = feel.soundTone * 1000f * Mathf.Pow(0.06f, muffle) * Mathf.Lerp(1f, 0.4f, Game.I.clock.Focus);
             if (room != null) room.room = feel.volumeTail > 0.01f ? Mathf.RoundToInt(Mathf.Max(-10000f, 2000f * Mathf.Log10(feel.volumeTail) - 900f)) : -10000;
@@ -150,7 +137,6 @@ namespace CalmBreach
         {
             Play(shot, volume, 0.025f, null, 0f);
             Tail(tailClips[Random.Range(0, tailClips.Length)], tailVolume);
-            duck = 1f;
         }
 
         public void Blast(AudioClip clip, AudioClip tailClip, float volume, float tailVolume, Vector3 at)
@@ -158,7 +144,6 @@ namespace CalmBreach
             Play(clip, volume, 0.03f, at, 0.3f);
             float heard = Hear(at, out _);
             Tail(tailClip, tailVolume * Mathf.Lerp(0.55f, 1f, heard));
-            duck = 1f;
         }
 
         void Tail(AudioClip clip, float volume)

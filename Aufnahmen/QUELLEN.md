@@ -17,7 +17,7 @@ Alle Dateien in diesem Ordner sind kurze Ausschnitte aus Aufnahmen von [OpenGame
 | glass_breaking.wav | `glas_scherben_1` |
 | sfx_breaking_and_falling.zip | `stein_*`, `broesel_*`, `schlag_a`, `schlag_b`, `holz_dumpf`, `holz_splitter_*`, `koerper_*`, `messing_3` |
 | 100-CC0-SFX_0.zip ([100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)) | `holz_hohl`, `metall_0`, `metall_2`, `metall_klang`, `schild_platte`, `stoss_dumpf`, `messing_0`, `glas_1`, `glas_scherben_0`, `feder`, `buegel` |
-| sfx_100_v2.zip | `steine`, `schlag_mitte`, `nass_*`, `sohle_*`, `holzschritt_*`, `messing_1`, `glas_0`, `glas_2`, `rauschen`, `luft` |
+| sfx_100_v2.zip | `steine`, `schlag_mitte`, `nass_*`, `sohle_*`, `holzschritt_*`, `messing_1`, `glas_0`, `glas_2`, `rauschen` |
 | 100-CC0-wood-metal-SFX.zip ([100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx)) | `holz_treffer_*`, `holz_klang`, `holz_hammer`, `holz_faellt`, `metall_1`, `metall_schlag`, `messing_2`, `ring`, `schluessel` |
 | independent_nu_ljudbank-wood_crack_hit_destruction.7z | `holz_krachen`, `wucht_holz` |
 | qubodup-DoorSet.7z | `tuer_schlag` |

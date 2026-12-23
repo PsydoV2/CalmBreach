@@ -132,7 +132,6 @@ namespace CalmBreach.EditorTools
             bank.uiEquip = SoundBuilder.Clip("ui_equip");
             bank.uiBack = SoundBuilder.Clip("ui_back");
             bank.uiConfirm = SoundBuilder.Clip("ui_confirm");
-            bank.ambience = SoundBuilder.Clip("ambience");
         }
 
         static void CreateMaterials()

@@ -57,7 +57,5 @@ namespace CalmBreach
         public AudioClip uiEquip;
         public AudioClip uiBack;
         public AudioClip uiConfirm;
-        [Header("Umgebung")]
-        public AudioClip ambience;
     }
 }

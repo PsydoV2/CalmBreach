@@ -31,7 +31,6 @@ namespace CalmBreach.EditorTools
             Body();
             Grenades();
             Interface();
-            Ambience();
         }
 
         // --- Schüsse ---------------------------------------------------------
@@ -210,22 +209,6 @@ namespace CalmBreach.EditorTools
             Save("ui_equip", Mix(0.3, (S("raste_b").High(250).Low(8000), 0, 0), (S("schleifen").High(600).Low(6000).Env(0.01, 0.03, 0.03), 0, -9), (S("holz_hammer").Low(600), 0.03, -12)), -6);
             Save("ui_back", Mix(0.16, (S("tick").High(200).Low(3500), 0, 0)), -10);
             Save("ui_confirm", Mix(0.5, (S("verschluss_schlag").High(90).Low(7000), 0.03, 0), (S("raste_a").High(300), 0, -8), (Rustle(52, 0.3), 0.05, -16)), -5);
-        }
-
-        /// <summary>Leiser Raumton: Luft vor den Fenstern, abgedunkelt durch Glas und Wände. Die Aufnahme ist bereits eine Schleife.</summary>
-        static void Ambience()
-        {
-            var air = S("luft").Mono().ch[0];
-            var result = new float[2][];
-            for (int c = 0; c < 2; c++)
-            {
-                // Zweimal durchlaufen lassen, damit das Filter am Schleifenanfang schon eingeschwungen ist.
-                var twice = new float[air.Length * 2];
-                for (int i = 0; i < twice.Length; i++) twice[i] = air[(i + c * air.Length / 2) % air.Length];
-                var dark = new Sound(twice).High(60).Low(900);
-                result[c] = dark.ch[0].Skip(air.Length).ToArray();
-            }
-            Write("ambience", new Sound(result).Norm(), -9);
         }
 
         // --- Bausteine -------------------------------------------------------

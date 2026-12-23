@@ -94,7 +94,6 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Schuesse_kommen_sofort_hallen_nach_und_uebersteuern_nicht()
         {
-            Game.I.feel.volumeAmbience = 0f;
             foreach (var (slot, name) in new[] { (0, "gewehr"), (1, "pistole"), (2, "schrot") })
             {
                 Arsenal.Select(slot);
@@ -126,7 +125,6 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Schalldaempfer_ist_deutlich_leiser()
         {
-            Game.I.feel.volumeAmbience = 0f;
             yield return Record(0.1f);
             Weapon.SetTrigger(false, true);
             yield return Continue(0.9f);
@@ -143,15 +141,13 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
-        public IEnumerator Nachladen_Schritte_und_Raumton()
+        public IEnumerator Stille_Nachladen_und_Schritte()
         {
             var feel = Game.I.feel;
             yield return Record(3f);
-            Stop("raumton");
-            AssertClean("Raumton");
-            Assert.That(Loudness(0f, 3f), Is.InRange(0.0005f, 0.03f));
+            Stop("stille");
+            Assert.That(Peak(), Is.LessThan(0.0005f), "Ohne Anlass ist es still, kein Dauerrauschen");
 
-            feel.volumeAmbience = 0f;
             while (Weapon.Ammo > 0)
             {
                 Weapon.SetTrigger(true, false);
@@ -194,7 +190,6 @@ namespace CalmBreach.Tests
         public IEnumerator Helm_bremst_Lautes_und_holt_Leises_heran()
         {
             var feel = Game.I.feel;
-            feel.volumeAmbience = 0f;
             var levels = new List<(float loud, float quiet)>();
             foreach (float helmet in new[] { 0f, 1f })
             {
@@ -216,7 +211,6 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Entfernung_und_Waende_daempfen()
         {
-            Game.I.feel.volumeAmbience = 0f;
             Game.I.feel.volumeTail = 0f;
             var clips = Game.I.sounds.impact;
             var eye = Look.cam.transform;
@@ -239,7 +233,6 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Granaten_sind_laut_ohne_zu_uebersteuern()
         {
-            Game.I.feel.volumeAmbience = 0f;
             var grenades = Arsenal.grenades;
             grenades.Refill(1, 1);
             foreach (var (kind, name) in new[] { (GrenadeKind.Splitter, "splitter"), (GrenadeKind.Blend, "blend") })
