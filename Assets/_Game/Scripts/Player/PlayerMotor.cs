@@ -17,7 +17,7 @@ namespace CalmBreach
         // Je Haltung: stehend, geduckt, liegend
         static readonly float[] BodyHeights = { 1.62f, 1.1f, 0.64f }; // samt Stufenhöhe muss der Kopf unter jeden Türsturz (2,1 m) passen
         static readonly float[] EyeHeights = { 1.68f, 1.02f, 0.36f };
-        static readonly float[] StepLengths = { 1.9f, 1.4f, 0.9f };
+        static readonly float[] StepLengths = { 1.4f, 1.1f, 0.7f };
         static readonly float[] StepLoudness = { 0.6f, 0.35f, 0.25f };
 
         public Arsenal arsenal;
@@ -34,6 +34,7 @@ namespace CalmBreach
         float lift, liftSpeed;
         float gait; // geglättetes Tempo für den Gang
         int lastStep;
+        bool walking, left;
 
         /// <summary>Hängt am Seil: Ein anderes Skript führt den Spieler, die eigenen Beine ruhen.</summary>
         public bool Held
@@ -55,7 +56,7 @@ namespace CalmBreach
         public float MoveWeight { get; private set; }
         /// <summary>Wie laut die Schritte sind, 0 bis 1. Daran hören Gegner den Spieler.</summary>
         public float Loudness => Sneaking ? 0.1f : Sprinting ? 0.85f : Blend(StepLoudness);
-        public bool Sprinting => sprint && Stance == Stance.Stehend && body.isGrounded && planar.sqrMagnitude > 4f && gait > 1.5f;
+        public bool Sprinting => sprint && Stance == Stance.Stehend && body.isGrounded && planar.sqrMagnitude > 4f && gait > 1.2f;
         public Vector3 Velocity => body.velocity;
         /// <summary>Gewolltes Tempo in Blickrichtung des Körpers, weich und ohne Zittern an Kanten.</summary>
         public Vector3 LocalVelocity => transform.InverseTransformDirection(planar);
@@ -163,11 +164,34 @@ namespace CalmBreach
             gait = Mathf.Lerp(gait, pace, 1f - Mathf.Exp(-14f * dt));
             MoveWeight = Mathf.Lerp(MoveWeight, Mathf.Clamp01(gait / feel.walkSpeed), 1f - Mathf.Exp(-14f * dt));
             float stride = Blend(StepLengths) * Mathf.Lerp(1f, 1.22f, Mathf.InverseLerp(feel.walkSpeed, feel.sprintSpeed, gait));
+            // Aus dem Stand setzt der erste Fuß bald auf, beim Anhalten kommt der zweite leise nach.
+            if (gait > 0.35f && !walking)
+            {
+                walking = true;
+                if (MoveWeight < 0.2f) StepPhase = Mathf.Floor(StepPhase) + 0.6f;
+            }
+            else if (gait < 0.3f && walking)
+            {
+                walking = false;
+                if (body.isGrounded && StepPhase - lastStep > 0.25f) Tread(0.4f);
+            }
             StepPhase += gait * dt / stride;
             if ((int)StepPhase == lastStep) return;
             lastStep = (int)StepPhase;
-            Game.I.sound.Play(StepSound(transform.position), feel.volumeMechanics * 0.8f * Loudness, 0.05f, null, 0.8f);
-            Game.I.Noise(transform.position, Loudness * 9f);
+            Tread(1f);
+            // Auf Brusthöhe, sonst schluckt jedes Möbelstück den Schall.
+            Game.I.Noise(transform.position + Vector3.up, Loudness * 11f);
+        }
+
+        /// <summary>Ein Fuß setzt auf: Tritt nach Boden, dazu der Stoff der Ausrüstung. Links und rechts liegen leicht versetzt.</summary>
+        void Tread(float force)
+        {
+            var feel = Game.I.feel;
+            left = !left;
+            float effort = Mathf.InverseLerp(feel.walkSpeed * 0.8f, feel.sprintSpeed, gait);
+            float volume = feel.volumeSteps * Mathf.Sqrt(Loudness) * force;
+            Game.I.sound.Step(StepSound(transform.position), volume, left ? -0.14f : 0.14f, 1f - 0.05f * effort);
+            Game.I.sound.Step(Game.I.sounds.stepGear, volume * Mathf.Lerp(0.3f, 0.9f, effort), left ? 0.1f : -0.1f, 1f);
         }
 
         /// <summary>Wer knapp an einem Türrahmen oder einer Ecke hängen bliebe, gleitet seitlich daran vorbei. Liefert das nötige Tempo zur Seite.</summary>

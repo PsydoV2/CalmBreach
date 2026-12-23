@@ -23,6 +23,7 @@ namespace CalmBreach
         public AudioClip[] stepConcrete;
         public AudioClip[] stepWood;
         public AudioClip[] stepCarpet;
+        [Tooltip("Stoff und Riemen, bei jedem Schritt leise darunter")] public AudioClip[] stepGear;
         public AudioClip[] land;
         public AudioClip[] stance;
         [Header("Ausrüstung")]

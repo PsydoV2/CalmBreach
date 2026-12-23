@@ -121,7 +121,7 @@ namespace CalmBreach.EditorTools
                 Save("aim_out_" + i, Mix(0.2, (Rustle(24 + i, 0.16).Low(3600.0), 0, 0), (S("raste_c").High(400).Low(3900.0), 0.05, -14)), -11);
                 Save("whoosh_" + i, Mix(0.3, (S("rauschen").Cut(0.3 + i, 0.3).Env(0.09, 0.02, 0.045).High(180).Low(1100).Norm(), 0, 0), (Rustle(44 + i, 0.24), 0, -18)), -8);
                 Save("gear_switch_" + i, Mix(0.45, (Rustle(28 + i, 0.4), 0, -2), (S("griff_2").High(300).Low(8400.0), 0.1, -7), (S("raste_a").High(300).Low(9800.0), 0.24 + 0.02 * i, -3), (weight, 0.25, -12)), -4);
-                Save("stance_" + i, Mix(0.5, (Rustle(32 + i, 0.45).Low(4500.0), 0, 0), (S("stoss_dumpf").Pitch(0.9).Low(700), 0.18, -11), (S("schluessel").High(900).Low(8400.0).Env(0.01, 0.05, 0.05), 0.2, -26)), -6);
+                Save("stance_" + i, Mix(0.5, (Rustle(32 + i, 0.45).Low(4500.0), 0, 0), (S("tritt_" + i).Pitch(1.2).High(70).Low(500).Norm(), 0.2, -9)), -10);
             }
         }
 
@@ -160,17 +160,24 @@ namespace CalmBreach.EditorTools
 
         static void Body()
         {
-            for (int i = 0; i < 6; i++)
+            // Ein Schritt besteht aus dem Gewicht (dumpfer Tritt), dem Kontakt der Sohle und dem Ballen, der kurz danach abrollt.
+            for (int i = 0; i < 8; i++)
             {
-                double tune = 0.92 + 0.035 * i;
-                var heel = S("ferse_" + i % 3).Pitch(tune).High(55).Low(1100).Env(0.001, 0.03, 0.035).Norm();
-                var scuff = S("sohle_" + i % 2).Pitch(0.86 + 0.045 * i);
-                Save("step_concrete_" + i, Mix(0.32, (heel, 0, -4), (scuff.High(280).Shelf(7000, -1), 0.008, -3), (Rustle(60 + i, 0.2).Low(2500), 0.05, -22)), -5);
-                Save("step_carpet_" + i, Mix(0.3, (heel.Low(600).Norm(), 0, 0), (scuff.High(200).Low(2200), 0.012, -10), (Rustle(70 + i, 0.2).Low(2000), 0.04, -18)), -7);
+                double tune = 0.94 + 0.13 * (i * 5 % 8) / 7, roll = 0.078 + 0.004 * (i * 3 % 8);
+                Sound Weight(int n, double pitch, double top) => S("tritt_" + n % 3).Pitch(pitch * tune).High(105).High(105).Low(top).Level();
+                Sound Sole(int n, double pitch, double low, double high) => S("sohle_" + n % 2).Pitch(pitch * tune).High(low).Low(high).Low(high).Level();
+                Sound Board(int n, double pitch, double high) => S("holzschritt_" + n % 2).Pitch(pitch * tune).High(75).Low(high).Env(0.002, 0.05, 0.045).Level();
+
+                SaveEven("step_wood_" + i, Mix(0.34, (Weight(i, 1.5, 600), 0, -5), (Board(i, 1.02, 2200), 0, 0), (Sole(i, 0.85, 350, 3600), 0.004, -9),
+                    (Board(i + 1, 1.24, 1500), roll, -9), (Sole(i + 1, 1.05, 400, 3000), roll, -14)), -21);
+                SaveEven("step_concrete_" + i, Mix(0.32, (Weight(i, 1.7, 900), 0, 0), (Sole(i, 0.8, 250, 3800), 0.002, -4),
+                    (Weight(i + 1, 2.1, 900), roll, -10), (Sole(i + 1, 0.98, 300, 3200), roll, -11)), -21);
+                SaveEven("step_carpet_" + i, Mix(0.32, (Weight(i, 1.5, 560), 0, 0), (Sole(i, 0.7, 200, 1700), 0.006, -9),
+                    (Weight(i + 1, 1.9, 600), roll + 0.01, -9), (Sole(i + 1, 0.8, 220, 1400), roll + 0.01, -15)), -25);
+                SaveEven("step_gear_" + i, Mix(0.34, (Rustle(160 + i, 0.3).Low(2600), 0, 0), (S("tritt_" + (i + 2) % 3).Pitch(1.9 * tune).High(180).Low(900).Level(), 0.02, -9)), -31);
             }
             for (int i = 0; i < 4; i++)
             {
-                Save("step_wood_" + i, Mix(0.32, (S("holzschritt_" + i).High(80).Low(6500).Env(0, 0.05, 0.06).Norm(), 0, 0), (S("sohle_" + i % 2).High(400).Low(4500), 0.01, -13)), -5);
                 // Messing: hell und kurz, aber nicht schrill. Pistolenhülsen sind kleiner und klingen höher.
                 var brass = S("messing_" + i).High(600).Shelf(5000, -7).Env(0, 0.02, 0.05);
                 Save("casing_rifle_" + i, Mix(0.3, (brass.Pitch(0.8), 0, 0), (S("messing_" + (i + 1) % 4).Pitch(0.85).High(700).Shelf(5000, -8).Env(0, 0.01, 0.03), 0.045 + 0.012 * i, -12)), -4);
@@ -184,8 +191,8 @@ namespace CalmBreach.EditorTools
                     (Rustle(80 + i, 0.5), 0, -15), (S("raste_" + "abc"[i]).High(500).Low(4500), 0.14, -17)), -2);
             }
             for (int i = 0; i < 2; i++)
-                Save("land_" + i, Mix(0.45, (S("ferse_" + i).Pitch(0.75).High(45).Low(900).Env(0, 0.05, 0.06).Norm(), 0, 0), (S("sohle_" + i).High(250).Shelf(5000, -4), 0.015, -6),
-                    (S("ferse_" + (i + 1)).Pitch(0.82).Low(900).Env(0, 0.03, 0.05).Norm(), 0.055, -4), (Rustle(90 + i, 0.35), 0.03, -14)), -3);
+                Save("land_" + i, Mix(0.5, (S("tritt_" + i).Pitch(1.3).High(75).High(75).Low(700).Level(), 0, 0), (S("sohle_" + i).Pitch(0.8).High(220).Low(2600).Level(), 0.01, -9),
+                    (S("tritt_" + (i + 1)).Pitch(1.5).High(75).High(75).Low(700).Level(), 0.06, -4), (Rustle(90 + i, 0.4).Low(3000), 0.03, -12)), -5);
         }
 
         // --- Granaten --------------------------------------------------------
@@ -326,19 +333,18 @@ namespace CalmBreach.EditorTools
             return new Sound(result);
         }
 
-        /// <summary>Stoffrascheln: viele kurze Körner aus aufgenommenem Luftrauschen, unregelmäßig verteilt.</summary>
+        /// <summary>Stoffrascheln: Ausschnitte aus echten Stoffaufnahmen, weich ineinander geblendet.</summary>
         static Sound Rustle(int seed, double seconds)
         {
             var random = new Random(seed);
-            var air = S("rauschen");
             var parts = new List<(Sound, double, double)>();
-            for (double at = 0; at < seconds * 0.8; at += 0.012 + 0.03 * random.NextDouble())
+            for (double at = 0; at < seconds * 0.85; at += seconds * 0.45)
             {
-                double swell = Math.Sin(Math.PI * Math.Min(1, (at + 0.03) / seconds));
-                var grain = air.Cut(random.NextDouble() * (air.Seconds - 0.12), 0.1).Env(0.006 + 0.012 * random.NextDouble(), 0.004, 0.012 + 0.02 * random.NextDouble());
-                parts.Add((grain, at, 20 * Math.Log10(0.05 + swell) - 9 * random.NextDouble()));
+                var cloth = S("stoff_" + random.Next(2)).Pitch(0.9 + 0.3 * random.NextDouble()).High(240).High(240);
+                double length = Math.Min(seconds * 0.75, cloth.Seconds * 0.8);
+                parts.Add((cloth.Cut(random.NextDouble() * (cloth.Seconds - length), length).Swell(length * 0.35, length * 0.5).Level(), at, -4 * random.NextDouble()));
             }
-            return Mix(seconds, parts.ToArray()).High(350).Low(4200).Norm();
+            return Mix(seconds, parts.ToArray()).Low(4200).Norm();
         }
 
         /// <summary>
@@ -482,6 +488,27 @@ namespace CalmBreach.EditorTools
                 return Each(d => d.Select(x => x / max).ToArray());
             }
 
+            /// <summary>Lautester Abschnitt von 40 ms auf gleiche Stärke gebracht. Anders als bei Norm sind so auch spitze und runde Klänge gleich laut.</summary>
+            public Sound Level()
+            {
+                double strength = Strength();
+                return Each(d => d.Select(x => (float)(x * 0.2 / strength)).ToArray());
+            }
+
+            public double Strength()
+            {
+                int window = Rate / 25, step = window / 4;
+                double best = 1e-9;
+                foreach (var d in ch)
+                    for (int from = 0; from < Math.Max(1, d.Length - window); from += step)
+                    {
+                        double sum = 0;
+                        for (int i = from; i < Math.Min(d.Length, from + window); i++) sum += d[i] * d[i];
+                        best = Math.Max(best, sum / window);
+                    }
+                return Math.Sqrt(best);
+            }
+
             public float Peak() => Math.Max(1e-6f, ch.Max(d => d.Max(x => Math.Abs(x))));
 
             /// <summary>Weiche Sättigung: hebt den Körper an und rundet Spitzen ab, so wie Ohr und Mikrofon bei großer Lautstärke.</summary>
@@ -611,6 +638,13 @@ namespace CalmBreach.EditorTools
             foreach (var channel in result)
                 for (int i = 0; i < fade; i++) channel[end - 1 - i] *= (float)(0.5 - 0.5 * Math.Cos(Math.PI * i / fade));
             Write(name, new Sound(result), peakDb);
+        }
+
+        /// <summary>Alle Varianten einer Reihe gleich laut fürs Ohr, tiefe Anteile zählen dabei weniger.</summary>
+        static void SaveEven(string name, Sound sound, double levelDb)
+        {
+            double gain = Math.Pow(10, levelDb / 20) / sound.High(150).Strength();
+            Save(name, sound, Math.Min(-1.5, 20 * Math.Log10(sound.Peak() * gain)));
         }
 
         static void Write(string name, Sound sound, double peakDb)

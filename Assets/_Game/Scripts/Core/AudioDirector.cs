@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CalmBreach
@@ -22,6 +23,7 @@ namespace CalmBreach
         HelmetFilter helmet;
         Transform ear;
         int nextVoice;
+        readonly Dictionary<AudioClip[], int> lastPick = new Dictionary<AudioClip[], int>();
         int tail;
         float muffle;
 
@@ -110,7 +112,24 @@ namespace CalmBreach
 
         public void Play(AudioClip[] clips, float volume, float jitter, Vector3? at = null, float reverb = 1f)
         {
-            if (clips != null && clips.Length > 0) Play(clips[Random.Range(0, clips.Length)], volume, jitter, at, reverb);
+            if (clips != null && clips.Length > 0) Play(Next(clips), volume, jitter, at, reverb);
+        }
+
+        /// <summary>Zufällige Variante, aber nie zweimal hintereinander dieselbe.</summary>
+        AudioClip Next(AudioClip[] clips)
+        {
+            if (clips.Length == 1) return clips[0];
+            int pick = Random.Range(0, clips.Length);
+            if (lastPick.TryGetValue(clips, out int last) && pick == last) pick = (pick + Random.Range(1, clips.Length)) % clips.Length;
+            lastPick[clips] = pick;
+            return clips[pick];
+        }
+
+        /// <summary>Eigener Schritt, nah am Körper und leicht zur Seite versetzt.</summary>
+        public void Step(AudioClip[] clips, float volume, float side, float pitch)
+        {
+            if (clips == null || clips.Length == 0 || volume <= 0f) return;
+            Begin(Next(clips), volume * Random.Range(0.88f, 1f), pitch * Random.Range(0.96f, 1.04f), null, 0.7f).panStereo = side;
         }
 
         /// <summary>Ohne Position klingt das Geräusch direkt am Ohr, mit Position räumlich. reverb regelt den Raumanteil.</summary>
@@ -151,6 +170,7 @@ namespace CalmBreach
             source.Stop();
             source.clip = clip;
             source.volume = volume;
+            source.panStereo = 0f;
             voices[nextVoice].Pitch = pitch;
             source.pitch = pitch * Slowdown;
             source.spatialBlend = at.HasValue ? 1f : 0f;

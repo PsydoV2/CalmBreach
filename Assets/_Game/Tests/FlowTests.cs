@@ -103,7 +103,7 @@ namespace CalmBreach.Tests
             float glide = Player.transform.position.x - from;
             float end = Mathf.Abs(eye[^1].x - eye[^2].x) * Rate;
             Debug.Log($"Fluss: nach 0,1 s {first * 100f:0} cm gelaufen, Auslauf {glide * 100f:0} cm, härtester Wechsel waagerecht {Jolt(eye.Select(p => Vector3.right * p.x).ToList()):0.00}, senkrecht {Jolt(eye.Select(p => Vector3.up * p.y).ToList()):0.00}, quer {Jolt(eye.Select(p => Vector3.forward * p.z).ToList()):0.00} m/s je Bild");
-            Assert.Greater(first, 0.17f, "reagiert sofort");
+            Assert.Greater(first, Feel.walkSpeed * 0.035f, "reagiert sofort");
             Assert.That(glide, Is.InRange(0.15f, 0.55f), "rollt aus, rutscht aber nicht");
             Assert.Less(end, 0.05f, "steht am Ende");
         }
@@ -116,7 +116,7 @@ namespace CalmBreach.Tests
                 yield return Place(-8f, 0f, z, Vector3.right);
                 float slowest = 100f, sideways = 0f;
                 var last = Player.transform.position;
-                for (float begun = Time.time; Time.time < begun + 1.1f;)
+                for (float begun = Time.time; Time.time < begun + 4.2f / Feel.walkSpeed;)
                 {
                     Player.motor.SetInput(Vector2.up, false, false, false);
                     yield return null;
@@ -136,16 +136,18 @@ namespace CalmBreach.Tests
         public IEnumerator Umsehen_laesst_die_Waffe_weich_nachschwingen()
         {
             yield return Place(-10f, 0f, 8.2f, Vector3.right);
+            Feel.lookSmoothing = 0f; // hier zählt nur die Waffe
             var turn = new List<Vector3>();
             float begun = Time.time;
             while (Time.time < begun + 1.4f)
             {
-                if (Time.time < begun + 0.4f) Look.AddLook(new Vector2(18f, 0f));
+                if (Time.time < begun + 0.4f) Look.AddLook(new Vector2(36f / Feel.mouseSensitivity, 0f));
                 yield return null;
                 var euler = Arsenal.Current.transform.localEulerAngles;
                 turn.Add(new Vector3(0f, Mathf.DeltaAngle(0f, euler.y), 0f));
             }
-            float rest = turn[^1].y, lag = turn.Min(t => t.y) - rest, over = turn.Max(t => t.y) - rest;
+            // Kurz nach dem Ausschwingen gemessen, später verschiebt der Atem die Ruhelage.
+            float rest = turn[turn.Count * 2 / 3].y, lag = turn.Min(t => t.y) - rest, over = turn.Max(t => t.y) - rest;
             Debug.Log($"Fluss: Waffe hinkt {-lag:0.0} Grad nach, schwingt {over:0.0} Grad über, Kante {Jolt(turn):0.0} Grad/s je Bild");
             Assert.That(-lag, Is.InRange(0.8f, 6f));
             Assert.That(over, Is.InRange(0.05f, 1.5f));

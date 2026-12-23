@@ -264,9 +264,8 @@ namespace CalmBreach.Tests
                 yield return null;
                 float yaw = Player.transform.eulerAngles.y;
                 InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(100f, 0f) });
-                yield return null;
-                yield return null;
-                Assert.AreEqual(6f, Mathf.DeltaAngle(yaw, Player.transform.eulerAngles.y), 0.5f, "Maus dreht");
+                yield return new WaitForSeconds(0.25f);
+                Assert.AreEqual(6f * Game.I.feel.mouseSensitivity, Mathf.DeltaAngle(yaw, Player.transform.eulerAngles.y), 0.15f, "Maus dreht");
 
                 int ammo = Weapon.Ammo;
                 InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
@@ -279,7 +278,7 @@ namespace CalmBreach.Tests
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
                 yield return new WaitForSeconds(0.5f);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                Assert.Greater(Vector3.Distance(from, Player.transform.position), 1.5f, "W läuft");
+                Assert.Greater(Vector3.Distance(from, Player.transform.position), Game.I.feel.walkSpeed * 0.34f, "W läuft");
 
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
                 yield return new WaitForSeconds(0.3f);

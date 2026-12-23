@@ -105,6 +105,7 @@ namespace CalmBreach.EditorTools
             bank.stepConcrete = SoundBuilder.Clips("step_concrete");
             bank.stepWood = SoundBuilder.Clips("step_wood");
             bank.stepCarpet = SoundBuilder.Clips("step_carpet");
+            bank.stepGear = SoundBuilder.Clips("step_gear");
             bank.land = SoundBuilder.Clips("land");
             bank.stance = SoundBuilder.Clips("stance");
             bank.gearSwitch = SoundBuilder.Clips("gear_switch");

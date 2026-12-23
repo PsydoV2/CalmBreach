@@ -56,8 +56,8 @@ namespace CalmBreach
         [Feel("Lehnzeit (s)", 0.03f, 0.5f)] public float leanTime = 0.16f;
 
         [Header("Bewegungsfluss")]
-        [Feel("Antritt (s)", 0.01f, 0.3f, "Kleiner ist direkter")] public float startTime = 0.055f;
-        [Feel("Auslauf (s)", 0.01f, 0.3f, "Größer rollt länger aus")] public float stopTime = 0.075f;
+        [Feel("Antritt (s)", 0.01f, 0.3f, "Kleiner ist direkter")] public float startTime = 0.09f;
+        [Feel("Auslauf (s)", 0.01f, 0.3f, "Größer rollt länger aus")] public float stopTime = 0.11f;
         [Feel("Stufen glätten (s)", 0f, 0.25f, "0 = jede Treppenstufe ruckt")] public float stepSmoothing = 0.1f;
         [Feel("Kantenhilfe (m)", 0f, 0.4f, "So weit gleitest du an Türrahmen und Ecken vorbei. 0 = aus")] public float edgeHelp = 0.26f;
         [Feel("Kopfbewegung", 0f, 3f, "0 = aus")] public float headBob = 1f;
@@ -69,9 +69,9 @@ namespace CalmBreach
 
         [Header("Haltung")]
         [Feel("Wechselzeit (s)", 0.05f, 0.8f, "Stehen zu Ducken, Ducken zu Liegen")] public float stanceTime = 0.2f;
-        [Feel("Tempo geduckt (m/s)", 0.5f, 5f)] public float crouchSpeed = 2.4f;
-        [Feel("Tempo liegend (m/s)", 0.3f, 3f)] public float proneSpeed = 1.1f;
-        [Feel("Tempo schleichend (m/s)", 0.5f, 4f)] public float sneakSpeed = 1.9f;
+        [Feel("Tempo geduckt (m/s)", 0.5f, 5f)] public float crouchSpeed = 1.7f;
+        [Feel("Tempo liegend (m/s)", 0.3f, 3f)] public float proneSpeed = 0.8f;
+        [Feel("Tempo schleichend (m/s)", 0.5f, 4f)] public float sneakSpeed = 1.3f;
         [Feel("Rückstoß geduckt", 0.2f, 1f)] public float crouchRecoil = 0.85f;
         [Feel("Rückstoß liegend", 0.2f, 1f)] public float proneRecoil = 0.6f;
 
@@ -89,10 +89,11 @@ namespace CalmBreach
         [Feel("Bildwirkung", 0f, 1f, "Warme Tönung und dunkler Rand")] public float focusLook = 1f;
 
         [Header("Steuerung")]
-        [Feel("Mausempfindlichkeit", 0.1f, 4f)] public float mouseSensitivity = 1f;
+        [Feel("Mausempfindlichkeit", 0.05f, 2f)] public float mouseSensitivity = 0.5f;
+        [Feel("Blick glätten (s)", 0f, 0.12f, "Größer dreht weicher, 0 folgt der Maus sofort")] public float lookSmoothing = 0.025f;
         [Feel("Empfindlichkeit beim Zielen", 0.2f, 1.5f)] public float aimSensitivity = 0.75f;
-        [Feel("Gehen (m/s)", 2f, 8f)] public float walkSpeed = 4.4f;
-        [Feel("Sprinten (m/s)", 3f, 11f)] public float sprintSpeed = 6.6f;
+        [Feel("Gehen (m/s)", 1f, 6f)] public float walkSpeed = 2.7f;
+        [Feel("Sprinten (m/s)", 2f, 9f)] public float sprintSpeed = 4.6f;
 
         [Header("Gegner (im Haus)")]
         [Feel("Bemerken (s)", 0f, 2f, "So lange musst du in Sicht sein, bis ein Gegner dich bemerkt")] public float enemyNoticeTime = 0.35f;
@@ -114,6 +115,7 @@ namespace CalmBreach
         [Feel("Raumhall", 0f, 1f)] public float volumeTail = 0.6f;
         [Feel("Treffer und Kill", 0f, 1f)] public float volumeFeedback = 0.7f;
         [Feel("Mechanik und Einschläge", 0f, 1f)] public float volumeMechanics = 0.65f;
+        [Feel("Eigene Schritte", 0f, 1f)] public float volumeSteps = 0.45f;
         [Feel("Hülsen", 0f, 1f)] public float volumeCasings = 0.07f;
         [Feel("Umgebung", 0f, 1f, "Vögel, Grillen, Wind, Regen und Gebälk")] public float volumeAmbience = 0.5f;
         [Feel("Stimmen", 0f, 1f, "Rufe der Gegner")] public float volumeVoices = 0.6f;

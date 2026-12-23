@@ -21,7 +21,7 @@ Alle Dateien in diesem Ordner sind kurze Ausschnitte aus Aufnahmen von [OpenGame
 | 100-CC0-wood-metal-SFX.zip ([100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx)) | `holz_treffer_*`, `holz_klang`, `holz_hammer`, `holz_faellt`, `metall_1`, `metall_schlag`, `messing_2`, `ring`, `schluessel` |
 | independent_nu_ljudbank-wood_crack_hit_destruction.7z | `holz_krachen`, `wucht_holz` |
 | qubodup-DoorSet.7z | `tuer_schlag` |
-| MoreSounds.zip | `huelse_plastik_*` |
+| MoreSounds.zip | `huelse_plastik_*`, `tritt_*`, `stoff_*` |
 | 03-footstep.ogg, 04-footstep.ogg, 06-footstep.ogg | `ferse_*` |
 | Voiceover Pack ([40 Lines](https://opengameart.org/content/voiceover-pack-40-lines), Kenney) | `stimme_*` |
 | yelling sounds ([Male Grunt/Yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds)) | `schmerz_*`, `getroffen_*` |

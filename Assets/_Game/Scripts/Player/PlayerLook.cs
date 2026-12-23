@@ -80,7 +80,7 @@ namespace CalmBreach
             var dir = point - cam.transform.position;
             yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
             pitch = Mathf.Asin(dir.normalized.y) * Mathf.Rad2Deg;
-            recoilTarget = recoilCurrent = Vector2.zero;
+            recoilTarget = recoilCurrent = pending = Vector2.zero;
             ApplyRotation(Vector3.zero);
         }
 
@@ -107,9 +107,10 @@ namespace CalmBreach
             var feel = Game.I.feel;
             float dt = Game.I.clock.PlayerDelta;
 
-            var delta = pending;
-            FrameDelta = pending;
-            pending = Vector2.zero;
+            float follow = feel.lookSmoothing > 0.002f ? 1f - Mathf.Exp(-Time.unscaledDeltaTime / feel.lookSmoothing) : 1f;
+            var delta = pending * follow;
+            FrameDelta = delta;
+            pending -= delta;
 
             // Zieht der Spieler gegen den Rückstoß, wird zuerst dieser abgebaut. Sonst sackt der Blick danach ab.
             if (delta.y < 0f && recoilTarget.x > 0f)
