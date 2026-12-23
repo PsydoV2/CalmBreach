@@ -10,6 +10,8 @@ namespace CalmBreach
     public sealed class Weapon : MonoBehaviour
     {
         const float FireBuffer = 0.15f;
+        // Ein Ruckler verbraucht höchstens so viel vom Puffer, sonst ginge der Klick verloren.
+        const float MaxBufferStep = 0.05f;
         // Zeitpunkte als Anteil der jeweiligen Phase
         public const float MagOutAt = 0.2f;
         public const float MagInAt = 0.78f;
@@ -23,7 +25,7 @@ namespace CalmBreach
 
         bool triggerHeld;
         bool aimHeld;
-        float bufferedUntil = -1f;
+        float fireBuffer;
         float nextShot;
         float reloadClock;
         bool reloadCharges;
@@ -48,7 +50,7 @@ namespace CalmBreach
             triggerHeld = held;
             if (!pressed) return;
 
-            bufferedUntil = Time.unscaledTime + FireBuffer;
+            fireBuffer = FireBuffer;
             if (Ammo == 0 && !Reloading)
                 Game.I.sound.Play(data.dryFire, Game.I.feel.volumeMechanics, 0.03f);
         }
@@ -72,7 +74,8 @@ namespace CalmBreach
                 return;
             }
 
-            bool buffered = Time.unscaledTime <= bufferedUntil;
+            bool buffered = fireBuffer > 0f;
+            fireBuffer -= Mathf.Min(Time.unscaledDeltaTime, MaxBufferStep);
             bool wants = buffered || (data.automatic && triggerHeld);
             if (!wants || Time.time < nextShot) return;
 
@@ -85,7 +88,7 @@ namespace CalmBreach
             // Schließt lückenlos an den vorigen Schuss an, damit die Feuerrate nicht von der Bildrate abhängt.
             bool continuous = Time.time - nextShot < Time.deltaTime;
             nextShot = (continuous ? nextShot : Time.time) + 60f / data.roundsPerMinute;
-            bufferedUntil = -1f;
+            fireBuffer = 0f;
             Fire();
         }
 

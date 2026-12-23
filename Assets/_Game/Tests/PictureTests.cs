@@ -72,8 +72,10 @@ namespace CalmBreach.Tests
             Look.LookAt(Center(Bone(Groups[0].members[1], "Kopf")));
             yield return new WaitForSeconds(0.1f);
             yield return Capture("3_zielen");
+            int before = Weapon.Ammo;
             Weapon.SetTrigger(false, true);
             yield return new WaitForSeconds(0.22f);
+            Assert.AreEqual(before - 1, Weapon.Ammo);
             yield return Capture("4_ragdoll");
 
             Weapon.SetAim(false);

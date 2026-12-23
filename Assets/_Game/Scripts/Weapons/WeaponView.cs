@@ -200,7 +200,9 @@ namespace CalmBreach
             var ray = new Ray(eye.position, eye.forward);
             bool visible = plane.Raycast(ray, out float distance) && Vector3.Distance(ray.GetPoint(distance), sight.position) < sightRadius;
             sightDot.gameObject.SetActive(visible && weapon.AimBlend > 0.4f);
-            if (visible) sightDot.SetPositionAndRotation(ray.GetPoint(distance), eye.rotation);
+            if (!visible) return;
+            sightDot.SetPositionAndRotation(ray.GetPoint(distance), eye.rotation);
+            sightDot.localScale = Vector3.one * Game.I.feel.sightDotSize;
         }
 
         /// <summary>Gedämpfte Feder, unabhängig von der Bildrate.</summary>

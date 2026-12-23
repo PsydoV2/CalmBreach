@@ -49,6 +49,7 @@ namespace CalmBreach
         [Feel("Sichtfeld (Grad)", 60f, 100f)] public float fovHip = 75f;
         [Feel("Sichtfeld Zielen (Grad)", 35f, 75f)] public float fovAim = 55f;
         [Feel("Anlegezeit (s)", 0.03f, 0.4f)] public float aimTime = 0.13f;
+        [Feel("Leuchtpunkt-Größe", 0.5f, 4f)] public float sightDotSize = 1.5f;
         [Feel("Waffe schwingt mit", 0f, 3f)] public float swayAmount = 1f;
         [Feel("Gangbewegung", 0f, 3f)] public float bobAmount = 1f;
 

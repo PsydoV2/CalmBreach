@@ -115,6 +115,17 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
+        public IEnumerator Ruckler_verschluckt_keinen_Klick()
+        {
+            int before = Weapon.Ammo;
+            Weapon.SetTrigger(false, true);
+            System.Threading.Thread.Sleep(400);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(before - 1, Weapon.Ammo);
+        }
+
+        [UnityTest]
         public IEnumerator Leeres_Magazin_laedt_selbst_nach_und_schiesst_weiter()
         {
             Look.LookAt(new Vector3(6.9f, 3f, 8f));
