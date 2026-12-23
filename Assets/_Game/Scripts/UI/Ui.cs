@@ -8,10 +8,24 @@ namespace CalmBreach
     /// <summary>Kurze Bausteine für die Oberflächen. Aussehen steht in UI/Oberflaeche.uss.</summary>
     public static class Ui
     {
-        /// <summary>Bahnschrift gehört zu Windows. Fehlt sie, bleibt die Standardschrift.</summary>
+        static FontAsset font;
+
+        /// <summary>
+        /// Bahnschrift gehört zu Windows. Fehlt sie, bleibt die Standardschrift.
+        /// Alle Szenen teilen sich ein Schriftobjekt: Wird es mit einer Szene entsorgt, zeichnet das Textsystem danach verzerrte Buchstaben.
+        /// </summary>
         public static void ApplyFont(VisualElement root)
         {
-            var font = FontAsset.CreateFontAsset("Bahnschrift", "Regular", 64);
+            if (font == null)
+            {
+                font = FontAsset.CreateFontAsset("Bahnschrift", "Regular", 64);
+                if (font != null)
+                {
+                    font.hideFlags = HideFlags.HideAndDontSave;
+                    if (font.material != null) font.material.hideFlags = HideFlags.HideAndDontSave;
+                    foreach (var atlas in font.atlasTextures) if (atlas != null) atlas.hideFlags = HideFlags.HideAndDontSave;
+                }
+            }
             if (font != null) root.style.unityFontDefinition = FontDefinition.FromSDFFont(font);
         }
 
