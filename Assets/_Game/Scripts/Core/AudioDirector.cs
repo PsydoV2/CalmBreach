@@ -119,6 +119,12 @@ namespace CalmBreach
             if (clip != null && volume > 0f) Begin(clip, volume, 1f + Random.Range(-jitter, jitter), at, reverb);
         }
 
+        /// <summary>Klang direkt am Ohr in fester Tonhöhe.</summary>
+        public void Tone(AudioClip clip, float volume, float pitch)
+        {
+            if (clip != null && volume > 0f) Begin(clip, volume, pitch, null, 1f);
+        }
+
         /// <summary>Ruf einer Figur in fester Tonlage. Die Quelle kommt zurück, damit er sich abbrechen lässt.</summary>
         public AudioSource Say(AudioClip clip, float volume, float pitch, Vector3 at) => Begin(clip, volume, pitch, at, 1f);
 

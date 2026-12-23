@@ -83,8 +83,8 @@ namespace CalmBreach.Tests
             float start = Time.unscaledTime;
             while (Game.I.clock.InHitstop) yield return null;
             Assert.AreEqual(0.04f, Time.unscaledTime - start, 0.02f);
-            yield return null;
-            Assert.AreEqual(1f, Time.timeScale, 0.01f);
+            yield return new WaitForSecondsRealtime(0.07f);
+            Assert.AreEqual(1f, Time.timeScale, 0.01f, "läuft weich wieder an");
         }
 
         [UnityTest]

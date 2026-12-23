@@ -38,10 +38,10 @@ namespace CalmBreach
         [Feel("Blutmenge", 0f, 3f, "0 = aus")] public float bloodAmount = 1f;
 
         [Header("Kamera")]
-        [Feel("Wackeln pro Schuss", 0f, 1f)] public float shakePerShot = 0.16f;
-        [Feel("Wackeln Kill", 0f, 1f)] public float shakePerKill = 0.22f;
+        [Feel("Wackeln pro Schuss", 0f, 1f)] public float shakePerShot = 0.1f;
+        [Feel("Wackeln Kill", 0f, 1f)] public float shakePerKill = 0.08f;
         [Feel("Wackel-Winkel (Grad)", 0f, 4f)] public float shakeAngle = 0.9f;
-        [Feel("Wackel-Tempo", 5f, 40f)] public float shakeFrequency = 20f;
+        [Feel("Wackel-Tempo", 5f, 40f)] public float shakeFrequency = 13f;
         [Feel("Wackel-Abklingen", 1f, 12f)] public float shakeFalloff = 4.5f;
         [Feel("Sichtfeld (Grad)", 60f, 100f)] public float fovHip = 75f;
         [Feel("Sichtfeld Zielen (Grad)", 35f, 75f)] public float fovAim = 55f;
@@ -54,6 +54,18 @@ namespace CalmBreach
         [Feel("Neigung (Grad)", 0f, 30f)] public float leanAngle = 13f;
         [Feel("Versatz (m)", 0f, 0.8f)] public float leanOffset = 0.45f;
         [Feel("Lehnzeit (s)", 0.03f, 0.5f)] public float leanTime = 0.16f;
+
+        [Header("Bewegungsfluss")]
+        [Feel("Antritt (s)", 0.01f, 0.3f, "Kleiner ist direkter")] public float startTime = 0.055f;
+        [Feel("Auslauf (s)", 0.01f, 0.3f, "Größer rollt länger aus")] public float stopTime = 0.075f;
+        [Feel("Stufen glätten (s)", 0f, 0.25f, "0 = jede Treppenstufe ruckt")] public float stepSmoothing = 0.1f;
+        [Feel("Kantenhilfe (m)", 0f, 0.4f, "So weit gleitest du an Türrahmen und Ecken vorbei. 0 = aus")] public float edgeHelp = 0.26f;
+        [Feel("Kopfbewegung", 0f, 3f, "0 = aus")] public float headBob = 1f;
+        [Feel("Neigung beim Seitgehen (Grad)", 0f, 4f)] public float strafeTilt = 0.9f;
+        [Feel("Landung federt", 0f, 3f)] public float landingDip = 1f;
+        [Feel("Sichtfeld im Sprint (Grad)", 0f, 15f, "Kommt zum normalen Sichtfeld dazu")] public float sprintFov = 4f;
+        [Feel("Trägheit der Waffe", 0f, 3f, "Die Waffe folgt deiner Bewegung und schwingt aus")] public float gunInertia = 1f;
+        [Feel("Zug beim Kill (Grad)", 0f, 5f, "Das Bild rückt weich an das Ziel heran")] public float killPull = 1f;
 
         [Header("Haltung")]
         [Feel("Wechselzeit (s)", 0.05f, 0.8f, "Stehen zu Ducken, Ducken zu Liegen")] public float stanceTime = 0.2f;

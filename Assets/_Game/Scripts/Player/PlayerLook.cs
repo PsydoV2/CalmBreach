@@ -8,6 +8,7 @@ namespace CalmBreach
     {
         const float DegreesPerCount = 0.06f;
         const float HeadRadius = 0.16f;
+        const float DipFrequency = 2.4f, PullFrequency = 2.2f;
 
         public Transform body;
         public Camera cam;
@@ -21,7 +22,13 @@ namespace CalmBreach
         Vector2 recoilCurrent;
         float trauma;
         float leanInput;
-        float lean;
+        float lean, leanSpeed;
+        float tilt, tiltSpeed;
+        float wide, wideSpeed;
+        float zoom, zoomSpeed;
+        Spring dip, pull;
+        Vector3 bob;
+        float bobRoll;
         Vector3 eyeRest;
 
         public Vector2 Recoil => recoilCurrent;
@@ -35,6 +42,25 @@ namespace CalmBreach
             eyeRest = cam.transform.localPosition;
             eyeRest.x = eyeRest.z = 0f;
         }
+
+        void OnEnable()
+        {
+            motor.Landed += OnLanded;
+            motor.Jumped += OnJumped;
+        }
+
+        void OnDisable()
+        {
+            motor.Landed -= OnLanded;
+            motor.Jumped -= OnJumped;
+        }
+
+        // Die Knie fangen den Aufprall ab.
+        void OnLanded(float speed) => dip.Push(Vector3.down * (0.13f * Mathf.Clamp01(speed / 9f) * Game.I.feel.landingDip), DipFrequency);
+        void OnJumped() => dip.Push(Vector3.down * (0.03f * Game.I.feel.landingDip), DipFrequency);
+
+        /// <summary>Das Bild rückt weich ein Stück heran, etwa nach einem Kill.</summary>
+        public void Pull(float degrees) => pull.Push(Vector3.left * degrees, PullFrequency);
 
         /// <summary>-1 = links, 1 = rechts.</summary>
         public void SetLean(float direction) => leanInput = Mathf.Clamp(direction, -1f, 1f);
@@ -103,34 +129,54 @@ namespace CalmBreach
             trauma = Mathf.Max(0f, trauma - feel.shakeFalloff * trauma * dt - 0.05f * dt);
             float t = Time.time * feel.shakeFrequency;
             var shake = new Vector3(Noise(0f, t), Noise(17f, t), Noise(43f, t)) * (feel.shakeAngle * trauma);
+            UpdateBody(dt);
             UpdateLean(dt);
             ApplyRotation(shake);
 
-            cam.fieldOfView = VerticalFov(Mathf.Lerp(feel.fovHip, feel.fovAim * arsenal.Zoom, arsenal.AimBlend));
+            zoom = Mathf.SmoothDamp(zoom, arsenal.AimBlend, ref zoomSpeed, 0.04f, Mathf.Infinity, dt + 1e-6f);
+            wide = Mathf.SmoothDamp(wide, motor.Sprinting ? feel.sprintFov : 0f, ref wideSpeed, 0.16f, Mathf.Infinity, dt + 1e-6f);
+            pull.Step(PullFrequency, 0.85f, dt);
+            cam.fieldOfView = VerticalFov(Mathf.Lerp(feel.fovHip + wide, feel.fovAim * arsenal.Zoom, zoom) + pull.Value.x);
+        }
+
+        /// <summary>Gang, Neigung beim Seitgehen und das Federn der Knie.</summary>
+        void UpdateBody(float dt)
+        {
+            var feel = Game.I.feel;
+            dip.Step(DipFrequency, 0.75f, dt);
+            float side = Mathf.Clamp(motor.LocalVelocity.x / feel.walkSpeed, -1.2f, 1.2f);
+            tilt = Mathf.SmoothDamp(tilt, -side * feel.strafeTilt, ref tiltSpeed, 0.12f, Mathf.Infinity, dt + 1e-6f);
+
+            // Liegende Acht ohne Knick: tiefster Punkt genau beim Auftreten
+            float phase = motor.StepPhase * Mathf.PI;
+            float weight = motor.MoveWeight * feel.headBob * Mathf.Lerp(1f, 0.25f, arsenal.AimBlend);
+            weight *= Mathf.Lerp(1f, 1.5f, Mathf.InverseLerp(feel.walkSpeed, feel.sprintSpeed, motor.LocalVelocity.magnitude));
+            bob = new Vector3(Mathf.Sin(phase) * 0.006f, -Mathf.Cos(phase * 2f) * 0.009f, 0f) * weight;
+            bobRoll = Mathf.Sin(phase) * 0.12f * weight;
         }
 
         void UpdateLean(float dt)
         {
             var feel = Game.I.feel;
-            lean = Mathf.MoveTowards(lean, leanInput, dt / Mathf.Max(0.01f, feel.leanTime));
+            lean = Mathf.SmoothDamp(lean, leanInput, ref leanSpeed, Mathf.Max(0.01f, feel.leanTime) * 0.38f, Mathf.Infinity, dt + 1e-6f);
+            if (Mathf.Abs(lean - leanInput) < 0.002f) lean = leanInput;
 
             // Vor einer Wand endet das Lehnen, bevor die Kamera hineinragt.
             eyeRest.y = motor.EyeHeight;
-            float offset = LeanCurve * feel.leanOffset * Mathf.Lerp(1f, 0.75f, motor.ProneBlend);
+            float offset = lean * feel.leanOffset * Mathf.Lerp(1f, 0.75f, motor.ProneBlend);
             var origin = body.TransformPoint(eyeRest);
             var side = body.right * Mathf.Sign(offset);
             const int mask = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
             if (Physics.SphereCast(origin, HeadRadius, side, out var hit, Mathf.Abs(offset), mask, QueryTriggerInteraction.Ignore))
                 offset = Mathf.Sign(offset) * hit.distance;
-            cam.transform.localPosition = eyeRest + new Vector3(offset, -0.07f * Mathf.Abs(LeanCurve), 0f);
+            float height = Mathf.Max(0.2f, eyeRest.y + motor.EyeLift + dip.Value.y);
+            cam.transform.localPosition = new Vector3(offset, height - 0.07f * Mathf.Abs(lean), 0f) + bob;
         }
-
-        float LeanCurve => Mathf.Sign(lean) * Mathf.SmoothStep(0f, 1f, Mathf.Abs(lean));
 
         void ApplyRotation(Vector3 shake)
         {
             body.rotation = Quaternion.Euler(0f, yaw, 0f);
-            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x, recoilCurrent.y + shake.y, shake.z - LeanCurve * Game.I.feel.leanAngle);
+            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x, recoilCurrent.y + shake.y, shake.z + tilt + bobRoll - lean * Game.I.feel.leanAngle);
         }
 
         static float Noise(float seed, float t) => Mathf.PerlinNoise(seed, t) * 2f - 1f;

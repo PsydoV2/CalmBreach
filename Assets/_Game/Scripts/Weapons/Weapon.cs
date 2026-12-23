@@ -41,8 +41,10 @@ namespace CalmBreach
         public int Ammo { get; private set; }
         public WeaponStats Stats { get; private set; }
         public bool LightOn { get; private set; } = true;
-        float aimBlend;
+        float aimBlend, aimSpeed;
         public override float AimBlend => aimBlend;
+        /// <summary>Zielen bleibt auch im Fokus in Echtzeit.</summary>
+        static float AimDelta => Time.captureFramerate > 0 ? Time.captureDeltaTime : Mathf.Max(1e-5f, Time.unscaledDeltaTime);
         public override float Zoom => Stats.zoom;
         public override Weapon Gun => this;
         public override float SpeedFactor => data.speedFactor;
@@ -77,7 +79,7 @@ namespace CalmBreach
         {
             // Beim Wegstecken bricht das Nachladen ab.
             stage = ReloadStage.Done;
-            aimBlend = 0f;
+            aimBlend = aimSpeed = 0f;
             fireBuffer = 0f;
             aimHeld = triggerHeld = false;
         }
@@ -112,8 +114,10 @@ namespace CalmBreach
 
         void Update()
         {
-            float aimStep = Time.unscaledDeltaTime / Mathf.Max(0.01f, Game.I.feel.aimTime * Stats.aimTime);
-            aimBlend = Mathf.MoveTowards(aimBlend, aimHeld && Ready && !Reloading ? 1f : 0f, aimStep);
+            // Sofort los, weich ins Ziel. Auch ein Abbruch mitten im Anlegen dreht ohne Ruck um.
+            float wanted = aimHeld && Ready && !Reloading ? 1f : 0f;
+            aimBlend = Mathf.SmoothDamp(aimBlend, wanted, ref aimSpeed, Mathf.Max(0.01f, Game.I.feel.aimTime * Stats.aimTime) * 0.42f, Mathf.Infinity, AimDelta);
+            aimBlend = Mathf.Abs(aimBlend - wanted) < 0.002f ? wanted : Mathf.Clamp01(aimBlend);
             if (!Ready) return; // ein Klick beim Ziehen bleibt im Puffer
 
             if (Reloading)

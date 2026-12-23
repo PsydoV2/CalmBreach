@@ -27,8 +27,10 @@ namespace CalmBreach
         {
             I = this;
             feel.LoadSaved();
-            QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 240;
+            // Jedes Bild genau im Takt des Monitors, sonst ruckelt jede Drehung. Nur ein Bild Vorlauf hält die Maus direkt.
+            QualitySettings.vSyncCount = 1;
+            QualitySettings.maxQueuedFrames = 1;
+            Application.targetFrameRate = 240; // gilt nur, wenn der Treiber den Abgleich abschaltet
         }
 
         void OnDestroy()
@@ -41,6 +43,15 @@ namespace CalmBreach
         {
             if (mission != null) mission.Noise(point, radius);
         }
+
+        // Kills in schneller Folge steigen in einer warmen Tonleiter an, danach beginnt sie von vorn.
+        static readonly float[] Scale = { 1f, 1.122f, 1.26f, 1.498f };
+        const float StreakTime = 3.5f;
+        int streak;
+        float lastKill = -100f;
+
+        /// <summary>Kills ohne längere Pause dazwischen.</summary>
+        public int Streak => streak;
 
         /// <summary>Gesamte Rückmeldung für einen Treffer: Marker, Ton, Hitstop, Wackeln.</summary>
         public void ReportHit(HitResult result)
@@ -57,8 +68,11 @@ namespace CalmBreach
             if (kill)
             {
                 clock.AddCharge(feel.focusPerKill);
-                sound.Play(sounds.kill, feel.volumeFeedback, 0f);
+                streak = Time.unscaledTime - lastKill < StreakTime ? streak + 1 : 1;
+                lastKill = Time.unscaledTime;
+                sound.Tone(sounds.kill, feel.volumeFeedback, Scale[Mathf.Min(streak, Scale.Length) - 1]);
                 look.Shake(feel.shakePerKill);
+                look.Pull(feel.killPull);
             }
         }
     }

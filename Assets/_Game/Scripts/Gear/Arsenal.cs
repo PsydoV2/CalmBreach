@@ -118,8 +118,10 @@ namespace CalmBreach
             float half = Mathf.Max(0.02f, Game.I.feel.swapTime * 0.5f);
             hands.Drop = Mathf.MoveTowards(hands.Drop, down ? 1f : 0f, Game.I.clock.PlayerDelta / half);
             if (Switching && hands.Drop >= 1f) Swap();
+            bool wasReady = shown.Ready;
             // Schon kurz vor dem Ende bereit, damit der erste Schuss nicht hängt.
             shown.Ready = !Switching && !grenades.Busy && hands.Drop < 0.3f;
+            if (shown.Ready && !wasReady) hands.Nudge(new Vector3(0f, 0.014f, 0.006f), new Vector3(-2.2f, 0.8f, -1.6f)); // rastet in der Hand ein
             if (shown.gameObject.activeSelf == Stowed) shown.Show(!Stowed);
         }
     }

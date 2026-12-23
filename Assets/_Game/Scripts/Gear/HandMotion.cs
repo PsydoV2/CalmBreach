@@ -12,9 +12,14 @@ namespace CalmBreach
         public PlayerMotor motor;
         public PlayerLook look;
 
-        float sprintBlend;
+        const float JoltFrequency = 3f;
 
+        Spring sway, driftShift, driftTurn, joltShift, joltTurn;
+        float run, runSpeed;
+
+        /// <summary>Drehung aus Umsehen, Gang, Trägheit und Atem, in Grad.</summary>
         public Vector3 Sway { get; private set; }
+        /// <summary>Versatz aus Gang, Trägheit und Atem, in Metern.</summary>
         public Vector3 Bob { get; private set; }
         public float Run { get; private set; }
         /// <summary>0 = in der Hand, 1 = weggesteckt.</summary>
@@ -24,24 +29,65 @@ namespace CalmBreach
         public float InspectSpin { get; set; }
         public bool BlockSprintPose { get; set; }
 
+        /// <summary>Weicher Stoß auf alles in der Hand, etwa beim Landen oder Ziehen.</summary>
+        public void Nudge(Vector3 shift, Vector3 turn)
+        {
+            joltShift.Push(shift, JoltFrequency);
+            joltTurn.Push(turn, JoltFrequency);
+        }
+
+        void OnEnable()
+        {
+            motor.Landed += OnLanded;
+            motor.Jumped += OnJumped;
+        }
+
+        void OnDisable()
+        {
+            motor.Landed -= OnLanded;
+            motor.Jumped -= OnJumped;
+        }
+
+        void OnLanded(float speed)
+        {
+            float hard = Mathf.Clamp01(speed / 9f) * Game.I.feel.landingDip;
+            Nudge(new Vector3(0f, -0.06f, 0f) * hard, new Vector3(6f, 0f, 2f) * hard);
+        }
+
+        void OnJumped() => Nudge(new Vector3(0f, -0.018f, 0f) * Game.I.feel.landingDip, new Vector3(-2.5f, 0f, 0f) * Game.I.feel.landingDip);
+
         void LateUpdate()
         {
             var feel = Game.I.feel;
             float dt = Game.I.clock.PlayerDelta;
+            if (dt <= 0f) return;
 
-            var delta = look.FrameDelta;
-            float side = Mathf.Clamp(-delta.x, -4f, 4f);
-            var swayTarget = new Vector3(Mathf.Clamp(delta.y, -4f, 4f), side, side * 0.8f) * feel.swayAmount;
-            Sway = Vector3.Lerp(Sway, swayTarget, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            // Drehtempo statt Weg je Bild, damit es bei jeder Bildrate gleich schwingt
+            var turn = Vector2.ClampMagnitude(look.FrameDelta / Mathf.Max(dt, 0.001f) * 0.009f, 5f);
+            sway.Step(3.4f, 0.68f, dt, new Vector3(turn.y, -turn.x, -turn.x * 0.8f) * feel.swayAmount);
 
-            float phase = motor.StepPhase * Mathf.PI;
-            float walk = motor.MoveWeight * feel.bobAmount;
-            Bob = new Vector3(Mathf.Sin(phase) * 0.009f, -Mathf.Abs(Mathf.Cos(phase)) * 0.011f + 0.005f, 0f) * walk
-                + Vector3.up * (Mathf.Sin(Time.time * 1.7f) * 0.0016f);
+            // Die Waffe bleibt beim Antritt zurück und schwingt beim Anhalten sanft nach.
+            var pace = motor.LocalVelocity;
+            driftShift.Step(2.3f, 0.62f, dt, new Vector3(-pace.x * 0.0026f, -Mathf.Abs(pace.z) * 0.0009f, -pace.z * 0.0024f) * feel.gunInertia);
+            driftTurn.Step(2.3f, 0.62f, dt, new Vector3(pace.z * 0.12f, 0f, -pace.x * 0.55f) * feel.gunInertia);
+            joltShift.Step(JoltFrequency, 0.6f, dt);
+            joltTurn.Step(JoltFrequency, 0.6f, dt);
 
             bool sprinting = motor.Sprinting && !BlockSprintPose;
-            sprintBlend = Mathf.MoveTowards(sprintBlend, sprinting ? 1f : 0f, dt * (sprinting ? 6f : 14f));
-            Run = Mathf.SmoothStep(0f, 1f, sprintBlend);
+            run = Mathf.SmoothDamp(run, sprinting ? 1f : 0f, ref runSpeed, sprinting ? 0.09f : 0.045f, Mathf.Infinity, dt);
+            Run = Mathf.Clamp01(run);
+
+            // Gang als liegende Acht: tiefster Punkt beim Auftreten, nirgends ein Knick
+            float phase = motor.StepPhase * Mathf.PI, time = Time.time;
+            float walk = motor.MoveWeight * feel.bobAmount * (1f + 0.9f * Run);
+            var stride = new Vector3(Mathf.Sin(phase) * 0.008f, -Mathf.Cos(phase * 2f) * 0.0055f, 0f) * walk;
+            var strideTurn = new Vector3(Mathf.Cos(phase * 2f + 0.7f) * 0.35f, Mathf.Sin(phase - 0.4f) * 0.55f, Mathf.Sin(phase - 0.2f) * 0.8f) * walk;
+            // Ruhiger Atem
+            var breath = new Vector3(Mathf.Sin(time * 0.85f) * 0.0009f, Mathf.Sin(time * 1.7f) * 0.0017f, 0f);
+            var breathTurn = new Vector3(Mathf.Sin(time * 1.7f + 0.8f) * 0.22f, Mathf.Sin(time * 0.85f + 0.5f) * 0.18f, 0f);
+
+            Bob = stride + breath + driftShift.Value + joltShift.Value + new Vector3(sway.Value.y, -sway.Value.x, 0f) * 0.0012f;
+            Sway = sway.Value + strideTurn + breathTurn + driftTurn.Value + joltTurn.Value;
         }
 
         /// <summary>Setzt den Gegenstand an seine Stelle vor der Kamera.</summary>
@@ -64,7 +110,7 @@ namespace CalmBreach
             float drop = Mathf.SmoothStep(0f, 1f, Drop);
             target.localScale = Vector3.one;
             target.localPosition = position + new Vector3(0.02f, -0.36f, -0.06f) * drop;
-            target.localRotation = Quaternion.Euler(32f * drop, 0f, 0f) * rotation;
+            target.localRotation = Quaternion.Euler(32f * drop, -10f * drop, 14f * drop) * rotation;
         }
     }
 }

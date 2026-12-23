@@ -204,8 +204,9 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Game.I.clock.PlayerDelta;
-            float aim = Mathf.SmoothStep(0f, 1f, weapon.AimBlend);
+            float aim = weapon.AimBlend;
             float calm = Mathf.Lerp(1f, 0.12f, aim);
+            float arc = Mathf.Sin(aim * Mathf.PI); // die Waffe schwingt im Bogen an die Schulter
 
             kickPosition.Step(feel.gunSpringFrequency, feel.gunSpringDamping, dt);
             kickRotation.Step(feel.gunSpringFrequency, feel.gunSpringDamping, dt);
@@ -215,11 +216,11 @@ namespace CalmBreach
 
             var reloadPose = AnimateReload(out var reloadEuler);
 
-            var euler = Vector3.Lerp(hipEuler, Vector3.zero, aim) + sprintEuler * run + reloadEuler + motion.Sway * calm;
+            var euler = Vector3.Lerp(hipEuler, Vector3.zero, aim) + sprintEuler * run + reloadEuler + motion.Sway * calm + new Vector3(1.5f, 0f, -5f) * arc;
             var rotation = Quaternion.Euler(euler) * Quaternion.Euler(kickRotation.Value);
             var line = optic != null ? optic.sight : sight;
             var aimPosition = new Vector3(0f, 0f, optic != null ? optic.aimDistance : aimDistance) - transform.InverseTransformPoint(line.position);
-            var position = Vector3.Lerp(hipPosition, aimPosition, aim) + sprintOffset * run + reloadPose + motion.Bob * calm + kickPosition.Value;
+            var position = Vector3.Lerp(hipPosition, aimPosition, aim) + sprintOffset * run + reloadPose + motion.Bob * calm + kickPosition.Value + new Vector3(0f, -0.01f, 0.012f) * arc;
 
             boltKick = Mathf.MoveTowards(boltKick, 0f, dt / 0.06f);
             if (!weapon.Reloading)
@@ -331,32 +332,6 @@ namespace CalmBreach
             if (!visible) return;
             reticle.SetPositionAndRotation(ray.GetPoint(distance), eye.rotation);
             reticle.localScale = Vector3.one * (distance * Game.I.feel.reticleSize);
-        }
-
-        /// <summary>Gedämpfte Feder, unabhängig von der Bildrate.</summary>
-        struct Spring
-        {
-            const float MaxStep = 1f / 240f;
-            public Vector3 Value;
-            Vector3 velocity;
-
-            public void Hit(Vector3 amount, float frequency)
-            {
-                Value += amount * 0.35f; // sofort sichtbar, ohne einen Frame zu warten
-                velocity += amount * (frequency * 2f * Mathf.PI * 1.1f);
-            }
-
-            public void Step(float frequency, float damping, float dt)
-            {
-                float w = frequency * 2f * Mathf.PI;
-                int steps = Mathf.Clamp(Mathf.CeilToInt(dt / MaxStep), 1, 32);
-                float h = dt / steps;
-                for (int i = 0; i < steps; i++)
-                {
-                    velocity += (-w * w * Value - 2f * damping * w * velocity) * h;
-                    Value += velocity * h;
-                }
-            }
         }
     }
 }

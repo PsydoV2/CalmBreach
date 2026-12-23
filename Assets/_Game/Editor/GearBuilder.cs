@@ -149,10 +149,10 @@ namespace CalmBreach.EditorTools
             var root = new GameObject("Spieler") { tag = "Player" };
             root.transform.position = new Vector3(0f, 0.05f, -1f);
             var body = root.AddComponent<CharacterController>();
-            body.height = 1.8f;
+            body.height = 1.62f;
             body.radius = 0.32f;
-            body.center = Vector3.up * 0.9f;
-            body.stepOffset = 0.35f;
+            body.center = Vector3.up * 0.81f;
+            body.stepOffset = 0.27f;
 
             var eye = new GameObject("Kamera") { tag = "MainCamera" };
             eye.transform.SetParent(root.transform, false);

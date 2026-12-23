@@ -4,19 +4,22 @@ namespace CalmBreach
 {
     /// <summary>
     /// Einzige Stelle, die Time.timeScale schreibt. Pause schlägt Hitstop, Hitstop schlägt Fokus.
+    /// Der Hitstop hält nur die Welt an. Bewegung, Blick und Feuertakt des Spielers laufen weiter, sonst stockt jeder Treffer.
     /// Im Fokus läuft die Welt stark verlangsamt, der Spieler bewegt sich etwas schneller als sie. Zielen und Umsehen bleiben unverändert flott.
     /// </summary>
     [DefaultExecutionOrder(-150)]
     public sealed class TimeController : MonoBehaviour
     {
         const float HitstopScale = 0.02f;
+        const float HitstopRelease = 0.05f;
         const float FadeIn = 0.18f;
         const float FadeOut = 0.4f;
         /// <summary>So voll muss die Anzeige sein, damit der Fokus wieder startet.</summary>
         public const float MinCharge = 0.1f;
 
-        float hitstopEnd;
+        float hitstopEnd = -1f;
         float normalStep;
+        float frameScale = 1f; // galt für Time.deltaTime dieses Bildes
 
         public bool Paused { get; set; }
         /// <summary>Ein Menü ist offen: Der Fokus wird weder verbraucht noch geladen.</summary>
@@ -30,12 +33,12 @@ namespace CalmBreach
         public float Charge { get; private set; } = 1f;
 
         /// <summary>Vergangene Zeit für alles, was der Spieler selbst tut.</summary>
-        public float PlayerDelta => Time.deltaTime * PlayerFactor;
+        public float PlayerDelta => frameScale > 0f ? Time.deltaTime / frameScale * PlayerSpeed : 0f;
         /// <summary>Uhr des Spielers, etwa für die Feuerrate.</summary>
         public float PlayerTime { get; private set; }
 
         float WorldSpeed => Mathf.Lerp(1f, Game.I.feel.focusWorld, Focus);
-        float PlayerFactor => Mathf.Lerp(1f, Mathf.Max(Game.I.feel.focusPlayer, Game.I.feel.focusWorld), Focus) / WorldSpeed;
+        float PlayerSpeed => Mathf.Lerp(1f, Mathf.Max(Game.I.feel.focusPlayer, Game.I.feel.focusWorld), Focus);
 
         void Awake() => normalStep = Time.fixedDeltaTime;
 
@@ -49,6 +52,7 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
+            frameScale = Time.timeScale;
             PlayerTime += PlayerDelta;
             if (!Paused && !Held)
             {
@@ -87,7 +91,7 @@ namespace CalmBreach
 
         void Apply()
         {
-            Time.timeScale = Paused ? 0f : InHitstop ? HitstopScale : WorldSpeed;
+            Time.timeScale = Paused ? 0f : InHitstop ? HitstopScale : WorldSpeed * Mathf.Lerp(HitstopScale, 1f, (Time.unscaledTime - hitstopEnd) / HitstopRelease);
             // Feinere Physikschritte, sonst ruckeln Körper und Hülsen in der Zeitlupe.
             Time.fixedDeltaTime = normalStep * Mathf.Max(0.2f, WorldSpeed);
         }

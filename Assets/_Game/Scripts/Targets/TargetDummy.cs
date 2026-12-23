@@ -7,6 +7,7 @@ namespace CalmBreach
     public sealed class TargetDummy : MonoBehaviour
     {
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        const float FlinchFrequency = 2.6f; // der Körper gibt nach und federt zurück
         const float FlashTime = 0.09f;
         const float PopTime = 0.28f;
 
@@ -29,7 +30,7 @@ namespace CalmBreach
         float stun;
         [HideInInspector] public Hitbox chestBone;
         float flash;
-        Vector3[] flinch;
+        Spring[] flinch;
         float poolAt = float.PositiveInfinity;
         float pop = 1f;
         float nextThud;
@@ -53,7 +54,7 @@ namespace CalmBreach
             chestBone = chest.GetComponent<Hitbox>();
             restPositions = new Vector3[bones.Length];
             restRotations = new Quaternion[bones.Length];
-            flinch = new Vector3[bones.Length];
+            flinch = new Spring[bones.Length];
             Pose = new Quaternion[bones.Length];
             for (int i = 0; i < Pose.Length; i++) Pose[i] = Quaternion.identity;
             for (int i = 0; i < bones.Length; i++)
@@ -136,8 +137,8 @@ namespace CalmBreach
             var axis = transform.InverseTransformDirection(Vector3.Cross(Vector3.up, direction)) * Game.I.feel.flinchAngle;
             for (int i = 0; i < bones.Length; i++)
             {
-                if (bones[i] == bone) flinch[i] += axis * (bone.damageFactor < 1f ? 1.4f : 0.7f);
-                else if (bones[i].transform == chest) flinch[i] += axis * 0.35f;
+                if (bones[i] == bone) flinch[i].Hit(axis * (bone.damageFactor < 1f ? 1.4f : 0.7f), FlinchFrequency);
+                else if (bones[i].transform == chest) flinch[i].Hit(axis * 0.35f, FlinchFrequency);
             }
         }
 
@@ -165,7 +166,7 @@ namespace CalmBreach
             for (int i = 0; i < bones.Length; i++)
             {
                 bones[i].transform.SetLocalPositionAndRotation(restPositions[i], restRotations[i]);
-                flinch[i] = Vector3.zero;
+                flinch[i] = default;
             }
             health = maxHealth;
             stunnedUntil = stun = 0f;
@@ -191,12 +192,11 @@ namespace CalmBreach
             if (Alive)
             {
                 stun = Mathf.MoveTowards(stun, Stunned ? 1f : 0f, dt / 0.25f);
-                float recover = 1f - Mathf.Exp(-8f * dt);
                 float breath = Mathf.Sin(Time.time * 1.6f + transform.position.x) * 1.2f;
                 for (int i = 0; i < bones.Length; i++)
                 {
-                    flinch[i] = Vector3.Lerp(flinch[i], Vector3.zero, recover);
-                    var turn = flinch[i];
+                    flinch[i].Step(FlinchFrequency, 0.55f, dt);
+                    var turn = flinch[i].Value;
                     if (bones[i].transform == chest) turn.x += breath;
                     if (stun > 0f) turn += StunPose(bones[i].transform) * Mathf.SmoothStep(0f, 1f, stun);
                     bones[i].transform.localRotation = Quaternion.AngleAxis(turn.magnitude, turn) * Pose[i] * restRotations[i];
