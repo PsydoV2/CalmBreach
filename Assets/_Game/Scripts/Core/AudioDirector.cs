@@ -31,6 +31,7 @@ namespace CalmBreach
         {
             public AudioSource Source;
             public AudioLowPassFilter Filter;
+            public float Pitch;
         }
 
         void Awake()
@@ -52,7 +53,7 @@ namespace CalmBreach
                 source.rolloffMode = AudioRolloffMode.Custom;
                 source.SetCustomCurve(AudioSourceCurveType.CustomRolloff, falloff);
                 source.spread = 25f;
-                voices[i] = new Voice { Source = source, Filter = source.gameObject.AddComponent<AudioLowPassFilter>() };
+                voices[i] = new Voice { Source = source, Filter = source.gameObject.AddComponent<AudioLowPassFilter>(), Pitch = 1f };
                 voices[i].Filter.enabled = false;
             }
 
@@ -94,6 +95,8 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
+            for (int i = 0; i < VoiceCount; i++) voices[i].Source.pitch = voices[i].Pitch * Slowdown;
+            ambience.pitch = Slowdown;
             duck = Mathf.MoveTowards(duck, 0f, dt / 1.4f);
             muffle = Mathf.MoveTowards(muffle, 0f, dt / 2.6f);
 
@@ -101,12 +104,15 @@ namespace CalmBreach
             // Nach einem Schuss tritt der Raumton kurz zurück, so wie sich das Ohr auf Lautes einstellt.
             ambience.volume = feel.volumeAmbience * (1f - 0.75f * duck);
             helmet.amount = feel.helmetSound;
-            tone.cutoffFrequency = feel.soundTone * 1000f * Mathf.Pow(0.06f, muffle);
+            tone.cutoffFrequency = feel.soundTone * 1000f * Mathf.Pow(0.06f, muffle) * Mathf.Lerp(1f, 0.4f, Game.I.clock.Focus);
             if (room != null) room.room = feel.volumeTail > 0.01f ? Mathf.RoundToInt(Mathf.Max(-10000f, 2000f * Mathf.Log10(feel.volumeTail) - 900f)) : -10000;
 
             for (int i = 0; i < TailCount; i++)
                 if (i != tail) tails[i].volume = Mathf.MoveTowards(tails[i].volume, 0f, dt * 5f);
         }
+
+        /// <summary>In der Zeitlupe klingt alles tiefer und länger.</summary>
+        static float Slowdown => Mathf.Lerp(1f, 0.62f, Game.I.clock.Focus);
 
         /// <summary>Dämpft das Gehör kurz, etwa nach einer Blendgranate. Klingt von allein ab.</summary>
         public void Muffle(float amount) => muffle = Mathf.Max(muffle, Mathf.Clamp01(amount));
@@ -129,7 +135,8 @@ namespace CalmBreach
             source.Stop();
             source.clip = clip;
             source.volume = volume;
-            source.pitch = 1f + Random.Range(-jitter, jitter);
+            voices[nextVoice].Pitch = 1f + Random.Range(-jitter, jitter);
+            source.pitch = voices[nextVoice].Pitch * Slowdown;
             source.spatialBlend = at.HasValue ? 1f : 0f;
             source.reverbZoneMix = at.HasValue ? reverb : reverb * 0.45f;
             source.transform.position = at ?? transform.position;
@@ -160,7 +167,7 @@ namespace CalmBreach
             tails[tail].Stop();
             tails[tail].clip = clip;
             tails[tail].volume = volume;
-            tails[tail].pitch = 1f + Random.Range(-0.03f, 0.03f);
+            tails[tail].pitch = (1f + Random.Range(-0.03f, 0.03f)) * Slowdown;
             tails[tail].Play();
         }
 

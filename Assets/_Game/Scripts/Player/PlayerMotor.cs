@@ -35,7 +35,7 @@ namespace CalmBreach
         public float StepPhase { get; private set; }
         /// <summary>0 = steht, 1 = Gehtempo oder schneller.</summary>
         public float MoveWeight { get; private set; }
-        /// <summary>Wie laut die Schritte sind, 0 bis 1. Daran sollen Gegner den Spieler später hören.</summary>
+        /// <summary>Wie laut die Schritte sind, 0 bis 1. Daran hören Gegner den Spieler.</summary>
         public float Loudness => Sneaking ? 0.1f : Sprinting ? 0.85f : Blend(StepLoudness);
         public bool Sprinting => sprint && Stance == Stance.Stehend && body.isGrounded && planar.sqrMagnitude > 4f;
         public Vector3 Velocity => body.velocity;
@@ -90,7 +90,7 @@ namespace CalmBreach
         void Update()
         {
             var feel = Game.I.feel;
-            float dt = Time.deltaTime;
+            float dt = Game.I.clock.PlayerDelta;
 
             posture = Mathf.MoveTowards(posture, (int)Stance, dt / Mathf.Max(0.02f, feel.stanceTime));
             body.height = Blend(BodyHeights);
@@ -121,6 +121,7 @@ namespace CalmBreach
             if ((int)StepPhase == lastStep) return;
             lastStep = (int)StepPhase;
             Game.I.sound.Play(StepSound(), feel.volumeMechanics * 0.8f * Loudness, 0.05f, null, 0.8f);
+            Game.I.Noise(transform.position, Loudness * 9f);
         }
 
         /// <summary>Der Schritt klingt nach dem Boden, auf dem er landet.</summary>

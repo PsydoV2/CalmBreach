@@ -1,0 +1,127 @@
+using System.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace CalmBreach
+{
+    public enum Outcome { Offen, Geschafft, Abgebrochen }
+
+    /// <summary>Ablauf eines Einsatzes: Haus räumen, Geiseln befreien, Auswertung. Verteilt außerdem Geräusche und Angriffe unter den Gegnern.</summary>
+    [DefaultExecutionOrder(-50)]
+    public sealed class Mission : MonoBehaviour
+    {
+        const float EndDelay = 1.6f;
+        const float AttackGap = 0.3f;
+        const int WallMask = Layers.ShotMask & ~(1 << Layers.Target);
+
+        /// <summary>Nach einem Neustart geht es ohne Ausrüstungsmenü direkt weiter.</summary>
+        public static bool SkipLoadout;
+
+        public Enemy[] enemies;
+        public Hostage[] hostages;
+        public PlayerController player;
+        public PlayerHealth health;
+
+        float endAt = float.PositiveInfinity;
+        float nextAttack;
+        bool started;
+
+        public Outcome Outcome { get; private set; }
+        /// <summary>Gegner halten still: vor Beginn, in Menüs und nach dem Ende.</summary>
+        public bool Quiet => !started || Outcome != Outcome.Offen || Game.I.hud.MenuOpen;
+        public Vector3 Eye => player.look.cam.transform.position;
+        /// <summary>Faktor auf die Zeit bis zum Bemerken. Geduckt und schleichend fällt man später auf.</summary>
+        public float Hidden => (player.motor.Stance == Stance.Stehend ? 1f : player.motor.Stance == Stance.Geduckt ? 1.35f : 1.8f) * (player.motor.Sneaking ? 1.25f : 1f);
+
+        public int EnemiesLeft => enemies.Count(e => e.Alive);
+        public int HostagesFree => hostages.Count(h => h.Free);
+        public int HostagesLost => hostages.Count(h => !h.dummy.Alive);
+
+        public float Seconds { get; private set; }
+        public int Shots { get; private set; }
+        public int Hits { get; private set; }
+        public int Headshots { get; private set; }
+        public int TimesHit { get; private set; }
+        public float Accuracy => Shots == 0 ? 0f : (float)Hits / Shots;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Forget() => SkipLoadout = false;
+
+        void OnEnable() => health.Hurt += OnHurt;
+        void OnDisable() => health.Hurt -= OnHurt;
+
+        void OnHurt(Vector3 _) => TimesHit++;
+
+        void Update()
+        {
+            if (Outcome != Outcome.Offen) return;
+            if (!started)
+            {
+                // Hinter dem Ausrüstungsmenü steht die Zeit still.
+                started = !Game.I.hud.MenuOpen && !player.chooseLoadoutFirst;
+                return;
+            }
+            if (!Game.I.hud.MenuOpen) Seconds += Time.unscaledDeltaTime;
+
+            if (health.Down) End(Outcome.Abgebrochen);
+            else if (EnemiesLeft == 0 && hostages.All(h => h.Free || !h.dummy.Alive))
+            {
+                if (float.IsPositiveInfinity(endAt)) endAt = Time.unscaledTime + EndDelay;
+                if (Time.unscaledTime >= endAt) End(Outcome.Geschafft);
+            }
+        }
+
+        void End(Outcome outcome)
+        {
+            Outcome = outcome;
+            Game.I.clock.EndFocus();
+            Game.I.hud.ShowResult(this);
+        }
+
+        public void CountShot(HitResult result)
+        {
+            Shots++;
+            if (result == HitResult.None) return;
+            Hits++;
+            if (result == HitResult.Head || result == HitResult.HeadKill) Headshots++;
+        }
+
+        /// <summary>Wände schlucken einen Teil der Reichweite.</summary>
+        public void Noise(Vector3 point, float radius)
+        {
+            if (Quiet) return;
+            radius *= Game.I.feel.enemyHearing;
+            foreach (var enemy in enemies)
+            {
+                if (!enemy.Alive) continue;
+                float distance = Vector3.Distance(enemy.Head, point);
+                if (distance > radius) continue;
+                if (distance > radius * 0.6f && Physics.Linecast(point + Vector3.up * 0.1f, enemy.Head, WallMask, QueryTriggerInteraction.Ignore)) continue;
+                enemy.Hear(point, radius > 10f);
+            }
+        }
+
+        /// <summary>Wer in Sichtweite steht, wird mit aufmerksam.</summary>
+        public void Alarm(Enemy source)
+        {
+            foreach (var enemy in enemies)
+                if (enemy != source && enemy.Alive && Vector3.Distance(enemy.Head, source.Head) < 9f && Sight.Clear(enemy.Head, source.Head)) enemy.Hear(Eye, true);
+        }
+
+        /// <summary>Nur wenige schießen gleichzeitig, und nie zwei im selben Moment los.</summary>
+        public bool MayAttack()
+        {
+            if (Time.time < nextAttack || enemies.Count(e => e.Attacking) >= Mathf.RoundToInt(Game.I.feel.enemyAttackers)) return false;
+            nextAttack = Time.time + AttackGap;
+            return true;
+        }
+
+        public bool Taken(Transform place, Enemy asking) => enemies.Any(e => e != asking && e.Alive && e.Cover == place);
+
+        public static void Restart(bool withLoadout = false)
+        {
+            SkipLoadout = !withLoadout;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+    }
+}

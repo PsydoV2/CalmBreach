@@ -84,6 +84,7 @@ namespace CalmBreach
                 shape.GetComponentInParent<Door>()?.Breach(through);
             }
 
+            game.Noise(center, 40f);
             game.fx.Explosion(center);
             game.sound.Blast(game.sounds.explosion, game.sounds.explosionTail, game.feel.volumeShot, game.feel.volumeShot * game.feel.volumeTail, center);
             float close = 1f - Mathf.Clamp01(Vector3.Distance(center, game.look.cam.transform.position) / 16f);
@@ -98,6 +99,7 @@ namespace CalmBreach
             Physics.SyncTransforms();
             foreach (var (dummy, exposure) in DummiesInReach(center)) dummy.Stun(stunTime * exposure);
 
+            game.Noise(center, 30f);
             game.fx.FlashBurst(center);
             game.sound.Blast(game.sounds.flashbang, game.sounds.flashbangTail, game.feel.volumeShot, game.feel.volumeShot * game.feel.volumeTail, center);
 

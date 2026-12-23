@@ -54,7 +54,7 @@ namespace CalmBreach
 
         void Update()
         {
-            clock += Time.deltaTime;
+            clock += Game.I.clock.PlayerDelta;
             if (struck || clock < StrikeAt) return;
             struck = true;
             Melee.Strike(eye, 1.35f, 60f, 1.2f, 0f);
@@ -63,7 +63,7 @@ namespace CalmBreach
         void LateUpdate()
         {
             // Zum Nachladen sinkt der Schild, weil die linke Hand gebraucht wird.
-            lowered = Mathf.MoveTowards(lowered, pistol.Reloading ? 1f : 0f, Time.deltaTime / 0.18f);
+            lowered = Mathf.MoveTowards(lowered, pistol.Reloading ? 1f : 0f, Game.I.clock.PlayerDelta / 0.18f);
             pistol.HiddenHand = lowered < 0.5f ? pistolLeftHand : null;
 
             float push = Mathf.SmoothStep(0f, 1f, clock / StrikeAt) * (1f - Mathf.SmoothStep(0f, 1f, (clock - StrikeAt - 0.04f) / 0.3f));

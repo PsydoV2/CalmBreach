@@ -6,7 +6,8 @@ namespace CalmBreach
     public sealed class Breakable : MonoBehaviour, IHittable
     {
         public Color shardColor = Color.white;
-        public float returnDelay = 8f;
+        [Tooltip("0 = bleibt zerbrochen")] public float returnDelay = 8f;
+        [Tooltip("Scheibe: Kugeln und Blicke gehen hindurch")] public bool glass;
 
         Renderer[] visuals;
         Collider[] shapes;
@@ -21,11 +22,12 @@ namespace CalmBreach
         public HitResult TakeHit(in HitInfo hit)
         {
             var center = visuals[0].bounds.center;
-            Game.I.fx.Shards(center, hit.Direction, shardColor, 16);
+            Game.I.fx.Shards(center, hit.Direction, shardColor, glass ? 40 : 16);
             Game.I.fx.Dust(center, -hit.Direction, 4);
             Game.I.sound.Play(Game.I.sounds.shatter, Game.I.feel.volumeFeedback, 0.12f, center);
             SetVisible(false);
-            returnAt = Time.time + returnDelay;
+            if (returnDelay > 0f) returnAt = Time.time + returnDelay;
+            Game.I.Noise(center, glass ? 12f : 7f);
             return HitResult.None;
         }
 

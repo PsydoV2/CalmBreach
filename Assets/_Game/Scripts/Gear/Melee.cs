@@ -14,6 +14,7 @@ namespace CalmBreach
             if (!Physics.SphereCast(eye.position, 0.16f, direction, out var hit, range, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return false;
 
             game.look.Shake(0.45f);
+            game.Noise(hit.point, hole > 0f ? 18f : 8f);
             var door = hit.collider.GetComponentInParent<Door>();
             var target = hit.collider.GetComponentInParent<IHittable>();
             if (door != null && hole > 0f)

@@ -84,7 +84,7 @@ namespace CalmBreach
         void Update()
         {
             if (!Busy) return;
-            raise = Mathf.MoveTowards(raise, 1f, Time.deltaTime / RaiseTime);
+            raise = Mathf.MoveTowards(raise, 1f, Game.I.clock.PlayerDelta / RaiseTime);
             if (throwClock < 0f)
             {
                 if (!wantsThrow || raise < 1f) return;
@@ -92,7 +92,7 @@ namespace CalmBreach
                 Game.I.sound.Play(Game.I.sounds.whoosh, Game.I.feel.volumeMechanics * 0.6f, 0.1f);
             }
 
-            throwClock += Time.deltaTime;
+            throwClock += Game.I.clock.PlayerDelta;
             if (!released && throwClock >= ReleaseAt) Release();
             if (throwClock < ThrowTime) return;
             Busy = false;

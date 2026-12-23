@@ -35,7 +35,7 @@ namespace CalmBreach
 
         void Update()
         {
-            clock += Time.deltaTime;
+            clock += Game.I.clock.PlayerDelta;
             buffer -= Time.unscaledDeltaTime;
             if (Ready && buffer > 0f && clock >= swingTime)
             {

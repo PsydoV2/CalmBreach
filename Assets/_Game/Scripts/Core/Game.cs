@@ -15,6 +15,9 @@ namespace CalmBreach
         public FxDirector fx;
         public Hud hud;
         public PlayerLook look;
+        [Tooltip("Nur im Haus, auf dem Schießstand leer")] public Mission mission;
+
+        public const string RangeScene = "Schiessstand", HouseScene = "Haus";
 
         void Awake()
         {
@@ -27,6 +30,12 @@ namespace CalmBreach
         void OnDestroy()
         {
             if (I == this) I = null;
+        }
+
+        /// <summary>Etwas war zu hören. radius ist die Reichweite ohne Wände dazwischen.</summary>
+        public void Noise(Vector3 point, float radius)
+        {
+            if (mission != null) mission.Noise(point, radius);
         }
 
         /// <summary>Gesamte Rückmeldung für einen Treffer: Marker, Ton, Hitstop, Wackeln.</summary>
@@ -43,6 +52,7 @@ namespace CalmBreach
             if (head) sound.Play(sounds.headshot, feel.volumeFeedback * 0.8f, 0.03f);
             if (kill)
             {
+                clock.AddCharge(feel.focusPerKill);
                 sound.Play(sounds.kill, feel.volumeFeedback, 0f);
                 look.Shake(feel.shakePerKill);
             }

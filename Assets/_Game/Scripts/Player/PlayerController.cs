@@ -9,6 +9,8 @@ namespace CalmBreach
         public PlayerMotor motor;
         public PlayerLook look;
         public Arsenal arsenal;
+        public PlayerHealth health;
+        public Interaction interaction;
         public TargetGroup[] targetGroups;
         [Tooltip("Das Spiel beginnt mit der Ausrüstungswahl")] public bool chooseLoadoutFirst = true;
 
@@ -48,11 +50,13 @@ namespace CalmBreach
             {
                 // Erst hier, weil alle Startroutinen dann gelaufen sind.
                 chooseLoadoutFirst = false;
-                hud.LoadoutOpen = true;
+                hud.LoadoutOpen = !Mission.SkipLoadout;
+                Mission.SkipLoadout = false;
             }
             bool wasOpen = MenuOpen;
             ToggleMenus(hud);
             Game.I.clock.Paused = hud.PauseOpen;
+            Game.I.clock.Held = MenuOpen;
 
             bool open = MenuOpen;
             if (open != menuWasOpen) SetCursor(!open);
@@ -69,6 +73,7 @@ namespace CalmBreach
                 item.SetAim(false);
                 look.SetLean(0f);
                 arsenal.grenades.Cancel();
+                interaction.SetInput(false);
                 return;
             }
 
@@ -88,12 +93,18 @@ namespace CalmBreach
             motor.SetInput(move, sprint, sneak, input.Jump.WasPressedThisFrame());
             item.SetAim(aim);
             item.SetTrigger(fire, input.Fire.WasPressedThisFrame() && !waitForFireRelease);
+            if (input.Focus.WasPressedThisFrame()) Game.I.clock.ToggleFocus();
             if (input.Reload.WasPressedThisFrame()) item.Reload();
-            if (input.ResetTargets.WasPressedThisFrame()) ResetRange();
+            if (input.ResetTargets.WasPressedThisFrame()) StartOver();
         }
 
         void ToggleMenus(Hud hud)
         {
+            if (hud.ResultOpen)
+            {
+                if (input.ResetTargets.WasPressedThisFrame()) StartOver();
+                return;
+            }
             if (input.Panel.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen) hud.PanelOpen = !hud.PanelOpen;
             if (input.Loadout.WasPressedThisFrame() && !hud.PauseOpen && !hud.PanelOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
             if (!input.Pause.WasPressedThisFrame()) return;
@@ -116,8 +127,15 @@ namespace CalmBreach
             if (input.Frag.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Splitter);
             if (input.Flash.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Blend);
 
-            if (input.Bash.WasPressedThisFrame()) arsenal.Current.Bash();
+            interaction.SetInput(input.Bash.IsPressed());
             if (input.Lamp.WasPressedThisFrame() && arsenal.Current.Gun != null) arsenal.Current.Gun.ToggleLight();
+        }
+
+        /// <summary>Im Haus beginnt der Einsatz neu, auf dem Schießstand wird nur aufgeräumt.</summary>
+        public void StartOver()
+        {
+            if (Game.I.mission != null) Mission.Restart();
+            else ResetRange();
         }
 
         /// <summary>Puppen aufstellen, Türen schließen, Wände flicken, Spuren entfernen, Munition auffüllen.</summary>

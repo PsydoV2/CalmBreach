@@ -124,7 +124,7 @@ namespace CalmBreach
             bool buffered = fireBuffer > 0f;
             fireBuffer -= Mathf.Min(Time.unscaledDeltaTime, MaxBufferStep);
             bool wants = buffered || (data.automatic && triggerHeld);
-            if (!wants || Time.time < nextShot) return;
+            if (!wants || Game.I.clock.PlayerTime < nextShot) return;
 
             if (Ammo == 0)
             {
@@ -133,8 +133,8 @@ namespace CalmBreach
             }
 
             // Schließt lückenlos an den vorigen Schuss an, damit die Feuerrate nicht von der Bildrate abhängt.
-            bool continuous = Time.time - nextShot < Time.deltaTime;
-            nextShot = (continuous ? nextShot : Time.time) + 60f / data.roundsPerMinute;
+            bool continuous = Game.I.clock.PlayerTime - nextShot < Game.I.clock.PlayerDelta;
+            nextShot = (continuous ? nextShot : Game.I.clock.PlayerTime) + 60f / data.roundsPerMinute;
             fireBuffer = 0f;
             Fire();
         }
@@ -166,6 +166,8 @@ namespace CalmBreach
             if (breached != null) breached.Breach(direction);
             breached = null;
             game.ReportHit(best);
+            game.Noise(eye.position, Stats.suppressed ? 6f : 30f);
+            if (game.mission != null) game.mission.CountShot(best);
 
             look.Kick(Stats.recoil * motor.RecoilFactor);
             Fired?.Invoke();
@@ -210,6 +212,13 @@ namespace CalmBreach
                 else
                 {
                     var target = hit.collider.GetComponentInParent<IHittable>();
+                    if (target is Breakable pane && pane.glass)
+                    {
+                        pane.TakeHit(new HitInfo { Point = hit.point, Normal = hit.normal, Direction = direction, Damage = damage });
+                        left -= hit.distance;
+                        origin = hit.point + direction * 0.05f;
+                        continue;
+                    }
                     if (target == null) game.fx.Impact(hit, direction);
                     else
                     {
@@ -241,7 +250,8 @@ namespace CalmBreach
 
             float radius = Game.I.feel.bulletAssist;
             float reach = direct ? hit.distance : range;
-            if (assist && radius > 0f && Physics.SphereCast(origin, radius, direction, out var near, reach, 1 << Layers.Target, QueryTriggerInteraction.Ignore))
+            if (assist && radius > 0f && Physics.SphereCast(origin, radius, direction, out var near, reach, 1 << Layers.Target, QueryTriggerInteraction.Ignore)
+                && !Spared(near.collider))
             {
                 bool visible = !Physics.Linecast(origin, near.point, Layers.ShotMask & ~(1 << Layers.Target), QueryTriggerInteraction.Ignore);
                 if (visible)
@@ -253,9 +263,12 @@ namespace CalmBreach
             return direct;
         }
 
+        /// <summary>Die Trefferhilfe zieht nie auf Geiseln.</summary>
+        static bool Spared(Collider shape) => shape.TryGetComponent<Hitbox>(out var part) && part.owner.friendly;
+
         void UpdateReload()
         {
-            reloadClock += Time.deltaTime;
+            reloadClock += Game.I.clock.PlayerDelta;
             float main = reloadClock / Stats.reloadTime;
             float charge = data.chargeTime > 0f ? (reloadClock - Stats.reloadTime) / data.chargeTime : 1f;
 

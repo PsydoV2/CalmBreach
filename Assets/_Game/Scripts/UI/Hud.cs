@@ -13,9 +13,11 @@ namespace CalmBreach
         public PlayerController player;
         public StyleSheet look;
         [Tooltip("Macht den Hintergrund im Menü unscharf")] public Volume menuBlur;
+        [Tooltip("Bildwirkung der Zeitlupe")] public Volume focusLook;
         [Header("Farben")]
         public Color textColor = Color.white;
         public Color accentColor = Color.yellow;
+        public Color hurtColor = new Color(0.96f, 0.45f, 0.32f);
 
         Reticle reticle;
         VisualElement playing;
@@ -23,6 +25,15 @@ namespace CalmBreach
         PostureGauge posture;
         VisualElement tips;
         VisualElement prompt;
+        Label promptKey, promptText;
+        VisualElement promptFill;
+        FocusGauge focus;
+        VisualElement health, healthBar;
+        VisualElement edge;
+        ThreatRing threats;
+        VisualElement goals;
+        Label enemiesLeft, hostagesFree;
+        ResultScreen result;
         VisualElement blind;
         LoadoutMenu loadout;
         FeelPanel panel;
@@ -59,7 +70,11 @@ namespace CalmBreach
             }
         }
 
-        public bool MenuOpen => PanelOpen || PauseOpen || LoadoutOpen;
+        public bool ResultOpen => Ui.IsOpen(result);
+        public bool MenuOpen => PanelOpen || PauseOpen || LoadoutOpen || ResultOpen;
+        public string PromptText => prompt.ClassListContains("prompt--on") ? promptText.text : null;
+        public int ThreatArcs => threats.Arcs;
+        public string Rank => result.Rank;
         /// <summary>0 = freie Sicht, 1 = ganz weiß.</summary>
         public float Blindness => blindness;
         public float MarkerAlpha => reticle.markerAlpha;
@@ -76,17 +91,70 @@ namespace CalmBreach
             gear = new GearStrip(Arsenal, textColor, accentColor);
             posture = new PostureGauge { color = textColor };
             tips = Ui.Still("tips");
-            foreach (var (key, what) in new[] { ("B", "Ausrüstung"), ("Tab", "Spielgefühl"), ("Esc", "Pause und Steuerung") })
+            foreach (var (key, what) in new[] { ("B", "Ausrüstung"), ("Mausrad", "Drücken: Fokus"), ("Tab", "Spielgefühl"), ("Esc", "Pause und Steuerung") })
                 tips.Add(Ui.Still("tip").Holding(Ui.Key(key), Ui.Text(what, "text")));
-            prompt = Ui.Still("prompt").Holding(Ui.Still("prompt__box").Holding(Ui.Key("R"), Ui.Text("Nachladen", "text")));
-            playing = Ui.Still("screen").Holding(gear, posture, tips, prompt);
+            promptKey = Ui.Key("R");
+            promptText = Ui.Text("Nachladen", "text");
+            promptFill = Ui.Still("prompt__fill");
+            prompt = Ui.Still("prompt").Holding(Ui.Still("prompt__box").Holding(promptFill, promptKey, promptText));
+            focus = new FocusGauge { ready = textColor, active = accentColor };
+            healthBar = Ui.Still("health__bar");
+            health = Ui.Still("health").Holding(healthBar);
+            threats = new ThreatRing { notice = accentColor, hurt = hurtColor };
+            enemiesLeft = Ui.Text("", "goals__count");
+            hostagesFree = Ui.Text("", "goals__count");
+            goals = Ui.Still("goals").Holding(
+                Ui.Still("goals__line").Holding(hostagesFree, Ui.Text("Geiseln befreit", "text")),
+                Ui.Still("goals__line").Holding(enemiesLeft, Ui.Text("Gegner übrig", "text")));
+            edge = Ui.Still("screen");
+            edge.style.backgroundImage = EdgeTexture();
+            playing = Ui.Still("screen").Holding(gear, posture, focus, health, tips, goals, threats, prompt);
 
             panel = new FeelPanel(Game.I.feel, () => PanelOpen = false);
             loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
             pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => Switch(() => PanelOpen = true),
-                () => { player.ResetRange(); PauseOpen = false; }, Quit);
-            root.Holding(blind, playing, reticle, panel, loadout, pause);
-            foreach (var screen in new VisualElement[] { panel, loadout, pause }) Ui.Open(screen, false);
+                () => { PauseOpen = false; player.StartOver(); }, OtherMap, Quit, Game.I.mission != null);
+            result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), OtherMap, Quit);
+            root.Holding(edge, blind, playing, reticle, panel, loadout, pause, result);
+            foreach (var screen in new VisualElement[] { panel, loadout, pause, result }) Ui.Open(screen, false);
+            goals.style.display = threats.style.display = Game.I.mission != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (player.health != null) player.health.Hurt += threats.AddHit;
+        }
+
+        void OnDisable()
+        {
+            if (player != null && player.health != null) player.health.Hurt -= threats.AddHit;
+            if (edgeTexture != null) Destroy(edgeTexture);
+        }
+
+        Texture2D edgeTexture;
+
+        /// <summary>Weicher dunkler Rand, der bei Verletzung stärker wird. Kein Rot, kein Blinken.</summary>
+        Texture2D EdgeTexture()
+        {
+            const int size = 64;
+            edgeTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float far = new Vector2((x + 0.5f) / size * 2f - 1f, (y + 0.5f) / size * 2f - 1f).magnitude;
+                    edgeTexture.SetPixel(x, y, new Color(0.05f, 0.05f, 0.08f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1.35f, far))));
+                }
+            edgeTexture.Apply();
+            return edgeTexture;
+        }
+
+        void OtherMap()
+        {
+            Mission.SkipLoadout = false;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(Game.I.mission != null ? Game.RangeScene : Game.HouseScene);
+        }
+
+        public void ShowResult(Mission mission)
+        {
+            PanelOpen = LoadoutOpen = PauseOpen = false;
+            result.Fill(mission);
+            Ui.Open(result, true);
         }
 
         void Switch(System.Action open)
@@ -120,7 +188,7 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
-            bool hidden = LoadoutOpen || PauseOpen;
+            bool hidden = LoadoutOpen || PauseOpen || ResultOpen;
 
             markerClock += dt / (feel.hitmarkerTime * (markerKill ? 1.8f : 1f));
             float t = Mathf.Clamp01(markerClock);
@@ -143,13 +211,46 @@ namespace CalmBreach
 
             playing.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
             // Links unten liegt sonst das Reglerfenster darüber.
-            posture.visible = tips.visible = !PanelOpen;
+            posture.visible = tips.visible = focus.visible = health.visible = goals.visible = !PanelOpen;
             gear.Refresh();
             posture.Set((int)motor.Stance, player.look.Lean, motor.Loudness * motor.MoveWeight, dt);
-            prompt.EnableInClassList("prompt--on", gun != null && gun.Ammo == 0 && !reloading);
+            RefreshPrompt(gun != null && gun.Ammo == 0 && !reloading);
+            RefreshMission(dt);
             if (!MenuOpen) played += dt;
             tips.EnableInClassList("tips--gone", played > TipTime);
             if (menuBlur != null) menuBlur.weight = Mathf.MoveTowards(menuBlur.weight, hidden ? 1f : 0f, dt * 7f);
+        }
+
+        /// <summary>Tür oder Geisel vor dem Spieler gehen dem Hinweis aufs Nachladen vor.</summary>
+        void RefreshPrompt(bool empty)
+        {
+            var reach = player.interaction;
+            string hint = reach != null ? reach.Hint : null;
+            float progress = reach != null ? reach.Progress : 0f;
+            bool show = hint != null || empty;
+            prompt.EnableInClassList("prompt--on", show);
+            promptFill.style.width = Length.Percent(100f * Mathf.Clamp01(progress));
+            if (!show) return;
+            promptKey.text = hint != null ? "F" : "R";
+            promptText.text = hint ?? "Nachladen";
+        }
+
+        void RefreshMission(float dt)
+        {
+            var clock = Game.I.clock;
+            focus.Set(clock.Charge, clock.Focus);
+            if (focusLook != null) focusLook.weight = clock.Focus * Game.I.feel.focusLook;
+
+            float fit = player.health != null ? player.health.Value : 1f;
+            healthBar.style.width = Length.Percent(100f * fit);
+            float dark = (1f - fit) * 0.85f;
+            edge.style.opacity = Mathf.MoveTowards(edge.resolvedStyle.opacity, dark, dt * 1.5f);
+
+            var mission = Game.I.mission;
+            if (mission == null) return;
+            enemiesLeft.text = mission.EnemiesLeft.ToString();
+            hostagesFree.text = $"{mission.HostagesFree}/{mission.hostages.Length}";
+            threats.Refresh(mission, player.look.cam.transform);
         }
     }
 }

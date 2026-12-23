@@ -106,7 +106,7 @@ namespace CalmBreach
 
             bool down = Switching || grenades.Busy;
             float half = Mathf.Max(0.02f, Game.I.feel.swapTime * 0.5f);
-            hands.Drop = Mathf.MoveTowards(hands.Drop, down ? 1f : 0f, Time.deltaTime / half);
+            hands.Drop = Mathf.MoveTowards(hands.Drop, down ? 1f : 0f, Game.I.clock.PlayerDelta / half);
             if (Switching && hands.Drop >= 1f) Swap();
             // Schon kurz vor dem Ende bereit, damit der erste Schuss nicht hängt.
             shown.Ready = !Switching && !grenades.Busy && hands.Drop < 0.3f;

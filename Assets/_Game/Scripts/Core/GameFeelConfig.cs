@@ -68,14 +68,31 @@ namespace CalmBreach
         [Feel("Wurfweite (m/s)", 5f, 22f)] public float throwSpeed = 12.5f;
         [Feel("Eigene Blendung", 0f, 1f, "0 = Blendgranaten blenden dich nie")] public float selfFlash = 0.6f;
 
+        [Header("Fokus (Mausrad drücken)")]
+        [Feel("Tempo der Welt", 0.05f, 1f, "Kleiner ist langsamer")] public float focusWorld = 0.22f;
+        [Feel("Eigenes Tempo", 0.1f, 1f, "Wie schnell du in der Zeitlupe gehst, schießt und nachlädst")] public float focusPlayer = 0.5f;
+        [Feel("Dauer (s)", 2f, 30f, "So lange reicht ein voller Vorrat")] public float focusTime = 9f;
+        [Feel("Aufladen (s)", 1f, 60f)] public float focusRecharge = 16f;
+        [Feel("Vorrat je Kill", 0f, 1f)] public float focusPerKill = 0.12f;
+        [Feel("Bildwirkung", 0f, 1f, "Warme Tönung und dunkler Rand")] public float focusLook = 1f;
+
         [Header("Steuerung")]
         [Feel("Mausempfindlichkeit", 0.1f, 4f)] public float mouseSensitivity = 1f;
         [Feel("Empfindlichkeit beim Zielen", 0.2f, 1.5f)] public float aimSensitivity = 0.75f;
         [Feel("Gehen (m/s)", 2f, 8f)] public float walkSpeed = 4.4f;
         [Feel("Sprinten (m/s)", 3f, 11f)] public float sprintSpeed = 6.6f;
 
-        [Header("Gegner (wirkt erst ab dem Haus)")]
+        [Header("Gegner (im Haus)")]
+        [Feel("Bemerken (s)", 0f, 2f, "So lange musst du in Sicht sein, bis ein Gegner dich bemerkt")] public float enemyNoticeTime = 0.35f;
         [Feel("Reaktionszeit (s)", 0f, 2f, "Zeit vom Bemerken bis zum ersten Schuss")] public float enemyReactionTime = 0.8f;
+        [Feel("Trefferchance", 0f, 1f, "Anteil der Schüsse, die wirklich auf dich zielen")] public float enemyAccuracy = 0.35f;
+        [Feel("Schaden je Treffer", 0f, 50f)] public float enemyDamage = 11f;
+        [Feel("Gleichzeitige Schützen", 1f, 6f, "Alle anderen warten ab")] public float enemyAttackers = 2f;
+        [Feel("Gehör", 0f, 2f, "0 = Gegner hören nichts")] public float enemyHearing = 1f;
+
+        [Header("Gesundheit")]
+        [Feel("Pause bis zur Erholung (s)", 0f, 10f)] public float healthDelay = 3f;
+        [Feel("Erholung (s)", 0.5f, 15f, "Von fast nichts bis voll")] public float healthTime = 4f;
 
         [Header("Ton")]
         [Feel("Gesamt", 0f, 1f)] public float volumeMaster = 0.85f;

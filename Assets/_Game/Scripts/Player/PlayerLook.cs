@@ -72,7 +72,7 @@ namespace CalmBreach
         void Update()
         {
             var feel = Game.I.feel;
-            float dt = Time.deltaTime;
+            float dt = Game.I.clock.PlayerDelta;
 
             var delta = pending;
             FrameDelta = pending;

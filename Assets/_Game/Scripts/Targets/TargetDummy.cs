@@ -11,10 +11,12 @@ namespace CalmBreach
         const float PopTime = 0.28f;
 
         public float maxHealth = 100f;
+        [Tooltip("Geisel: Treffer geben keine Rückmeldung als Erfolg")] public bool friendly;
         public Hitbox[] bones;
         public Transform pelvis;
         public Transform chest;
         public Transform head;
+        [Tooltip("Färbung in der Zeitlupe")] [ColorUsage(false, true)] public Color focusColor = new Color(2.6f, 0.75f, 0.25f);
         [Tooltip("Beide Oberarme, danach beide Unterarme")] public Transform[] arms;
 
         Renderer[] renderers;
@@ -31,9 +33,16 @@ namespace CalmBreach
         float poolAt = float.PositiveInfinity;
         float pop = 1f;
         float nextThud;
-        bool wasFlashing;
+        bool wasTinted;
+
+        /// <summary>Haltung je Knochen, wird vor Atmung und Zucken angewendet.</summary>
+        public Quaternion[] Pose { get; private set; }
+        /// <summary>So tief sitzt das Becken unter der stehenden Höhe.</summary>
+        public float Drop { get; set; }
+        public float StunWeight => Mathf.SmoothStep(0f, 1f, stun);
 
         public event Action<TargetDummy> Died;
+        public event Action<TargetDummy> Hurt;
         public bool Alive { get; private set; } = true;
         public float Health => health;
         public bool Stunned => Alive && Time.time < stunnedUntil;
@@ -45,6 +54,8 @@ namespace CalmBreach
             restPositions = new Vector3[bones.Length];
             restRotations = new Quaternion[bones.Length];
             flinch = new Vector3[bones.Length];
+            Pose = new Quaternion[bones.Length];
+            for (int i = 0; i < Pose.Length; i++) Pose[i] = Quaternion.identity;
             for (int i = 0; i < bones.Length; i++)
             {
                 restPositions[i] = bones[i].transform.localPosition;
@@ -84,10 +95,13 @@ namespace CalmBreach
             if (health > 0f)
             {
                 Flinch(hit.Direction, bone);
+                Hurt?.Invoke(this);
+                if (friendly) return HitResult.None;
                 return bone.head ? HitResult.Head : HitResult.Body;
             }
 
             Fall(hit, bone);
+            if (friendly) return HitResult.None;
             return bone.head ? HitResult.HeadKill : HitResult.Kill;
         }
 
@@ -185,8 +199,9 @@ namespace CalmBreach
                     var turn = flinch[i];
                     if (bones[i].transform == chest) turn.x += breath;
                     if (stun > 0f) turn += StunPose(bones[i].transform) * Mathf.SmoothStep(0f, 1f, stun);
-                    bones[i].transform.localRotation = Quaternion.AngleAxis(turn.magnitude, turn) * restRotations[i];
+                    bones[i].transform.localRotation = Quaternion.AngleAxis(turn.magnitude, turn) * Pose[i] * restRotations[i];
                 }
+                pelvis.localPosition = restPositions[0] + Vector3.down * Drop;
 
                 if (pop < 1f)
                 {
@@ -203,8 +218,10 @@ namespace CalmBreach
             }
 
             flash = Mathf.MoveTowards(flash, 0f, dt / FlashTime);
-            if (flash > 0f || wasFlashing) ApplyFlash();
-            wasFlashing = flash > 0f;
+            float glow = Alive ? Game.I.clock.Focus * Game.I.feel.focusLook : 0f;
+            bool tinted = flash > 0f || glow > 0f;
+            if (tinted || wasTinted) ApplyTint(glow);
+            wasTinted = tinted;
         }
 
         // Vorne ist -Z, positive Drehung um X hebt die Arme nach vorn.
@@ -218,13 +235,15 @@ namespace CalmBreach
             return new Vector3(arm < 2 ? 62f : 108f, 0f, 0f);
         }
 
-        void ApplyFlash()
+        /// <summary>Kurzes Aufhellen beim Treffer. Im Fokus heben sich lebende Ziele farbig vom entsättigten Raum ab.</summary>
+        void ApplyTint(float glow)
         {
             for (int i = 0; i < renderers.Length; i++)
             {
-                if (flash > 0f)
+                if (flash > 0f || glow > 0f)
                 {
-                    block.SetColor(BaseColor, Color.Lerp(colors[i], new Color(1.7f, 1.35f, 0.95f), flash * 0.12f));
+                    var color = Color.Lerp(colors[i], focusColor, glow * 0.55f);
+                    block.SetColor(BaseColor, Color.Lerp(color, new Color(1.7f, 1.35f, 0.95f), flash * 0.12f));
                     renderers[i].SetPropertyBlock(block);
                 }
                 else renderers[i].SetPropertyBlock(null);

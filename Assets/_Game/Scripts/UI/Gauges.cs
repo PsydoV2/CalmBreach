@@ -49,6 +49,67 @@ namespace CalmBreach
         }
     }
 
+    /// <summary>Vorrat der Zeitlupe als Ring um ein Auge.</summary>
+    public sealed class FocusGauge : VisualElement
+    {
+        public Color ready = Color.white, active = Color.yellow;
+        float charge = -1f, focus;
+
+        public FocusGauge()
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("focus");
+            generateVisualContent += Draw;
+        }
+
+        public void Set(float wantedCharge, float wantedFocus)
+        {
+            if (Mathf.Abs(wantedCharge - charge) + Mathf.Abs(wantedFocus - focus) < 0.002f) return;
+            charge = wantedCharge;
+            focus = wantedFocus;
+            MarkDirtyRepaint();
+        }
+
+        void Draw(MeshGenerationContext context)
+        {
+            var painter = context.painter2D;
+            var center = contentRect.center;
+            var color = Color.Lerp(ready, active, focus);
+            if (charge < TimeController.MinCharge && focus < 0.5f) color.a *= 0.45f;
+            var faint = color;
+            faint.a *= 0.2f;
+
+            painter.lineCap = LineCap.Butt;
+            painter.lineJoin = LineJoin.Round;
+            painter.lineWidth = 6f;
+            painter.strokeColor = faint;
+            painter.BeginPath();
+            painter.Arc(center, 34f, 0f, 360f);
+            painter.Stroke();
+            if (charge > 0.005f)
+            {
+                painter.strokeColor = color;
+                painter.BeginPath();
+                painter.Arc(center, 34f, -90f, -90f + 359.9f * charge);
+                painter.Stroke();
+            }
+
+            // Auge: im Fokus weit offen
+            float open = Mathf.Lerp(8f, 14f, focus);
+            painter.lineWidth = 3f;
+            painter.lineCap = LineCap.Round;
+            painter.strokeColor = painter.fillColor = color;
+            painter.BeginPath();
+            painter.MoveTo(center + new Vector2(-18f, 0f));
+            painter.QuadraticCurveTo(center + new Vector2(0f, -open * 1.8f), center + new Vector2(18f, 0f));
+            painter.QuadraticCurveTo(center + new Vector2(0f, open * 1.8f), center + new Vector2(-18f, 0f));
+            painter.Stroke();
+            painter.BeginPath();
+            painter.Arc(center, 5.5f, 0f, 360f);
+            painter.Fill();
+        }
+    }
+
     /// <summary>Figur in der aktuellen Haltung, geneigt beim Lehnen, daneben Bögen für die eigene Lautstärke.</summary>
     public sealed class PostureGauge : VisualElement
     {

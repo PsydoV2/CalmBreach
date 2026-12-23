@@ -192,7 +192,7 @@ namespace CalmBreach
         void LateUpdate()
         {
             var feel = Game.I.feel;
-            float dt = Time.deltaTime;
+            float dt = Game.I.clock.PlayerDelta;
             float aim = Mathf.SmoothStep(0f, 1f, weapon.AimBlend);
             float calm = Mathf.Lerp(1f, 0.12f, aim);
 

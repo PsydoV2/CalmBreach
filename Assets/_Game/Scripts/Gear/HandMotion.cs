@@ -27,7 +27,7 @@ namespace CalmBreach
         void LateUpdate()
         {
             var feel = Game.I.feel;
-            float dt = Time.deltaTime;
+            float dt = Game.I.clock.PlayerDelta;
 
             var delta = look.FrameDelta;
             float side = Mathf.Clamp(-delta.x, -4f, 4f);

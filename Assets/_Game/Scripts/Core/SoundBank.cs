@@ -34,6 +34,14 @@ namespace CalmBreach
         public AudioClip ram;
         public AudioClip shieldHit;
         public AudioClip doorBurst;
+        public AudioClip doorOpen;
+        public AudioClip kick;
+        [Header("Fokus")]
+        public AudioClip focusIn;
+        public AudioClip focusOut;
+        [Header("Geiseln")]
+        public AudioClip untie;
+        public AudioClip freed;
         [Header("Granaten")]
         public AudioClip grenadePin;
         public AudioClip grenadeSpoon;

@@ -21,12 +21,13 @@ namespace CalmBreach
         [Tooltip("Bruchkante im Loch")] public Material core;
         public bool wood;
         [Tooltip("Anteil des Schadens, der nach dem Durchschuss bleibt")] [Range(0f, 1f)] public float damageFactor = 0.85f;
-        [Tooltip("Nur Vorschau im Editor, wird beim Start ersetzt")] public GameObject preview;
+        [Tooltip("Die unversehrte Fläche in einem Stück. Erst der erste Treffer legt das Raster an")] public GameObject preview;
 
         int columns, rows;
         bool[] solid, held;
         Vector2[] points;
         MeshFilter[] chunks;
+        GameObject grid;
         int chunkColumns, chunkRows;
         readonly HashSet<int> dirty = new HashSet<int>();
 
@@ -42,25 +43,40 @@ namespace CalmBreach
 
         void Awake()
         {
-            if (preview != null) preview.SetActive(false);
             columns = Mathf.Max(1, Mathf.RoundToInt(size.x / cell));
             rows = Mathf.Max(1, Mathf.RoundToInt(size.y / cell));
             solid = new bool[columns * rows];
             held = new bool[columns * rows];
-            BuildPoints();
+            for (int i = 0; i < solid.Length; i++) solid[i] = true;
+            if (preview == null) BuildGrid();
+        }
 
+        void BuildGrid()
+        {
+            BuildPoints();
+            grid = new GameObject("Raster") { layer = gameObject.layer };
+            grid.transform.SetParent(transform, false);
             chunkColumns = (columns + ChunkCells - 1) / ChunkCells;
             chunkRows = (rows + ChunkCells - 1) / ChunkCells;
             chunks = new MeshFilter[chunkColumns * chunkRows];
             for (int i = 0; i < chunks.Length; i++)
             {
                 var child = new GameObject("Feld " + i) { layer = gameObject.layer };
-                child.transform.SetParent(transform, false);
+                child.transform.SetParent(grid.transform, false);
                 chunks[i] = child.AddComponent<MeshFilter>();
                 chunks[i].sharedMesh = new Mesh();
                 child.AddComponent<MeshRenderer>().sharedMaterials = new[] { surface, core };
+                dirty.Add(i);
             }
-            Repair();
+            if (preview == null) Rebuild();
+        }
+
+        void ShowWhole(bool whole)
+        {
+            if (preview == null || preview.activeSelf == whole) return;
+            if (!whole && grid == null) BuildGrid();
+            preview.SetActive(whole);
+            if (grid != null) grid.SetActive(!whole);
         }
 
         void OnDestroy()
@@ -84,6 +100,9 @@ namespace CalmBreach
                     float jitterY = ((float)random.NextDouble() - 0.5f) * Jitter * dy;
                     if (x == 0 || x == columns) jitterX = 0f;
                     if (y == 0 || y == rows) jitterY = 0f;
+                    // An Feldgrenzen gerade, damit unversehrte Felder aus einem einzigen Block bestehen können.
+                    if (x % ChunkCells == 0) jitterX = 0f;
+                    if (y % ChunkCells == 0) jitterY = 0f;
                     points[y * (columns + 1) + x] = new Vector2(x * dx - size.x * 0.5f + jitterX, y * dy - size.y * 0.5f + jitterY);
                 }
             }
@@ -93,8 +112,10 @@ namespace CalmBreach
         {
             for (int i = 0; i < solid.Length; i++) solid[i] = true;
             HoleCells = 0;
+            if (chunks == null) return;
             for (int i = 0; i < chunks.Length; i++) dirty.Add(i);
             Rebuild();
+            ShowWhole(true);
         }
 
         /// <summary>
@@ -113,6 +134,7 @@ namespace CalmBreach
 
             if (IsOpenLocal(from) && IsOpenLocal(to)) return false;
 
+            ShowWhole(false);
             Carve(from, radius);
             Carve(to, radius * 1.25f); // Austritt reißt weiter auf
             DropIslands();
@@ -209,9 +231,12 @@ namespace CalmBreach
             coreTriangles.Clear();
 
             int startX = index % chunkColumns * ChunkCells, startY = index / chunkColumns * ChunkCells;
-            for (int y = startY; y < Mathf.Min(rows, startY + ChunkCells); y++)
-                for (int x = startX; x < Mathf.Min(columns, startX + ChunkCells); x++)
-                    if (solid[y * columns + x]) AddCell(x, y);
+            int endX = Mathf.Min(columns, startX + ChunkCells), endY = Mathf.Min(rows, startY + ChunkCells);
+            if (Intact(startX, startY, endX, endY)) AddBlock(startX, startY, endX, endY);
+            else
+                for (int y = startY; y < endY; y++)
+                    for (int x = startX; x < endX; x++)
+                        if (solid[y * columns + x]) AddBlock(x, y, x + 1, y + 1);
 
             var mesh = chunks[index].sharedMesh;
             mesh.Clear();
@@ -222,18 +247,27 @@ namespace CalmBreach
             mesh.SetTriangles(coreTriangles, 1);
         }
 
-        void AddCell(int x, int y)
+        /// <summary>Auch die Nachbarzellen müssen heil sein, sonst fehlt am Rand die Bruchkante.</summary>
+        bool Intact(int startX, int startY, int endX, int endY)
+        {
+            for (int y = Mathf.Max(0, startY - 1); y < Mathf.Min(rows, endY + 1); y++)
+                for (int x = Mathf.Max(0, startX - 1); x < Mathf.Min(columns, endX + 1); x++)
+                    if (!solid[y * columns + x]) return false;
+            return true;
+        }
+
+        void AddBlock(int x, int y, int toX, int toY)
         {
             int stride = columns + 1;
-            Vector3 a = points[y * stride + x], b = points[(y + 1) * stride + x], c = points[(y + 1) * stride + x + 1], d = points[y * stride + x + 1];
+            Vector3 a = points[y * stride + x], b = points[toY * stride + x], c = points[toY * stride + toX], d = points[y * stride + toX];
             var near = Vector3.back * (size.z * 0.5f);
             var far = -near;
 
             Quad(faceTriangles, a + near, b + near, c + near, d + near);
             Quad(faceTriangles, a + far, d + far, c + far, b + far);
             Side(x - 1, y, a + far, b + far, b + near, a + near);
-            Side(x + 1, y, d + near, c + near, c + far, d + far);
-            Side(x, y + 1, b + near, b + far, c + far, c + near);
+            Side(toX, y, d + near, c + near, c + far, d + far);
+            Side(x, toY, b + near, b + far, c + far, c + near);
             Side(x, y - 1, a + far, a + near, d + near, d + far);
         }
 

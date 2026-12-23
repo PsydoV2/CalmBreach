@@ -81,7 +81,7 @@
 .nade__key { position: absolute; left: 27px; bottom: 4px; font-size: 15px; margin: 0; padding: 0; color: var(--cream-soft); }
 
 .posture { position: absolute; left: 44px; bottom: 40px; width: 118px; height: 104px; background-color: var(--ink-soft); border-radius: 8px; }
-.tips { position: absolute; left: 186px; bottom: 40px; transition-property: opacity; transition-duration: 0.8s; background-color: var(--ink-soft); border-radius: 8px; padding: 8px 18px 8px 12px; height: 104px; justify-content: space-between; }
+.tips { position: absolute; left: 280px; bottom: 40px; transition-property: opacity; transition-duration: 0.8s; background-color: var(--ink-soft); border-radius: 8px; padding: 7px 18px 7px 12px; height: 122px; justify-content: space-between; }
 .tips--gone { opacity: 0; }
 .tip { flex-direction: row; align-items: center; height: 28px; }
 .tip .key { height: 26px; min-width: 46px; font-size: 15px; margin-right: 12px; }
@@ -89,6 +89,23 @@
 .prompt--on { opacity: 1; }
 .prompt__box { flex-direction: row; align-items: center; background-color: var(--ink-soft); border-radius: 6px; padding: 7px 14px 7px 8px; }
 .prompt__box .key { margin-right: 10px; }
+
+.prompt__fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: rgba(245, 183, 59, 0.45); border-radius: 6px; }
+.focus { position: absolute; left: 170px; bottom: 40px; width: 96px; height: 104px; background-color: var(--ink-soft); border-radius: 8px; }
+.health { position: absolute; left: 44px; bottom: 26px; width: 222px; height: 7px; background-color: var(--ink-soft); border-radius: 3px; }
+.health__bar { height: 7px; width: 100%; background-color: var(--cream); border-radius: 3px; }
+.goals { position: absolute; left: 44px; top: 40px; padding: 10px 18px 10px 14px; background-color: var(--ink-soft); border-radius: 8px; }
+.goals__line { flex-direction: row; align-items: center; height: 32px; }
+.goals__count { width: 50px; font-size: 24px; -unity-font-style: bold; margin: 0; padding: 0; -unity-text-align: middle-left; }
+
+/* --- Auswertung --- */
+.result { width: 560px; padding: 72px 56px 48px 64px; background-color: var(--ink-panel); }
+.result__title { margin-bottom: 4px; }
+.result__rank { font-size: 26px; -unity-font-style: bold; color: var(--amber); margin: 0; padding: 0; }
+.result__remark { margin: 10px 0 26px 0; }
+.result__line { flex-direction: row; justify-content: space-between; align-items: center; height: 44px; border-bottom-width: 1px; border-color: var(--line); }
+.result__value { font-size: 21px; -unity-font-style: bold; margin: 0; padding: 0; }
+.result__button { margin-top: 12px; }
 
 /* --- Pause --- */
 .pause { flex-direction: row; background-color: rgba(19, 25, 31, 0.38); }
