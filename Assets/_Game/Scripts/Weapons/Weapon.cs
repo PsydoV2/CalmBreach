@@ -107,40 +107,76 @@ namespace CalmBreach
 
             // Bewegte Puppen verschieben ihre Trefferflächen erst im nächsten Physikschritt, hier zählt das aktuelle Bild.
             Physics.SyncTransforms();
-            bool hasHit = Trace(eye.position, direction, out var hit);
-            var end = hasHit ? hit.point : eye.position + direction * data.range;
-            game.fx.Tracer(muzzle.position, end);
-
-            if (hasHit)
-            {
-                var target = hit.collider.GetComponentInParent<IHittable>();
-                game.fx.Impact(hit, direction, target != null);
-                if (target != null)
-                {
-                    game.ReportHit(target.TakeHit(new HitInfo
-                    {
-                        Point = hit.point,
-                        Normal = hit.normal,
-                        Direction = direction,
-                        Damage = data.damage,
-                        ImpactFactor = data.impactFactor
-                    }));
-                }
-            }
+            game.fx.Tracer(muzzle.position, Travel(eye.position, direction));
 
             look.Kick(data.recoilFactor);
             Fired?.Invoke();
         }
 
-        /// <summary>Exakter Strahl. Trifft er kein Ziel, hilft ein schmaler Schlauch bei knappen Fehlschüssen.</summary>
-        bool Trace(Vector3 origin, Vector3 direction, out RaycastHit hit)
+        /// <summary>Verfolgt die Kugel durch Wände und Türen, bis sie etwas aufhält. Gibt den Endpunkt zurück.</summary>
+        Vector3 Travel(Vector3 origin, Vector3 direction)
         {
-            bool direct = Physics.Raycast(origin, direction, out hit, data.range, Layers.ShotMask, QueryTriggerInteraction.Ignore);
+            var game = Game.I;
+            float damage = data.damage;
+            float left = data.range;
+
+            for (int layer = 0, guard = 0; guard < 24; guard++)
+            {
+                if (!Trace(origin, direction, left, guard == 0, out var hit)) return origin + direction * left;
+
+                Vector3 exit;
+                bool canPass = layer < data.maxLayers;
+                if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && (canPass || panel.IsOpen(hit.point)))
+                {
+                    if (panel.Punch(hit.point, direction, data.holeRadius, out exit))
+                    {
+                        game.fx.PanelPunch(panel, hit.point, exit, direction);
+                        damage *= panel.damageFactor;
+                        layer++;
+                    }
+                }
+                else if (canPass && hit.collider.TryGetComponent<Penetrable>(out var thin) && thin.TryPass(hit.collider, hit.point, direction, out var back))
+                {
+                    game.fx.Impact(hit, direction);
+                    game.fx.Impact(back, -direction);
+                    damage *= thin.damageFactor;
+                    layer++;
+                    exit = back.point;
+                }
+                else
+                {
+                    var target = hit.collider.GetComponentInParent<IHittable>();
+                    if (target == null) game.fx.Impact(hit, direction);
+                    else
+                    {
+                        game.ReportHit(target.TakeHit(new HitInfo
+                        {
+                            Point = hit.point,
+                            Normal = hit.normal,
+                            Direction = direction,
+                            Damage = damage,
+                            ImpactFactor = data.impactFactor
+                        }));
+                    }
+                    return hit.point;
+                }
+
+                left -= Vector3.Distance(origin, exit);
+                origin = exit + direction * 0.01f;
+                if (left <= 0f) return exit;
+            }
+            return origin;
+        }
+
+        /// <summary>Exakter Strahl. Trifft er kein Ziel, hilft ein schmaler Schlauch bei knappen Fehlschüssen.</summary>
+        bool Trace(Vector3 origin, Vector3 direction, float range, bool assist, out RaycastHit hit)
+        {
+            bool direct = Physics.Raycast(origin, direction, out hit, range, Layers.ShotMask, QueryTriggerInteraction.Ignore);
             if (direct && hit.collider.gameObject.layer == Layers.Target) return true;
 
             float radius = Game.I.feel.bulletAssist;
-            float reach = direct ? hit.distance : data.range;
-            if (radius > 0f && Physics.SphereCast(origin, radius, direction, out var near, reach, 1 << Layers.Target, QueryTriggerInteraction.Ignore))
+            float reach = direct ? hit.distance : range;
+            if (assist && radius > 0f && Physics.SphereCast(origin, radius, direction, out var near, reach, 1 << Layers.Target, QueryTriggerInteraction.Ignore))
             {
                 bool visible = !Physics.Linecast(origin, near.point, Layers.ShotMask & ~(1 << Layers.Target), QueryTriggerInteraction.Ignore);
                 if (visible)

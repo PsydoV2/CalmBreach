@@ -86,6 +86,43 @@ namespace CalmBreach.Tests
             yield return Capture("5_nachladen");
             yield return new WaitForSeconds(1f);
 
+            // Blut und Löcher
+            Player.motor.enabled = false;
+            Player.transform.position = new Vector3(-2.2f, 0.05f, 7.6f);
+            yield return Aim();
+            var near = Groups[0].members[0];
+            Look.LookAt(Center(Bone(near, "Brust")));
+            yield return new WaitForSeconds(0.1f);
+            yield return Capture("7_puppe_nah");
+            for (int i = 0; i < 3; i++) yield return Shoot(near, "Brust");
+            Weapon.SetAim(false);
+            yield return new WaitForSeconds(2.5f);
+            Look.LookAt(new Vector3(-4.8f, 0.5f, 11.5f));
+            yield return new WaitForSeconds(0.2f);
+            yield return Capture("8_blut");
+
+            Player.transform.position = new Vector3(-4.6f, 0.05f, 11.2f);
+            yield return Aim();
+            var random = new System.Random(4);
+            for (int i = 0; i < 26; i++)
+            {
+                bool door = i % 2 == 0;
+                Look.LookAt(new Vector3((door ? -5.75f : -4.4f) + (float)random.NextDouble() * 0.6f - 0.3f, 1.55f + (float)random.NextDouble() * 0.6f - 0.3f, 13.4f));
+                Weapon.SetTrigger(false, true);
+                yield return new WaitForSeconds(0.11f);
+            }
+            Weapon.SetAim(false);
+            Look.LookAt(new Vector3(-5f, 1.45f, 13.4f));
+            yield return new WaitForSeconds(1f);
+            yield return Capture("9_loecher");
+
+            Player.transform.position = new Vector3(1.3f, 0.05f, 10f);
+            Look.LookAt(new Vector3(1.5f, 1.4f, 20f));
+            Look.SetLean(-1f);
+            yield return new WaitForSeconds(0.4f);
+            yield return Capture("10_lehnen");
+            Look.SetLean(0f);
+
             Game.I.hud.PanelOpen = true;
             yield return Capture("6_regler");
             Assert.IsTrue(File.Exists("TestResults/6_regler.png"));

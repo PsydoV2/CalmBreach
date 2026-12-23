@@ -2,11 +2,12 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Blickrichtung, Kamera-Rückstoß, Wackeln und Sichtfeld.</summary>
+    /// <summary>Blickrichtung, Lehnen, Kamera-Rückstoß, Wackeln und Sichtfeld.</summary>
     [DefaultExecutionOrder(-90)]
     public sealed class PlayerLook : MonoBehaviour
     {
         const float DegreesPerCount = 0.06f;
+        const float HeadRadius = 0.16f;
 
         public Transform body;
         public Camera cam;
@@ -18,6 +19,9 @@ namespace CalmBreach
         Vector2 recoilTarget;   // x = hoch, y = seitlich
         Vector2 recoilCurrent;
         float trauma;
+        float leanInput;
+        float lean;
+        Vector3 eyeRest;
 
         public Vector2 Recoil => recoilCurrent;
         /// <summary>Blickbewegung dieses Frames in Grad, für das Mitschwingen der Waffe.</summary>
@@ -27,7 +31,13 @@ namespace CalmBreach
         {
             yaw = body.eulerAngles.y;
             pitch = 0f;
+            eyeRest = cam.transform.localPosition;
         }
+
+        /// <summary>-1 = links, 1 = rechts.</summary>
+        public void SetLean(float direction) => leanInput = Mathf.Clamp(direction, -1f, 1f);
+
+        public float Lean => lean;
 
         public void AddLook(Vector2 mouseDelta)
         {
@@ -84,15 +94,33 @@ namespace CalmBreach
             trauma = Mathf.Max(0f, trauma - feel.shakeFalloff * trauma * dt - 0.05f * dt);
             float t = Time.time * feel.shakeFrequency;
             var shake = new Vector3(Noise(0f, t), Noise(17f, t), Noise(43f, t)) * (feel.shakeAngle * trauma);
+            UpdateLean(dt);
             ApplyRotation(shake);
 
             cam.fieldOfView = VerticalFov(Mathf.Lerp(feel.fovHip, feel.fovAim, weapon.AimBlend));
         }
 
+        void UpdateLean(float dt)
+        {
+            var feel = Game.I.feel;
+            lean = Mathf.MoveTowards(lean, leanInput, dt / Mathf.Max(0.01f, feel.leanTime));
+
+            // Vor einer Wand endet das Lehnen, bevor die Kamera hineinragt.
+            float offset = LeanCurve * feel.leanOffset;
+            var origin = body.TransformPoint(eyeRest);
+            var side = body.right * Mathf.Sign(offset);
+            const int mask = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
+            if (Physics.SphereCast(origin, HeadRadius, side, out var hit, Mathf.Abs(offset), mask, QueryTriggerInteraction.Ignore))
+                offset = Mathf.Sign(offset) * hit.distance;
+            cam.transform.localPosition = eyeRest + new Vector3(offset, -0.07f * Mathf.Abs(LeanCurve), 0f);
+        }
+
+        float LeanCurve => Mathf.Sign(lean) * Mathf.SmoothStep(0f, 1f, Mathf.Abs(lean));
+
         void ApplyRotation(Vector3 shake)
         {
             body.rotation = Quaternion.Euler(0f, yaw, 0f);
-            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x, recoilCurrent.y + shake.y, shake.z);
+            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x, recoilCurrent.y + shake.y, shake.z - LeanCurve * Game.I.feel.leanAngle);
         }
 
         static float Noise(float seed, float t) => Mathf.PerlinNoise(seed, t) * 2f - 1f;

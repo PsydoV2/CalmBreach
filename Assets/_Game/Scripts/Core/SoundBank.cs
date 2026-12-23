@@ -9,10 +9,12 @@ namespace CalmBreach
         public AudioClip[] hit;
         public AudioClip headshot;
         public AudioClip kill;
-        public AudioClip slowMotion;
         public AudioClip[] casing;
         public AudioClip[] impact;
         public AudioClip[] impactMetal;
+        public AudioClip[] impactDrywall;
+        public AudioClip[] impactWood;
+        public AudioClip[] impactBody;
         public AudioClip[] shatter;
         public AudioClip[] bodyFall;
         public AudioClip[] footstep;

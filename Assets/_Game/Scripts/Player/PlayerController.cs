@@ -13,6 +13,7 @@ namespace CalmBreach
 
         GameInput input;
         bool waitForFireRelease;
+        bool menuWasOpen;
 
         void OnEnable()
         {
@@ -64,6 +65,7 @@ namespace CalmBreach
             {
                 motor.SetInput(Vector2.zero, false, false);
                 weapon.SetTrigger(false, false);
+                look.SetLean(0f);
                 return;
             }
 
@@ -73,14 +75,20 @@ namespace CalmBreach
             bool sprint = input.Sprint.IsPressed() && move.y > 0.1f && !aim && !fire;
 
             look.AddLook(input.LookDelta);
+            look.SetLean(sprint ? 0f : input.Lean);
             motor.SetInput(move, sprint, input.Jump.WasPressedThisFrame());
             weapon.SetAim(aim);
             weapon.SetTrigger(fire, input.Fire.WasPressedThisFrame() && !waitForFireRelease);
             if (input.Reload.WasPressedThisFrame()) weapon.Reload();
-            if (input.ResetTargets.WasPressedThisFrame())
-                foreach (var group in targetGroups) group.ResetAll();
+            if (input.ResetTargets.WasPressedThisFrame()) ResetRange();
         }
 
-        bool menuWasOpen;
+        /// <summary>Puppen aufstellen, Wände flicken, Blut und Einschüsse entfernen.</summary>
+        public void ResetRange()
+        {
+            Game.I.fx.ClearDecals();
+            foreach (var group in targetGroups) group.ResetAll();
+            foreach (var panel in FindObjectsByType<PerforatedPanel>()) panel.Repair();
+        }
     }
 }

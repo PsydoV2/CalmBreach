@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Zielpuppe: zuckt bei Treffern, fällt als Ragdoll in Schussrichtung und kann wieder aufgestellt werden.</summary>
+    /// <summary>Zielpuppe: das getroffene Körperteil zuckt, sie blutet, fällt als Ragdoll in Schussrichtung und kann wieder aufgestellt werden.</summary>
     public sealed class TargetDummy : MonoBehaviour
     {
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -22,7 +22,8 @@ namespace CalmBreach
         Quaternion[] restRotations;
         float health;
         float flash;
-        Vector3 flinch;
+        Vector3[] flinch;
+        float poolAt = float.PositiveInfinity;
         float pop = 1f;
         float nextThud;
         bool wasFlashing;
@@ -36,12 +37,14 @@ namespace CalmBreach
             health = maxHealth;
             restPositions = new Vector3[bones.Length];
             restRotations = new Quaternion[bones.Length];
+            flinch = new Vector3[bones.Length];
             for (int i = 0; i < bones.Length; i++)
             {
                 restPositions[i] = bones[i].transform.localPosition;
                 restRotations[i] = bones[i].transform.localRotation;
                 bones[i].body.solverIterations = 14;
-                bones[i].body.maxAngularVelocity = 25f;
+                bones[i].body.solverVelocityIterations = 4;
+                bones[i].body.maxAngularVelocity = 30f;
                 bones[i].body.maxDepenetrationVelocity = 3f;
             }
 
@@ -55,18 +58,22 @@ namespace CalmBreach
         public HitResult TakeHit(in HitInfo hit, Hitbox bone)
         {
             flash = 1f;
+            var game = Game.I;
+            game.fx.Blood(hit.Point, hit.Direction, bone.head ? 1.5f : 1f);
+            game.fx.Wound(hit.Point, hit.Normal, bone.transform);
+            game.sound.Play(game.sounds.impactBody, game.feel.volumeFeedback * 0.8f, 0.1f, hit.Point);
+
             if (!Alive)
             {
                 // Liegende Puppen reagieren noch, geben aber keine Trefferwertung mehr.
-                bone.body.AddForceAtPosition(hit.Direction * (Game.I.feel.ragdollForce * 0.4f), hit.Point, ForceMode.VelocityChange);
+                bone.body.AddForceAtPosition(hit.Direction * (game.feel.ragdollForce * 0.55f), hit.Point, ForceMode.VelocityChange);
                 return HitResult.None;
             }
 
             health -= hit.Damage * bone.damageFactor;
             if (health > 0f)
             {
-                var axis = transform.InverseTransformDirection(Vector3.Cross(Vector3.up, hit.Direction));
-                flinch = axis * 16f;
+                Flinch(hit.Direction, bone);
                 return bone.head ? HitResult.Head : HitResult.Body;
             }
 
@@ -86,14 +93,34 @@ namespace CalmBreach
             SetPhysics(true);
             foreach (var part in bones) part.body.linearVelocity = push;
             bone.body.AddForceAtPosition(hit.Direction * force, hit.Point, ForceMode.VelocityChange);
+
+            // Drall: Der Körper dreht sich weg und die Beine knicken ein, statt wie ein Brett umzufallen.
+            var chestBody = chest.GetComponent<Rigidbody>();
+            float side = Mathf.Sign(Vector3.Dot(Vector3.Cross(hit.Direction, hit.Point - chestBody.worldCenterOfMass), Vector3.up));
+            chestBody.AddTorque(Vector3.Cross(Vector3.up, hit.Direction) * feel.ragdollSpin + Vector3.up * (side * feel.ragdollSpin * UnityEngine.Random.Range(0.4f, 1.2f)), ForceMode.VelocityChange);
+            foreach (var part in bones)
+                if (part.damageFactor < 1f) part.body.AddTorque(UnityEngine.Random.insideUnitSphere * feel.ragdollSpin, ForceMode.VelocityChange);
+
+            poolAt = Time.time + 1.1f;
             nextThud = Time.time + 0.12f;
             Died?.Invoke(this);
+        }
+
+        /// <summary>Das getroffene Teil schlägt aus, der Oberkörper geht etwas mit.</summary>
+        void Flinch(Vector3 direction, Hitbox bone)
+        {
+            var axis = transform.InverseTransformDirection(Vector3.Cross(Vector3.up, direction)) * Game.I.feel.flinchAngle;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (bones[i] == bone) flinch[i] += axis * (bone.damageFactor < 1f ? 1.4f : 0.7f);
+                else if (bones[i].transform == chest) flinch[i] += axis * 0.35f;
+            }
         }
 
         public void OnBoneCollision(Collision collision)
         {
             if (Alive || Time.time < nextThud || collision.relativeVelocity.sqrMagnitude < 4f) return;
-            nextThud = Time.time + 0.35f;
+            nextThud = Time.time + 0.3f;
             var contact = collision.GetContact(0);
             Game.I.sound.Play(Game.I.sounds.bodyFall, Game.I.feel.volumeMechanics * 0.8f, 0.1f, contact.point);
             Game.I.fx.Dust(contact.point, contact.normal, 5);
@@ -102,11 +129,15 @@ namespace CalmBreach
         /// <summary>Stellt die Puppe an ihrem Platz wieder auf.</summary>
         public void StandUp()
         {
+            Game.I.fx.ReleaseWounds(transform);
+            poolAt = float.PositiveInfinity;
             SetPhysics(false);
             for (int i = 0; i < bones.Length; i++)
+            {
                 bones[i].transform.SetLocalPositionAndRotation(restPositions[i], restRotations[i]);
+                flinch[i] = Vector3.zero;
+            }
             health = maxHealth;
-            flinch = Vector3.zero;
             pop = 0f;
             pelvis.localScale = Vector3.one * 0.01f;
             Alive = true;
@@ -128,9 +159,15 @@ namespace CalmBreach
 
             if (Alive)
             {
-                flinch = Vector3.Lerp(flinch, Vector3.zero, 1f - Mathf.Exp(-9f * dt));
+                float recover = 1f - Mathf.Exp(-8f * dt);
                 float breath = Mathf.Sin(Time.time * 1.6f + transform.position.x) * 1.2f;
-                chest.localRotation = Quaternion.Euler(flinch + new Vector3(breath, 0f, 0f));
+                for (int i = 0; i < bones.Length; i++)
+                {
+                    flinch[i] = Vector3.Lerp(flinch[i], Vector3.zero, recover);
+                    var turn = flinch[i];
+                    if (bones[i].transform == chest) turn.x += breath;
+                    bones[i].transform.localRotation = Quaternion.AngleAxis(turn.magnitude, turn) * restRotations[i];
+                }
 
                 if (pop < 1f)
                 {
@@ -138,6 +175,12 @@ namespace CalmBreach
                     float p = pop - 1f;
                     pelvis.localScale = Vector3.one * Mathf.Max(0.01f, 1f + 2.7f * p * p * p + 1.7f * p * p);
                 }
+            }
+
+            if (Time.time >= poolAt)
+            {
+                poolAt = float.PositiveInfinity;
+                Game.I.fx.Pool(chest.position);
             }
 
             flash = Mathf.MoveTowards(flash, 0f, dt / FlashTime);
@@ -151,7 +194,7 @@ namespace CalmBreach
             {
                 if (flash > 0f)
                 {
-                    block.SetColor(BaseColor, Color.Lerp(colors[i], new Color(1.7f, 1.35f, 0.95f), flash * 0.6f));
+                    block.SetColor(BaseColor, Color.Lerp(colors[i], new Color(1.7f, 1.35f, 0.95f), flash * 0.12f));
                     renderers[i].SetPropertyBlock(block);
                 }
                 else renderers[i].SetPropertyBlock(null);

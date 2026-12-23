@@ -2,20 +2,18 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Spielt Geräusche aus einem festen Pool ab und senkt in Zeitlupe die Tonhöhe.</summary>
+    /// <summary>Spielt Geräusche aus einem festen Pool ab.</summary>
     public sealed class AudioDirector : MonoBehaviour
     {
         const int PoolSize = 40;
 
         AudioSource[] pool;
-        float[] basePitch;
         AudioSource ambience;
         int next;
 
         void Awake()
         {
             pool = new AudioSource[PoolSize];
-            basePitch = new float[PoolSize];
             for (int i = 0; i < PoolSize; i++)
             {
                 var child = new GameObject("Stimme " + i);
@@ -26,7 +24,6 @@ namespace CalmBreach
                 pool[i].rolloffMode = AudioRolloffMode.Linear;
                 pool[i].minDistance = 2f;
                 pool[i].maxDistance = 45f;
-                basePitch[i] = 1f;
             }
 
             ambience = gameObject.AddComponent<AudioSource>();
@@ -44,13 +41,7 @@ namespace CalmBreach
             var feel = Game.I.feel;
             AudioListener.volume = feel.volumeMaster;
             ambience.volume = feel.volumeAmbience;
-
-            float slow = SlowPitch();
-            for (int i = 0; i < PoolSize; i++)
-                if (pool[i].isPlaying) pool[i].pitch = basePitch[i] * slow;
         }
-
-        static float SlowPitch() => Mathf.Lerp(Game.I.feel.slowPitch, 1f, Mathf.InverseLerp(0.05f, 1f, Game.I.clock.SlowFactor));
 
         public void Play(AudioClip[] clips, float volume, float jitter, Vector3? at = null)
         {
@@ -62,13 +53,11 @@ namespace CalmBreach
         {
             if (clip == null || volume <= 0f) return;
 
-            int slot = FindSlot();
-            var source = pool[slot];
-            basePitch[slot] = 1f + Random.Range(-jitter, jitter);
+            var source = pool[FindSlot()];
             source.Stop();
             source.clip = clip;
             source.volume = volume;
-            source.pitch = basePitch[slot] * SlowPitch();
+            source.pitch = 1f + Random.Range(-jitter, jitter);
             source.spatialBlend = at.HasValue ? 1f : 0f;
             source.transform.position = at ?? transform.position;
             source.Play();

@@ -53,7 +53,7 @@ namespace CalmBreach
             ammo.style.unityFontStyleAndWeight = FontStyle.Bold;
             root.Add(ammo);
 
-            var hint = new Label("WASD Laufen · Shift Sprint · Rechts Zielen · Links Schießen · R Nachladen · T Puppen aufstellen · Tab Regler · Esc Pause") { pickingMode = PickingMode.Ignore };
+            var hint = new Label("WASD Laufen · Shift Sprint · Rechts Zielen · Links Schießen · Q/E Lehnen · R Nachladen · T Alles zurücksetzen · Tab Regler · Esc Pause") { pickingMode = PickingMode.Ignore };
             hint.style.position = Position.Absolute;
             hint.style.left = 28f;
             hint.style.bottom = 32f;

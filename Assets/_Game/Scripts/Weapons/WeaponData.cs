@@ -18,6 +18,10 @@ namespace CalmBreach
         [Tooltip("Streuung aus der Hüfte in Grad")] [Range(0f, 5f)] public float hipSpread = 0.7f;
         [Tooltip("Streuung beim Zielen in Grad")] [Range(0f, 1f)] public float aimSpread = 0.02f;
 
+        [Header("Durchschlag")]
+        [Tooltip("Wie viele Schichten (Wand, Tür, Leiste) eine Kugel schafft")] [Range(0, 8)] public int maxLayers = 4;
+        [Tooltip("Lochradius in Trockenbau und Türen in Metern")] [Range(0.01f, 0.3f)] public float holeRadius = 0.034f;
+
         [Header("Gefühl (Faktor auf GameFeelConfig)")]
         [Range(0f, 4f)] public float recoilFactor = 1f;
         [Range(0f, 4f)] public float impactFactor = 1f;

@@ -83,6 +83,119 @@ namespace CalmBreach.EditorTools
             });
         }
 
+        /// <summary>Konvexes Seitenprofil (x = vorne/hinten, y = oben/unten), quer ausgezogen, mit gebrochenen Kanten.</summary>
+        public static Mesh Profile(string name, Vector2[] outline, float width, float chamfer = 0.004f)
+        {
+            return Cached(FormattableString($"Profil_{name}_{width:0.####}"), () =>
+            {
+                var center = Vector2.zero;
+                foreach (var p in outline) center += p / outline.Length;
+                float reach = 0f;
+                foreach (var p in outline) reach = Mathf.Max(reach, (p - center).magnitude);
+                float shrink = 1f - chamfer / reach * 1.4f;
+
+                Vector3[] Loop(float x, float scale)
+                {
+                    var loop = new Vector3[outline.Length];
+                    for (int i = 0; i < loop.Length; i++)
+                    {
+                        var p = center + (outline[i] - center) * scale;
+                        loop[i] = new Vector3(x, p.y, p.x);
+                    }
+                    return loop;
+                }
+
+                float half = width * 0.5f;
+                var loops = new[] { Loop(-half, shrink), Loop(-half + chamfer, 1f), Loop(half - chamfer, 1f), Loop(half, shrink) };
+                var faces = new List<Vector3[]> { loops[0], loops[3] };
+                for (int ring = 0; ring < 3; ring++)
+                    for (int i = 0; i < outline.Length; i++)
+                    {
+                        int n = (i + 1) % outline.Length;
+                        faces.Add(new[] { loops[ring][i], loops[ring][n], loops[ring + 1][n], loops[ring + 1][i] });
+                    }
+                return Convex(faces);
+            });
+        }
+
+        /// <summary>Rechteckiger Rahmen mit abgeschrägten Ecken, offen entlang Z.</summary>
+        public static Mesh Frame(float width, float height, float corner, float wall, float depth)
+        {
+            Vector2[] Loop(float w, float h, float c) => new[]
+            {
+                new Vector2(-w + c, -h), new Vector2(w - c, -h), new Vector2(w, -h + c), new Vector2(w, h - c),
+                new Vector2(w - c, h), new Vector2(-w + c, h), new Vector2(-w, h - c), new Vector2(-w, -h + c)
+            };
+            return Cached(FormattableString($"Rahmen_{width:0.####}_{height:0.####}_{corner:0.####}_{wall:0.####}_{depth:0.####}"), () =>
+                Hollow(Loop(width * 0.5f, height * 0.5f, corner), Loop(width * 0.5f - wall, height * 0.5f - wall, corner * 0.7f), depth));
+        }
+
+        /// <summary>Rohr oder flacher Ring, offen entlang Z.</summary>
+        public static Mesh Ring(int sides, float outer, float inner, float depth)
+        {
+            Vector2[] Loop(float radius)
+            {
+                var loop = new Vector2[sides];
+                for (int i = 0; i < sides; i++)
+                {
+                    float angle = (i + 0.5f) / sides * Mathf.PI * 2f;
+                    loop[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                }
+                return loop;
+            }
+            return Cached(FormattableString($"Ring_{sides}_{outer:0.#####}_{inner:0.#####}_{depth:0.#####}"), () => Hollow(Loop(outer), Loop(inner), depth));
+        }
+
+        /// <summary>Flacher Spritzer mit Zacken und einzelnen Tropfen, Oberseite nach +Y, Durchmesser etwa 1.</summary>
+        public static Mesh Splat(int seed, bool round)
+        {
+            return Cached($"Spritzer_{seed}", () =>
+            {
+                var random = new System.Random(seed * 7919);
+                float Next(float min, float max) => min + (max - min) * (float)random.NextDouble();
+                var shape = new Shape();
+
+                void Blob(Vector2 center, float radius, int corners, float rough)
+                {
+                    var loop = new Vector3[corners];
+                    for (int i = 0; i < corners; i++)
+                    {
+                        float angle = (i + Next(-0.25f, 0.25f)) / corners * Mathf.PI * 2f;
+                        float reach = radius * (i % 2 == 0 ? 1f : Next(1f - rough, 1f - rough * 0.4f));
+                        loop[i] = new Vector3(center.x + Mathf.Cos(angle) * reach, 0f, center.y + Mathf.Sin(angle) * reach);
+                    }
+                    for (int i = 0; i < corners; i++)
+                        shape.Add(Vector3.up, new Vector3(center.x, 0f, center.y), loop[i], loop[(i + 1) % corners]);
+                }
+
+                Blob(Vector2.zero, round ? 0.42f : 0.32f, round ? 18 : 16, round ? 0.22f : 0.6f);
+                for (int i = 0; i < (round ? 3 : 8); i++)
+                {
+                    float angle = Next(0f, Mathf.PI * 2f);
+                    Blob(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Next(0.33f, 0.52f), Next(0.02f, 0.065f), 6, 0.2f);
+                }
+                return shape.ToMesh();
+            });
+        }
+
+        static Mesh Hollow(Vector2[] outer, Vector2[] inner, float depth)
+        {
+            var shape = new Shape();
+            Vector3 At(Vector2 p, float z) => new Vector3(p.x, p.y, z);
+            float half = depth * 0.5f;
+            for (int i = 0; i < outer.Length; i++)
+            {
+                int n = (i + 1) % outer.Length;
+                var side = outer[n] - outer[i];
+                var outward = new Vector3(side.y, -side.x, 0f).normalized; // Umlauf gegen den Uhrzeigersinn
+                shape.Add(outward, At(outer[i], -half), At(outer[n], -half), At(outer[n], half), At(outer[i], half));
+                shape.Add(-outward, At(inner[i], -half), At(inner[n], -half), At(inner[n], half), At(inner[i], half));
+                shape.Add(Vector3.back, At(outer[i], -half), At(outer[n], -half), At(inner[n], -half), At(inner[i], -half));
+                shape.Add(Vector3.forward, At(outer[i], half), At(outer[n], half), At(inner[n], half), At(inner[i], half));
+            }
+            return shape.ToMesh();
+        }
+
         /// <summary>Doppelpyramide, für Funken, Splitter und Mündungsfeuer.</summary>
         public static Mesh Diamond(Vector3 size)
         {
@@ -135,18 +248,42 @@ namespace CalmBreach.EditorTools
             return cache[key] = mesh;
         }
 
-        // Alle Formen sind konvex um den Ursprung, deshalb lässt sich die Außenseite eindeutig bestimmen.
+        // Bei konvexen Formen zeigt jede Fläche vom Mittelpunkt weg, damit ist die Außenseite eindeutig.
         static Mesh Convex(List<Vector3[]> faces)
         {
-            var vertices = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var triangles = new List<int>();
+            var middle = Vector3.zero;
+            int count = 0;
+            foreach (var face in faces)
+                foreach (var corner in face)
+                {
+                    middle += corner;
+                    count++;
+                }
+            middle /= count;
+
+            var shape = new Shape();
             foreach (var face in faces)
             {
-                var normal = Vector3.Cross(face[1] - face[0], face[2] - face[0]).normalized;
                 var center = Vector3.zero;
-                foreach (var corner in face) center += corner;
-                bool flip = Vector3.Dot(normal, center) < 0f;
+                foreach (var corner in face) center += corner / face.Length;
+                shape.Add(center - middle, face);
+            }
+            return shape.ToMesh();
+        }
+
+        /// <summary>Sammelt Flächen mit harten Kanten. Die Umlaufrichtung ergibt sich aus der gewünschten Außenseite.</summary>
+        sealed class Shape
+        {
+            readonly List<Vector3> vertices = new List<Vector3>();
+            readonly List<Vector3> normals = new List<Vector3>();
+            readonly List<int> triangles = new List<int>();
+
+            public void Add(Vector3 outward, params Vector3[] face)
+            {
+                var normal = Vector3.zero;
+                for (int i = 1; i < face.Length - 1; i++) normal += Vector3.Cross(face[i] - face[0], face[i + 1] - face[0]);
+                normal /= Mathf.Max(normal.magnitude, 1e-20f); // Vector3.normalized rundet winzige Flächen auf null
+                bool flip = Vector3.Dot(normal, outward) < 0f;
                 if (flip) normal = -normal;
 
                 int start = vertices.Count;
@@ -163,12 +300,15 @@ namespace CalmBreach.EditorTools
                 }
             }
 
-            var mesh = new Mesh();
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateBounds();
-            return mesh;
+            public Mesh ToMesh()
+            {
+                var mesh = new Mesh();
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(normals);
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateBounds();
+                return mesh;
+            }
         }
     }
 }

@@ -21,8 +21,8 @@ namespace CalmBreach
 
         [Header("Teile")]
         public Transform sight;
-        public Transform sightDot;
-        public float sightRadius = 0.02f;
+        [Tooltip("Ring und Punkt, gebaut für 1 m Abstand")] public Transform reticle;
+        public float sightRadius = 0.021f;
         public Transform magazine;
         public Transform bolt;
         public Transform leftHand;
@@ -135,7 +135,7 @@ namespace CalmBreach
             if (!weapon.Reloading) bolt.localPosition = boltRest + Vector3.back * (0.055f * boltKick);
 
             UpdateFlash(dt);
-            UpdateSightDot();
+            UpdateReticle();
         }
 
         Vector3 AnimateReload(out Vector3 euler)
@@ -192,17 +192,18 @@ namespace CalmBreach
             flashLight.enabled = false;
         }
 
-        /// <summary>Wie bei einem echten Leuchtpunktvisier liegt der Punkt immer auf der Schusslinie, egal wie die Waffe steht.</summary>
-        void UpdateSightDot()
+        /// <summary>Wie bei einem echten Holovisier liegt das Absehen immer auf der Schusslinie, egal wie die Waffe steht.</summary>
+        void UpdateReticle()
         {
             var eye = weapon.eye;
             var plane = new Plane(sight.forward, sight.position);
             var ray = new Ray(eye.position, eye.forward);
             bool visible = plane.Raycast(ray, out float distance) && Vector3.Distance(ray.GetPoint(distance), sight.position) < sightRadius;
-            sightDot.gameObject.SetActive(visible && weapon.AimBlend > 0.4f);
+            visible &= weapon.AimBlend > 0.4f;
+            reticle.gameObject.SetActive(visible);
             if (!visible) return;
-            sightDot.SetPositionAndRotation(ray.GetPoint(distance), eye.rotation);
-            sightDot.localScale = Vector3.one * Game.I.feel.sightDotSize;
+            reticle.SetPositionAndRotation(ray.GetPoint(distance), eye.rotation);
+            reticle.localScale = Vector3.one * (distance * Game.I.feel.reticleSize);
         }
 
         /// <summary>Gedämpfte Feder, unabhängig von der Bildrate.</summary>

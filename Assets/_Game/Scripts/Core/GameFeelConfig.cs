@@ -31,14 +31,11 @@ namespace CalmBreach
         [Feel("Hitstop Kill (ms)", 0f, 150f)] public float hitstopKillMs = 40f;
         [Feel("Hitmarker-Dauer (s)", 0.05f, 0.6f)] public float hitmarkerTime = 0.2f;
         [Feel("Trefferhilfe (m)", 0f, 0.2f, "Knappe Fehlschüsse zählen noch. 0 = aus")] public float bulletAssist = 0.04f;
-        [Feel("Ragdoll-Wucht (m/s)", 0f, 15f)] public float ragdollForce = 6f;
-        [Feel("Ragdoll-Auftrieb (m/s)", 0f, 5f)] public float ragdollLift = 1.1f;
-
-        [Header("Zeitlupe (letzter Gegner im Raum)")]
-        [Feel("Dauer (s)", 0f, 2f)] public float slowDuration = 0.5f;
-        [Feel("Tempo", 0.05f, 1f, "0,25 = Viertelgeschwindigkeit")] public float slowScale = 0.25f;
-        [Feel("Ausblenden (s)", 0f, 1f)] public float slowBlendOut = 0.2f;
-        [Feel("Tonhöhe", 0.3f, 1f, "Tonhöhe der Geräusche in Zeitlupe")] public float slowPitch = 0.65f;
+        [Feel("Ragdoll-Wucht (m/s)", 0f, 15f)] public float ragdollForce = 7.5f;
+        [Feel("Ragdoll-Auftrieb (m/s)", 0f, 5f)] public float ragdollLift = 1.3f;
+        [Feel("Ragdoll-Drall", 0f, 12f, "Wie stark der Körper beim Fallen verdreht")] public float ragdollSpin = 4f;
+        [Feel("Zucken bei Treffern (Grad)", 0f, 60f)] public float flinchAngle = 26f;
+        [Feel("Blutmenge", 0f, 3f, "0 = aus")] public float bloodAmount = 1f;
 
         [Header("Kamera")]
         [Feel("Wackeln pro Schuss", 0f, 1f)] public float shakePerShot = 0.16f;
@@ -49,9 +46,14 @@ namespace CalmBreach
         [Feel("Sichtfeld (Grad)", 60f, 100f)] public float fovHip = 75f;
         [Feel("Sichtfeld Zielen (Grad)", 35f, 75f)] public float fovAim = 55f;
         [Feel("Anlegezeit (s)", 0.03f, 0.4f)] public float aimTime = 0.13f;
-        [Feel("Leuchtpunkt-Größe", 0.5f, 4f)] public float sightDotSize = 1.5f;
+        [Feel("Absehen-Größe", 0.4f, 3f, "Ring und Punkt im Visier")] public float reticleSize = 1f;
         [Feel("Waffe schwingt mit", 0f, 3f)] public float swayAmount = 1f;
         [Feel("Gangbewegung", 0f, 3f)] public float bobAmount = 1f;
+
+        [Header("Lehnen (Q und E)")]
+        [Feel("Neigung (Grad)", 0f, 30f)] public float leanAngle = 13f;
+        [Feel("Versatz (m)", 0f, 0.8f)] public float leanOffset = 0.45f;
+        [Feel("Lehnzeit (s)", 0.03f, 0.5f)] public float leanTime = 0.16f;
 
         [Header("Steuerung")]
         [Feel("Mausempfindlichkeit", 0.1f, 4f)] public float mouseSensitivity = 1f;
@@ -67,7 +69,8 @@ namespace CalmBreach
         [Feel("Schuss", 0f, 1f)] public float volumeShot = 0.8f;
         [Feel("Raumhall", 0f, 1f)] public float volumeTail = 0.6f;
         [Feel("Treffer und Kill", 0f, 1f)] public float volumeFeedback = 0.7f;
-        [Feel("Mechanik und Hülsen", 0f, 1f)] public float volumeMechanics = 0.65f;
+        [Feel("Mechanik und Einschläge", 0f, 1f)] public float volumeMechanics = 0.65f;
+        [Feel("Hülsen", 0f, 1f)] public float volumeCasings = 0.3f;
         [Feel("Umgebung", 0f, 1f)] public float volumeAmbience = 0.35f;
 
         /// <summary>Alle regelbaren Felder in Reihenfolge der Deklaration.</summary>

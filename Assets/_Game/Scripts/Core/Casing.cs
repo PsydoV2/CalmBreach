@@ -6,6 +6,8 @@ namespace CalmBreach
     public sealed class Casing : MonoBehaviour
     {
         const float Lifetime = 7f;
+        const float SoundGap = 0.045f;
+        static float lastSound;
 
         public Rigidbody body;
         float hideAt;
@@ -30,9 +32,13 @@ namespace CalmBreach
 
         void OnCollisionEnter(Collision collision)
         {
-            if (bounces++ > 1) return;
+            // Höchstens drei echte Aufschläge, leiser je langsamer. Der Mindestabstand hält Dauerfeuer ruhig.
+            float speed = collision.relativeVelocity.magnitude;
+            if (bounces > 2 || speed < 0.5f || Mathf.Abs(Time.time - lastSound) < SoundGap) return;
+            bounces++;
+            lastSound = Time.time;
             var game = Game.I;
-            game.sound.Play(game.sounds.casing, game.feel.volumeMechanics * (bounces == 1 ? 0.5f : 0.25f), 0.12f, transform.position);
+            game.sound.Play(game.sounds.casing, game.feel.volumeCasings * Mathf.Clamp01(speed / 5f), 0.1f, transform.position);
         }
     }
 }

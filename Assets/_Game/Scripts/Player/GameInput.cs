@@ -8,7 +8,7 @@ namespace CalmBreach
     {
         readonly InputActionMap map = new InputActionMap("Spiel");
 
-        public readonly InputAction Move, Look, Fire, Aim, Sprint, Jump, Reload, ResetTargets, Panel, Pause;
+        public readonly InputAction Move, Look, Fire, Aim, Sprint, Jump, Reload, LeanLeft, LeanRight, ResetTargets, Panel, Pause;
 
         public GameInput()
         {
@@ -22,6 +22,8 @@ namespace CalmBreach
             Sprint = map.AddAction("Sprint", InputActionType.Button, "<Keyboard>/leftShift");
             Jump = map.AddAction("Jump", InputActionType.Button, "<Keyboard>/space");
             Reload = map.AddAction("Reload", InputActionType.Button, "<Keyboard>/r");
+            LeanLeft = map.AddAction("LeanLeft", InputActionType.Button, "<Keyboard>/q");
+            LeanRight = map.AddAction("LeanRight", InputActionType.Button, "<Keyboard>/e");
             ResetTargets = map.AddAction("ResetTargets", InputActionType.Button, "<Keyboard>/t");
             Panel = map.AddAction("Panel", InputActionType.Button, "<Keyboard>/tab");
             Panel.AddBinding("<Keyboard>/f1");
@@ -29,6 +31,8 @@ namespace CalmBreach
             map.Enable();
         }
 
+        /// <summary>-1 = links, 1 = rechts, beide Tasten zusammen heben sich auf.</summary>
+        public float Lean => (LeanRight.IsPressed() ? 1f : 0f) - (LeanLeft.IsPressed() ? 1f : 0f);
         public Vector2 LookDelta => Look.ReadValue<Vector2>();
 
         public void Dispose()
