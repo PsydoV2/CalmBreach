@@ -58,6 +58,13 @@ namespace CalmBreach
             ApplyRotation(Vector3.zero);
         }
 
+        /// <summary>Dreht den Blick mit, ohne die Bewegung der Maus zu ersetzen.</summary>
+        public void Turn(float right, float up)
+        {
+            yaw += right;
+            pitch += up;
+        }
+
         public void Kick(float factor)
         {
             var feel = Game.I.feel;

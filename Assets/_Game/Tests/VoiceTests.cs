@@ -61,7 +61,13 @@ namespace CalmBreach.Tests
             var enemy = Only("Wohnzimmer 1", -5f, 6f, 180f);
             Stand(0f, -7f, Vector3.zero);
             yield return null;
-            Assert.IsFalse(Playing(Sounds.stepWood, Sounds.stepCarpet, Sounds.stepConcrete), "im Stehen still");
+            // Der letzte Schritt der eben noch laufenden Streife klingt sonst herein.
+            foreach (var source in Object.FindObjectsByType<AudioSource>()) source.Stop();
+            for (float end = Time.time + 0.5f; Time.time < end;)
+            {
+                yield return null;
+                Assert.IsFalse(Playing(Sounds.stepWood, Sounds.stepCarpet, Sounds.stepConcrete), "im Stehen still");
+            }
             enemy.agent.SetDestination(new Vector3(-5f, 0f, 2.5f));
             yield return Until(() => Playing(Sounds.stepWood, Sounds.stepCarpet, Sounds.stepConcrete), 2f, "Schritt");
         }

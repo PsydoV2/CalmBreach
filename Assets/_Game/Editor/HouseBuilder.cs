@@ -172,6 +172,7 @@ namespace CalmBreach.EditorTools
             mission.player = player;
             mission.health = player.health;
             mission.sky = sky;
+            mission.insertion = BuildInsertion(asset, inside);
             game.mission = mission;
             foreach (var changed in new Object[] { player, game, game.hud, game.sound }) PrefabUtility.RecordPrefabInstancePropertyModifications(changed);
             Debug.Log($"{info.displayName} gebaut: {enemies.Length} Gegner, {hostages.Length} Geiseln");
@@ -186,6 +187,8 @@ namespace CalmBreach.EditorTools
             VolumeManager.instance.Initialize(GraphicsSettings.GetRenderPipelineSettings<URPDefaultVolumeProfileSettings>().volumeProfile, ((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline).volumeProfile);
             var player = Object.FindAnyObjectByType<PlayerController>().gameObject;
             player.SetActive(false);
+            var heli = Object.FindAnyObjectByType<Insertion>().heli.gameObject;
+            heli.SetActive(false);
             var camera = new GameObject("Fotokamera").AddComponent<Camera>();
             camera.transform.position = from;
             camera.transform.LookAt(to);
@@ -218,6 +221,7 @@ namespace CalmBreach.EditorTools
             sky.Undo();
             foreach (var trash in new Object[] { camera.gameObject, image, target }) Object.DestroyImmediate(trash);
             player.SetActive(true);
+            heli.SetActive(true);
         }
 
         /// <summary>Tageszeit und Wetter. Der Regen fällt in vier Streifen rund ums Haus, nie hinein.</summary>

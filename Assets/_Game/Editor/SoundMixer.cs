@@ -261,6 +261,8 @@ namespace CalmBreach.EditorTools
             Save("creak_0", Mix(2.2, (S("knarren_0").Pitch(0.8).High(160).Low(3200), 0, 0)), -9);
             Save("creak_1", Mix(0.9, (S("knarren_1").Pitch(0.7).High(160).Low(2800), 0, 0)), -9);
             Save("creak_2", Mix(0.8, (S("knarren_0").Cut(0, 0.6).Pitch(0.62).High(140).Low(2400), 0, 0)), -9);
+            Write("rotor", Loop(S("rotor").High(45).Low(4200), 0.6, true), -3);
+            Save("rope_slide", Mix(2.1, (Rustle(60, 1.9), 0, 0), (S("rauschen").Cut(0.1, 1.8).High(700).Low(3800).Swell(0.7, 0.35), 0, -6), (S("schleifen").Pitch(0.6).High(200).Low(3000), 1.5, -4)), -7);
             Write("rain", Loop(S("regen").High(90).Low(9000), 2, false), -6);
         }
 

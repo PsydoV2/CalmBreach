@@ -889,7 +889,7 @@ namespace CalmBreach.EditorTools
             var arm = Empty(hand, "Unterarm", wrist);
             arm.localRotation = Quaternion.FromToRotation(Vector3.up, direction);
 
-            Part(arm, "Handgelenk", MeshFactory.Cylinder(8, 0.026f, 0.029f, 0.07f), glove, Vector3.up * 0.02f);
+            Part(arm, "Handgelenk", MeshFactory.Cylinder(8, 0.026f, 0.031f, 0.105f), glove, Vector3.up * 0.0375f);
             Part(arm, "Klettband", MeshFactory.Cylinder(8, 0.031f, 0.031f, 0.018f), black, Vector3.up * 0.03f);
             Part(arm, "Bündchen", MeshFactory.Cylinder(8, 0.036f, 0.037f, 0.022f), black, Vector3.up * 0.085f);
             const int folds = 6;

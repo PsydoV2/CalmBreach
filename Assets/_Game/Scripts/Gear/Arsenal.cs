@@ -29,6 +29,8 @@ namespace CalmBreach
         /// <summary>Der gewählte Gegenstand. Während des Wechsels ist er noch nicht in der Hand.</summary>
         public HeldItem Current => ItemIn(slot);
         public bool Switching => shown != Current;
+        /// <summary>Beide Hände sind belegt, nichts ist zu sehen.</summary>
+        public bool Stowed { get; set; }
         /// <summary>Aus welcher Höhe gezielt wird, liest PlayerLook hier ab.</summary>
         public float AimBlend => shown != null ? shown.AimBlend : 0f;
         public float Zoom => shown != null ? shown.Zoom : 1f;
@@ -111,12 +113,14 @@ namespace CalmBreach
         {
             if (inspected != null) return;
 
-            bool down = Switching || grenades.Busy;
+            bool down = Switching || grenades.Busy || Stowed;
+            if (Stowed) hands.Drop = 1f;
             float half = Mathf.Max(0.02f, Game.I.feel.swapTime * 0.5f);
             hands.Drop = Mathf.MoveTowards(hands.Drop, down ? 1f : 0f, Game.I.clock.PlayerDelta / half);
             if (Switching && hands.Drop >= 1f) Swap();
             // Schon kurz vor dem Ende bereit, damit der erste Schuss nicht hängt.
             shown.Ready = !Switching && !grenades.Busy && hands.Drop < 0.3f;
+            if (shown.gameObject.activeSelf == Stowed) shown.Show(!Stowed);
         }
     }
 }

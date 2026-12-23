@@ -39,6 +39,7 @@ namespace CalmBreach
         FeelPanel panel;
         PauseMenu pause;
         MissionMenu missions;
+        VisualElement arrival;
         bool backToMissions;
         float blindness;
         float markerClock = 1f;
@@ -135,13 +136,19 @@ namespace CalmBreach
             edge.style.backgroundImage = EdgeTexture();
             playing = Ui.Still("screen").Holding(gear, posture, focus, health, tips, goals, threats, prompt);
 
+            arrival = Ui.Still("arrival");
+            if (onMission) arrival.Holding(
+                Ui.Text(Game.I.mission.info.displayName, "title arrival__title"),
+                Ui.Text(stored.weather == Weather.Klar ? stored.time.ToString() : $"{stored.time}, {stored.weather}", "text arrival__line"),
+                Ui.Still("tip arrival__skip").Holding(Ui.Key("Leertaste"), Ui.Text("Überspringen", "text")));
+
             panel = new FeelPanel(Game.I.feel, () => PanelOpen = false);
             loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
             pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => Switch(() => PanelOpen = true),
                 () => { PauseOpen = false; player.StartOver(); }, () => { if (onMission) ToRange(); else Switch(() => MissionsOpen = true); }, Quit, onMission);
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, goggles, blind, playing, reticle, panel, loadout, pause, missions, result);
+            root.Holding(edge, goggles, blind, playing, reticle, arrival, panel, loadout, pause, missions, result);
             foreach (var screen in new VisualElement[] { panel, loadout, pause, missions, result }) Ui.Open(screen, false);
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
             if (player.health != null) player.health.Hurt += threats.AddHit;
@@ -210,7 +217,9 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
-            bool hidden = LoadoutOpen || PauseOpen || MissionsOpen || ResultOpen;
+            bool menu = LoadoutOpen || PauseOpen || MissionsOpen || ResultOpen, arriving = Game.I.mission != null && Game.I.mission.Arriving;
+            bool hidden = menu || arriving;
+            arrival.EnableInClassList("arrival--on", arriving && !MenuOpen);
 
             markerClock += dt / (feel.hitmarkerTime * (markerKill ? 1.8f : 1f));
             float t = Mathf.Clamp01(markerClock);
@@ -239,9 +248,9 @@ namespace CalmBreach
             posture.Set((int)motor.Stance, player.look.Lean, motor.Loudness * motor.MoveWeight, dt);
             RefreshPrompt(gun != null && gun.Ammo == 0 && !reloading);
             RefreshMission(dt);
-            if (!MenuOpen) played += dt;
+            if (!MenuOpen && !arriving) played += dt;
             tips.EnableInClassList("tips--gone", played > TipTime);
-            if (menuBlur != null) menuBlur.weight = Mathf.MoveTowards(menuBlur.weight, hidden ? 1f : 0f, dt * 7f);
+            if (menuBlur != null) menuBlur.weight = Mathf.MoveTowards(menuBlur.weight, menu ? 1f : 0f, dt * 7f);
         }
 
         /// <summary>Tür oder Geisel vor dem Spieler gehen dem Hinweis aufs Nachladen vor.</summary>

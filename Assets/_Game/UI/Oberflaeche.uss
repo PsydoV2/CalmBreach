@@ -95,6 +95,11 @@
 .focus { position: absolute; left: 170px; bottom: 40px; width: 96px; height: 104px; background-color: var(--ink-soft); border-radius: 8px; }
 .health { position: absolute; left: 44px; bottom: 26px; width: 222px; height: 7px; background-color: var(--ink-soft); border-radius: 3px; }
 .health__bar { height: 7px; width: 100%; background-color: var(--cream); border-radius: 3px; }
+.arrival { color: var(--cream); position: absolute; left: 72px; bottom: 64px; opacity: 0; transition-property: opacity; transition-duration: 0.35s; }
+.arrival--on { opacity: 1; }
+.arrival__title { margin: 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.arrival__line { font-size: 22px; margin: 4px 0 18px 0; padding: 0; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.arrival__skip { height: 44px; padding: 0 18px 0 12px; background-color: var(--ink-soft); border-radius: 8px; }
 .goals { position: absolute; left: 44px; top: 40px; padding: 10px 18px 10px 14px; background-color: var(--ink-soft); border-radius: 8px; }
 .goals__line { flex-direction: row; align-items: center; height: 32px; }
 .goals__count { width: 50px; font-size: 24px; -unity-font-style: bold; margin: 0; padding: 0; -unity-text-align: middle-left; }

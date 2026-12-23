@@ -137,6 +137,8 @@ namespace CalmBreach.EditorTools
             bank.thunder = SoundBuilder.Clips("thunder");
             bank.creaks = SoundBuilder.Clips("creak");
             bank.rain = SoundBuilder.Clip("rain");
+            bank.rotor = SoundBuilder.Clip("rotor");
+            bank.ropeSlide = SoundBuilder.Clip("rope_slide");
             bank.grenadePin = SoundBuilder.Clip("grenade_pin");
             bank.grenadeSpoon = SoundBuilder.Clip("grenade_spoon");
             bank.grenadeBounce = SoundBuilder.Clips("grenade_bounce");

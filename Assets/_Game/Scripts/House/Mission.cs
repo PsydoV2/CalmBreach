@@ -16,6 +16,8 @@ namespace CalmBreach
 
         /// <summary>Die nächste Karte öffnet zuerst das Ausrüstungsmenü.</summary>
         public static bool OpenLoadout;
+        /// <summary>Der nächste Einsatz beginnt mit dem Abseilen vom Heli.</summary>
+        public static bool Arrive;
 
         public MissionInfo info;
         public Enemy[] enemies;
@@ -23,6 +25,7 @@ namespace CalmBreach
         public PlayerController player;
         public PlayerHealth health;
         public Sky sky;
+        public Insertion insertion;
         [Tooltip("Mehr Plätze als Geiseln: Jeder Anlauf verteilt sie neu")] public Transform[] hostageSpots;
 
         float endAt = float.PositiveInfinity;
@@ -30,6 +33,8 @@ namespace CalmBreach
         bool started;
 
         public Outcome Outcome { get; private set; }
+        /// <summary>Der Spieler ist noch in der Luft.</summary>
+        public bool Arriving => insertion != null && insertion.Active;
         /// <summary>Gegner halten still: vor Beginn, in Menüs und nach dem Ende.</summary>
         public bool Quiet => !started || Outcome != Outcome.Offen || Game.I.hud.MenuOpen;
         public Difficulty Level => player.arsenal.Loadout.difficulty;
@@ -56,7 +61,7 @@ namespace CalmBreach
         public float Accuracy => Shots == 0 ? 0f : (float)Hits / Shots;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Forget() => OpenLoadout = false;
+        static void Forget() => OpenLoadout = Arrive = false;
 
         void Awake()
         {
@@ -81,7 +86,7 @@ namespace CalmBreach
             if (!started)
             {
                 // Hinter dem Ausrüstungsmenü steht die Zeit still.
-                started = !Game.I.hud.MenuOpen;
+                started = !Game.I.hud.MenuOpen && !Arriving;
                 return;
             }
             if (!Game.I.hud.MenuOpen) Seconds += Time.unscaledDeltaTime;
@@ -165,11 +170,18 @@ namespace CalmBreach
 
         public bool Taken(Transform place, Enemy asking) => enemies.Any(e => e != asking && e.Alive && e.Cover == place);
 
-        public static void Begin(MissionInfo info) => SceneManager.LoadScene(info.scene);
+        /// <summary>Start aus der Auswahl, mit Anflug.</summary>
+        public static void Begin(MissionInfo info)
+        {
+            Arrive = true;
+            SceneManager.LoadScene(info.scene);
+        }
 
+        /// <summary>Neustart ohne Umweg, der Spieler steht sofort vor der Tür.</summary>
         public static void Restart(bool withLoadout = false)
         {
             OpenLoadout = withLoadout;
+            Arrive = false;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
     }

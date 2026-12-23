@@ -75,6 +75,17 @@ namespace CalmBreach
                 return;
             }
 
+            if (Game.I.mission != null && Game.I.mission.Arriving)
+            {
+                look.AddLook(input.LookDelta);
+                look.SetLean(0f);
+                if (input.Goggles.WasPressedThisFrame()) Game.I.nightVision.Toggle();
+                if (input.Jump.WasPressedThisFrame() || input.Fire.WasPressedThisFrame() && !waitForFireRelease) Game.I.mission.insertion.Skip();
+                waitForFireRelease |= input.Fire.IsPressed();
+                interaction.SetInput(false);
+                return;
+            }
+
             ReadEquipment();
             item = arsenal.Current;
             bool fire = input.Fire.IsPressed() && !waitForFireRelease;

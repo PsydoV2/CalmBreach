@@ -29,6 +29,18 @@ namespace CalmBreach
         float posture; // gleitet zwischen den Haltungen: 0 stehend, 1 geduckt, 2 liegend
         int lastStep;
 
+        /// <summary>Hängt am Seil: Ein anderes Skript führt den Spieler, die eigenen Beine ruhen.</summary>
+        public bool Held
+        {
+            get => !enabled;
+            set
+            {
+                enabled = body.enabled = !value;
+                planar = Vector3.zero;
+                vertical = 0f;
+            }
+        }
+
         public Stance Stance { get; private set; }
         public bool Sneaking { get; private set; }
         /// <summary>Läuft pro Schritt um 1 weiter.</summary>

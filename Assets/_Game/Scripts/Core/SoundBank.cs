@@ -60,6 +60,9 @@ namespace CalmBreach
         public AudioClip[] thunder;
         public AudioClip[] creaks;
         [Tooltip("Schleife")] public AudioClip rain;
+        [Header("Heli")]
+        [Tooltip("Schleife")] public AudioClip rotor;
+        public AudioClip ropeSlide;
         [Header("Granaten")]
         public AudioClip grenadePin;
         public AudioClip grenadeSpoon;

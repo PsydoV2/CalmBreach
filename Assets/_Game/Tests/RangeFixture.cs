@@ -26,6 +26,17 @@ namespace CalmBreach.Tests
             LoadoutStore.Delete();
             yield return SceneManager.LoadSceneAsync(Scene);
             yield return null;
+            Find();
+            // Die Tests messen an den unveränderten Reglerwerten.
+            Arsenal.Loadout.difficulty = Difficulty.Gelassen;
+            savedFeel = JsonUtility.ToJson(Game.I.feel);
+            Game.I.feel.ResetToDefaults();
+            yield return new WaitForSeconds(0.4f);
+        }
+
+        /// <summary>Nach jedem Szenenwechsel gelten die Verweise auf den Spieler neu.</summary>
+        protected void Find()
+        {
             Player = Object.FindAnyObjectByType<PlayerController>();
             Player.enabled = false;
             Arsenal = Player.arsenal;
@@ -34,11 +45,6 @@ namespace CalmBreach.Tests
             Weapon = Arsenal.primary;
             Look = Player.look;
             Groups = Player.targetGroups;
-            // Die Tests messen an den unveränderten Reglerwerten.
-            Arsenal.Loadout.difficulty = Difficulty.Gelassen;
-            savedFeel = JsonUtility.ToJson(Game.I.feel);
-            Game.I.feel.ResetToDefaults();
-            yield return new WaitForSeconds(0.4f);
         }
 
         [TearDown]
