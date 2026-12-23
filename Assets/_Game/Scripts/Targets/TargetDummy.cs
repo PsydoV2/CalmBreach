@@ -79,7 +79,7 @@ namespace CalmBreach
             Alive = false;
             var feel = Game.I.feel;
             float force = feel.ragdollForce * hit.ImpactFactor;
-            var push = hit.Direction * (force * 0.5f) + Vector3.up * feel.ragdollLift;
+            var push = hit.Direction * (force * 0.65f) + Vector3.up * feel.ragdollLift;
 
             pop = 1f;
             pelvis.localScale = Vector3.one;
@@ -151,7 +151,7 @@ namespace CalmBreach
             {
                 if (flash > 0f)
                 {
-                    block.SetColor(BaseColor, Color.Lerp(colors[i], new Color(2.2f, 2f, 1.7f), flash));
+                    block.SetColor(BaseColor, Color.Lerp(colors[i], new Color(1.7f, 1.35f, 0.95f), flash * 0.6f));
                     renderers[i].SetPropertyBlock(block);
                 }
                 else renderers[i].SetPropertyBlock(null);

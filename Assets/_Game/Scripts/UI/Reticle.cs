@@ -40,7 +40,7 @@ namespace CalmBreach
                 var color = hitColor;
                 color.a *= markerAlpha;
                 foreach (var dir in new[] { new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, -1f) })
-                    Line(painter, center + dir * (6f * markerSize), center + dir * (14f * markerSize), 2.6f, color);
+                    Line(painter, center + dir * (7f * markerSize), center + dir * (17f * markerSize), 3f, color);
             }
         }
 

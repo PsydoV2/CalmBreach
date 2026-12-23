@@ -13,16 +13,16 @@ namespace CalmBreach
         public PlayerLook look;
 
         [Header("Haltung")]
-        public Vector3 hipPosition = new Vector3(0.135f, -0.165f, 0.3f);
+        public Vector3 hipPosition = new Vector3(0.14f, -0.175f, 0.33f);
         public Vector3 hipEuler = new Vector3(0f, -1.5f, 0f);
-        public float aimDistance = 0.24f;
+        public float aimDistance = 0.29f;
         public Vector3 sprintOffset = new Vector3(-0.03f, -0.03f, -0.04f);
         public Vector3 sprintEuler = new Vector3(14f, -32f, 12f);
 
         [Header("Teile")]
         public Transform sight;
         public Transform sightDot;
-        public float sightRadius = 0.024f;
+        public float sightRadius = 0.02f;
         public Transform magazine;
         public Transform bolt;
         public Transform leftHand;
@@ -177,8 +177,8 @@ namespace CalmBreach
                 bolt.localPosition = boltRest + Vector3.back * (0.07f * pull);
             }
 
-            euler = new Vector3(-12f, 6f, 20f) * raised;
-            return new Vector3(-0.035f, 0.035f, -0.02f) * raised;
+            euler = new Vector3(-16f, 10f, -38f) * raised;
+            return new Vector3(-0.02f, 0.075f, 0.03f) * raised;
         }
 
         void UpdateFlash(float dt)

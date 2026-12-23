@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 343732191f3beba49a7f92a7bca056a9, type: 3}
+  m_Name: Sturmgewehr
+  m_EditorClassIdentifier: CalmBreach::CalmBreach.WeaponData
+  displayName: Sturmgewehr
+  automatic: 1
+  roundsPerMinute: 700
+  magazineSize: 30
+  damage: 45
+  range: 120
+  hipSpread: 0.7
+  aimSpread: 0.02
+  recoilFactor: 1
+  impactFactor: 1
+  reloadTime: 1.25
+  chargeTime: 0.5
+  shot:
+  - {fileID: 8300000, guid: d8e63c73e6fa0224d87827cac508dd02, type: 3}
+  - {fileID: 8300000, guid: 28d1e1b62b86c3e4eb86aeae6b4f559c, type: 3}
+  - {fileID: 8300000, guid: 644b0cc027a90d547920028b3d42e746, type: 3}
+  shotTail: {fileID: 8300000, guid: 8d590960fac1e9740b92069fb963a4f7, type: 3}
+  dryFire: {fileID: 8300000, guid: d176d12b170bf4f479a791877a8c7d49, type: 3}
+  magOut: {fileID: 8300000, guid: fdf81e37490a8274e82669193cc921d9, type: 3}
+  magIn: {fileID: 8300000, guid: ab46a07a15887424f9e9db582e5f3c0e, type: 3}
+  boltBack: {fileID: 8300000, guid: e1a628625160563459964226580b11a8, type: 3}
+  boltForward: {fileID: 8300000, guid: e3ac15999040a774d9e5de3e736d0199, type: 3}

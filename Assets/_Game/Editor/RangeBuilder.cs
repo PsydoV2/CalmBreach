@@ -315,7 +315,7 @@ namespace CalmBreach.EditorTools
 
         static void Vase(Transform parent, Vector3 position, int variant)
         {
-            var materials = new[] { teal, amber, glass, cream };
+            var materials = new[] { teal, amber, glass, darkWood };
             var material = materials[variant % materials.Length];
             bool bottle = variant % 2 == 0;
             float height = bottle ? 0.24f : 0.17f;
@@ -528,7 +528,6 @@ namespace CalmBreach.EditorTools
             Block("Schiene", new Vector3(0.02f, 0.012f, 0.5f), new Vector3(0f, 0.077f, 0.165f), gun, 0.003f);
             Pipe("Lauf", 0.0095f, 0.16f, new Vector3(0f, 0.045f, 0.5f), gunLight);
             Pipe("Mündungsbremse", 0.016f, 0.065f, new Vector3(0f, 0.045f, 0.585f), gun, 0.014f);
-            Block("Korn", new Vector3(0.008f, 0.03f, 0.012f), new Vector3(0f, 0.09f, 0.4f), gun, 0.002f);
 
             Pipe("Schaftrohr", 0.014f, 0.13f, new Vector3(0f, 0.04f, -0.15f), gun);
             Block("Schaft", new Vector3(0.034f, 0.085f, 0.12f), new Vector3(0f, 0.018f, -0.235f), gunTan, 0.01f);
@@ -548,12 +547,12 @@ namespace CalmBreach.EditorTools
 
             // Leuchtpunktvisier: offener Rahmen, der Punkt sitzt auf der Schusslinie
             var sight = Empty(root, "Visier", new Vector3(0f, 0.128f, 0.045f));
-            Block("Visierfuß", new Vector3(0.028f, 0.02f, 0.06f), new Vector3(0f, -0.036f, 0f), gun, 0.004f, default, sight);
-            Block("Rahmen links", new Vector3(0.005f, 0.054f, 0.026f), new Vector3(-0.0275f, 0f, 0f), gun, 0.0015f, default, sight);
-            Block("Rahmen rechts", new Vector3(0.005f, 0.054f, 0.026f), new Vector3(0.0275f, 0f, 0f), gun, 0.0015f, default, sight);
-            Block("Rahmen oben", new Vector3(0.06f, 0.005f, 0.026f), new Vector3(0f, 0.027f, 0f), gun, 0.0015f, default, sight);
-            Block("Rahmen unten", new Vector3(0.06f, 0.005f, 0.026f), new Vector3(0f, -0.027f, 0f), gun, 0.0015f, default, sight);
-            var dot = Part(sight, "Leuchtpunkt", MeshFactory.Diamond(new Vector3(0.00085f, 0.00085f, 0.0002f)), Palette.Glow("Leuchtpunkt", Palette.Hex("FF4A2E"), 5f), Vector3.zero);
+            Block("Visierfuß", new Vector3(0.024f, 0.022f, 0.045f), new Vector3(0f, -0.034f, 0f), gun, 0.004f, default, sight);
+            Block("Rahmen links", new Vector3(0.0035f, 0.043f, 0.018f), new Vector3(-0.0235f, 0f, 0f), gun, 0.0015f, default, sight);
+            Block("Rahmen rechts", new Vector3(0.0035f, 0.043f, 0.018f), new Vector3(0.0235f, 0f, 0f), gun, 0.0015f, default, sight);
+            Block("Rahmen oben", new Vector3(0.0505f, 0.0035f, 0.018f), new Vector3(0f, 0.0215f, 0f), gun, 0.0015f, default, sight);
+            Block("Rahmen unten", new Vector3(0.0505f, 0.0035f, 0.018f), new Vector3(0f, -0.0215f, 0f), gun, 0.0015f, default, sight);
+            var dot = Part(sight, "Leuchtpunkt", MeshFactory.Diamond(new Vector3(0.0014f, 0.0014f, 0.0002f)), Palette.Glow("Leuchtpunkt", Palette.Hex("FF2A12"), 1.8f), Vector3.zero);
 
             // Hände und Unterarme
             var right = Empty(root, "Rechte Hand", new Vector3(0.004f, -0.05f, -0.05f));
@@ -570,7 +569,7 @@ namespace CalmBreach.EditorTools
 
             var muzzle = Empty(root, "Mündung", new Vector3(0f, 0.045f, 0.625f));
             var flash = Empty(muzzle, "Mündungsfeuer", new Vector3(0f, 0f, 0.05f));
-            var fire = Palette.Glow("Mündungsfeuer", Palette.Hex("FFC46B"), 6f);
+            var fire = Palette.Glow("Mündungsfeuer", Palette.Hex("FFA63D"), 2.4f);
             Part(flash, "Kern", MeshFactory.Diamond(new Vector3(0.03f, 0.03f, 0.13f)), fire, new Vector3(0f, 0f, 0.05f));
             for (int i = 0; i < 3; i++) Part(flash, "Zacke", MeshFactory.Diamond(new Vector3(0.012f, 0.085f, 0.02f)), fire, Vector3.zero, new Vector3(0f, 0f, i * 60f));
             var light = Empty(muzzle, "Mündungslicht", new Vector3(0f, 0.02f, 0.15f)).gameObject.AddComponent<Light>();

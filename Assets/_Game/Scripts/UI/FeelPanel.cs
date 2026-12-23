@@ -52,12 +52,14 @@ namespace CalmBreach
 
             var buttons = new VisualElement();
             buttons.style.flexDirection = FlexDirection.Row;
+            buttons.style.flexShrink = 0f;
             buttons.Add(MakeButton("Speichern", Save, 150f));
             buttons.Add(MakeButton("Standardwerte", ResetValues, 170f));
             Add(buttons);
 
             status = new Label("Tab schließt das Panel");
             status.style.opacity = 0.7f;
+            status.style.flexShrink = 0f;
             status.style.marginTop = 6f;
             Add(status);
         }
@@ -68,6 +70,15 @@ namespace CalmBreach
             slider.style.marginTop = slider.style.marginBottom = 2f;
             slider.labelElement.style.minWidth = 205f;
             slider.labelElement.style.color = Color.white;
+            var number = slider.Q<TextField>();
+            if (number != null)
+            {
+                number.style.width = 62f;
+                var box = number.Q(className: TextField.inputUssClassName);
+                box.style.backgroundColor = new Color(1f, 1f, 1f, 0.1f);
+                box.style.color = Color.white;
+                box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = 0f;
+            }
             slider.SetValueWithoutNotify((float)field.GetValue(config));
             slider.RegisterValueChangedCallback(change =>
             {
@@ -99,6 +110,8 @@ namespace CalmBreach
             button.style.width = width;
             button.style.height = 38f;
             button.style.fontSize = 16f;
+            button.style.color = new Color(0.1f, 0.12f, 0.15f);
+            button.style.backgroundColor = new Color(0.96f, 0.72f, 0.23f);
             button.style.marginRight = 10f;
             button.style.marginBottom = 8f;
             Round(button, 6f);
