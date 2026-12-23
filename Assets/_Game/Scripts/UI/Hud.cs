@@ -4,11 +4,11 @@ using UnityEngine.UIElements;
 
 namespace CalmBreach
 {
-    /// <summary>Hält die Anzeige im Spiel und alle Menüs zusammen: Fadenkreuz, Hitmarker, Ausrüstung, Haltung, Blendung, Pause.</summary>
+    /// <summary>Hält die Anzeige im Spiel und alle Menüs zusammen: Fadenkreuz, Hitmarker, Munition, Blendung, Pause. Alles außer dem Punkt in der Mitte zeigt sich nur, wenn es etwas zu sagen hat.</summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class Hud : MonoBehaviour
     {
-        const float TipTime = 14f;
+        const float TipTime = 7f, GoalTime = 4f;
 
         public PlayerController player;
         public StyleSheet look;
@@ -22,13 +22,12 @@ namespace CalmBreach
         Reticle reticle;
         VisualElement playing;
         GearStrip gear;
-        PostureGauge posture;
         VisualElement tips;
+        Fader tipsFade, goalsFade, focusFade, healthFade;
         VisualElement prompt;
         Label promptKey, promptText;
         VisualElement promptFill;
-        FocusGauge focus;
-        VisualElement health, healthBar;
+        ThinBar focus, health;
         VisualElement edge;
         ThreatRing threats;
         VisualElement goals;
@@ -44,8 +43,7 @@ namespace CalmBreach
         float blindness;
         float markerClock = 1f;
         bool markerKill;
-        float gap = 8f;
-        float played;
+        int shownEnemies = -1, shownHostages = -1;
 
         Arsenal Arsenal => player.arsenal;
 
@@ -94,6 +92,9 @@ namespace CalmBreach
         public bool MenuOpen => PanelOpen || PauseOpen || LoadoutOpen || MissionsOpen || ResultOpen;
         public string PromptText => prompt.ClassListContains("prompt--on") ? promptText.text : null;
         public int ThreatArcs => threats.Arcs;
+        public GearStrip Gear => gear;
+        /// <summary>Deckkraft von Zielen, Tipps, Fokus und Gesundheit.</summary>
+        public float[] Shown => new[] { goalsFade.Alpha, tipsFade.Alpha, focusFade.Alpha, healthFade.Alpha };
         public string Rank => result.Rank;
         /// <summary>0 = freie Sicht, 1 = ganz weiß.</summary>
         public float Blindness => blindness;
@@ -109,32 +110,36 @@ namespace CalmBreach
             blind = Ui.Still("screen blind");
             goggles = Ui.Still("screen goggles");
             reticle = new Reticle { lineColor = textColor };
-            gear = new GearStrip(Arsenal, textColor, accentColor);
-            posture = new PostureGauge { color = textColor };
+            gear = new GearStrip(Arsenal);
             tips = Ui.Still("tips");
             var stored = LoadoutStore.Load();
             bool dark = Game.I.mission != null && stored.time == Daytime.Nacht && stored.helmet == Helmet.Nachtsicht;
-            foreach (var (key, what) in new[] { dark ? ("N", "Nachtsicht") : ("B", "Ausrüstung"), ("Mausrad", "Drücken: Fokus"), ("Tab", "Spielgefühl"), ("Esc", "Pause und Steuerung") })
+            // Im Einsatz bleibt das Bild frei, nur an die Nachtsicht wird erinnert. Alle Tasten stehen im Pausenmenü.
+            var hints = Game.I.mission == null ? new[] { ("M", "Einsatz wählen"), ("Esc", "Steuerung") } : dark ? new[] { ("N", "Nachtsicht") } : new (string, string)[0];
+            foreach (var (key, what) in hints)
                 tips.Add(Ui.Still("tip").Holding(Ui.Key(key), Ui.Text(what, "text")));
             promptKey = Ui.Key("R");
             promptText = Ui.Text("Nachladen", "text");
             promptFill = Ui.Still("prompt__fill");
             prompt = Ui.Still("prompt").Holding(Ui.Still("prompt__box").Holding(promptFill, promptKey, promptText));
-            focus = new FocusGauge { ready = textColor, active = accentColor };
-            healthBar = Ui.Still("health__bar");
-            health = Ui.Still("health").Holding(healthBar);
+            focus = new ThinBar("bar--focus", accentColor);
+            health = new ThinBar("bar--health", textColor);
             threats = new ThreatRing { notice = accentColor, hurt = hurtColor };
             enemiesLeft = Ui.Text("", "goals__count");
             hostagesFree = Ui.Text("", "goals__count");
             bool onMission = Game.I.mission != null;
             goals = Ui.Still("goals");
             if (onMission) goals.Holding(
-                Ui.Still("goals__line").Holding(hostagesFree, Ui.Text("Geiseln befreit", "text")),
-                Ui.Still("goals__line").Holding(enemiesLeft, Ui.Text("Gegner übrig", "text")));
-            else goals.Holding(Ui.Still("tip").Holding(Ui.Key("M"), Ui.Text("Einsatz wählen", "text")));
+                Ui.Still("goals__line").Holding(hostagesFree, Ui.Text("Geiseln", "text soft")),
+                Ui.Still("goals__line").Holding(enemiesLeft, Ui.Text("Gegner", "text soft")));
+            tipsFade = new Fader(tips, 0.2f);
+            goalsFade = new Fader(goals, 0.12f);
+            focusFade = new Fader(focus);
+            healthFade = new Fader(health);
+            tipsFade.Show(TipTime);
             edge = Ui.Still("screen");
             edge.style.backgroundImage = EdgeTexture();
-            playing = Ui.Still("screen").Holding(gear, posture, focus, health, tips, goals, threats, prompt);
+            playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt);
 
             arrival = Ui.Still("arrival");
             if (onMission) arrival.Holding(
@@ -230,26 +235,26 @@ namespace CalmBreach
             blind.style.opacity = blindness * (2f - blindness);
             goggles.style.opacity = Game.I.nightVision.Cover;
 
-            var motor = player.motor;
             var item = Arsenal.Current;
             var gun = item.Gun;
             bool reloading = gun != null && gun.Reloading;
-            float spread = gun != null ? gun.Stats.hipSpread + gun.data.pelletSpread : 0f;
-            gap = Mathf.Lerp(gap, 7f + spread * 5f + motor.MoveWeight * 5f + player.look.Recoil.x * 6f, 1f - Mathf.Exp(-22f * dt));
-            reticle.gap = gap;
             reticle.crosshairAlpha = hidden || reloading ? 0f : Mathf.Clamp01(1f - item.AimBlend * 2f);
             reticle.reload = reloading && !hidden ? gun.ReloadProgress : -1f;
             reticle.MarkDirtyRepaint();
 
             playing.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
-            // Links unten liegt sonst das Reglerfenster darüber.
-            posture.visible = tips.visible = focus.visible = health.visible = goals.visible = !PanelOpen;
-            gear.Refresh();
-            posture.Set((int)motor.Stance, player.look.Lean, motor.Loudness * motor.MoveWeight, dt);
+            // Links liegt sonst das Reglerfenster darüber.
+            tips.visible = goals.visible = !PanelOpen;
+            gear.Refresh(dt);
             RefreshPrompt(gun != null && gun.Ammo == 0 && !reloading);
             RefreshMission(dt);
-            if (!MenuOpen && !arriving) played += dt;
-            tips.EnableInClassList("tips--gone", played > TipTime);
+            if (!MenuOpen && !arriving)
+            {
+                tipsFade.Update(dt);
+                goalsFade.Update(dt);
+            }
+            focusFade.Update(dt);
+            healthFade.Update(dt);
             if (menuBlur != null) menuBlur.weight = Mathf.MoveTowards(menuBlur.weight, menu ? 1f : 0f, dt * 7f);
         }
 
@@ -270,18 +275,27 @@ namespace CalmBreach
         void RefreshMission(float dt)
         {
             var clock = Game.I.clock;
-            focus.Set(clock.Charge, clock.Focus);
+            focus.Set(clock.Charge);
+            if (clock.Focus > 0.05f) focusFade.Show(0.6f);
             if (focusLook != null) focusLook.weight = clock.Focus * Game.I.feel.focusLook;
 
             float fit = player.health != null ? player.health.Value : 1f;
-            healthBar.style.width = Length.Percent(100f * fit);
+            health.Set(fit);
+            if (fit < 0.995f) healthFade.Show(0.6f);
             float dark = (1f - fit) * 0.85f;
             edge.style.opacity = Mathf.MoveTowards(edge.resolvedStyle.opacity, dark, dt * 1.5f);
 
             var mission = Game.I.mission;
             if (mission == null) return;
-            enemiesLeft.text = mission.EnemiesLeft.ToString();
-            hostagesFree.text = $"{mission.HostagesFree}/{mission.hostages.Length}";
+            int enemies = mission.EnemiesLeft, hostages = mission.HostagesFree;
+            if (enemies != shownEnemies || hostages != shownHostages)
+            {
+                shownEnemies = enemies;
+                shownHostages = hostages;
+                enemiesLeft.text = enemies.ToString();
+                hostagesFree.text = $"{hostages}/{mission.hostages.Length}";
+                goalsFade.Show(GoalTime);
+            }
             threats.Refresh(mission, player.look.cam.transform);
         }
     }

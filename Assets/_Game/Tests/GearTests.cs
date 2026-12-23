@@ -206,6 +206,13 @@ namespace CalmBreach.Tests
             Assert.AreEqual(Weapon.Ammo.ToString(), root.Q<Label>(className: "gear__ammo").text);
             Assert.AreEqual("/ " + Weapon.Stats.magazineSize, root.Q<Label>(className: "gear__size").text);
 
+            // Nach dem Schuss steht die Zahl da, in Ruhe ist das Bild leer.
+            yield return new WaitForSecondsRealtime(0.2f);
+            Assert.IsTrue(hud.Gear.AmmoVisible);
+            yield return new WaitForSecondsRealtime(5.5f);
+            Assert.IsFalse(hud.Gear.AmmoVisible || hud.Gear.SlotsVisible, "in Ruhe bleibt nichts stehen");
+            Assert.AreEqual(0f, hud.Shown[2] + hud.Shown[3], 0.01f, "Fokus und Gesundheit nur bei Bedarf");
+
             hud.PauseOpen = true;
             yield return null;
             Press("zur-ausruestung");
