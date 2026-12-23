@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -6,13 +7,17 @@ namespace CalmBreach
     public enum Mood { Ruhig, Aufmerksam, Kampf }
 
     /// <summary>
-    /// Gegner, der in seinem Zimmer bleibt. Er geht auf und ab, horcht auf Geräusche, bemerkt den Spieler mit Verzögerung,
-    /// kündigt sich an und schießt frühestens nach der eingestellten Reaktionszeit. Zwischen den Salven geht er in Deckung.
+    /// Gegner mit eigenem Posten. In Ruhe behält er Türen und offene Seiten im Auge, statt eine Wand anzustarren. Geräusche verfolgt er
+    /// mit dem Blick, geht nachsehen und öffnet dabei Türen. Er kündigt sich an und schießt frühestens nach der eingestellten
+    /// Reaktionszeit. Zwischen den Salven geht er in Deckung, und wen er verliert, den sucht er.
     /// </summary>
     public sealed class Enemy : MonoBehaviour
     {
         const float ViewRange = 24f;
-        const float TurnSpeed = 260f;
+        const float CalmView = 72f, WaryView = 92f, FightView = 110f;
+        const float Corner = 24f; // so viel weiter reicht der Augenwinkel in der Nähe
+        const float GlassRange = 9f; // Ahnungslos sieht man von drinnen durch spiegelnde Scheiben nur, was nah davor steht
+        const float HeadTurn = 38f; // bis dahin dreht sich in Ruhe nur der Kopf
 
         public TargetDummy dummy;
         public EnemyBody body;
@@ -30,6 +35,17 @@ namespace CalmBreach
         float calmAt;
         float waitUntil;
         float baseYaw;
+        Vector3 post;
+        float turnSpeed;
+        Vector3 glance;
+        float glanceAt;
+        float listenUntil;
+        float sweepUntil;
+        float searchUntil, nextSearch;
+        float giveUp = 4f;
+        float pauseUntil, doorCheck, bodyCheck;
+        NavMeshPath path;
+        readonly HashSet<Enemy> found = new HashSet<Enemy>();
         int patrolStep;
         Vector3 heardAt;
         Transform cover;
@@ -47,6 +63,10 @@ namespace CalmBreach
         public float Awareness => awareness;
         public bool Attacking => Alive && shotsLeft > 0;
         public bool Sees { get; private set; }
+        /// <summary>Ist unterwegs, um einem Geräusch nachzugehen.</summary>
+        public bool Searching { get; private set; }
+        /// <summary>Blickrichtung des Kopfes. Er schaut schon hin, bevor der Körper folgt.</summary>
+        public Vector3 Gaze => body.Gaze == Vector3.zero ? transform.forward : body.Gaze;
         public Transform Cover => cover;
         public EnemyVoice Voice => voice;
         public int ShotsFired { get; private set; }
@@ -86,11 +106,15 @@ namespace CalmBreach
             agent.Warp(position);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             baseYaw = yaw;
+            post = position;
+            turnSpeed = 0f;
+            glance = Head + transform.forward * 4f;
+            glanceAt = Time.time + 2f;
         }
 
         void OnDied(TargetDummy _)
         {
-            Sees = false;
+            Sees = Searching = false;
             shotsLeft = 0;
             agent.enabled = false;
             voice.Cry(Sounds.voiceDeath);
@@ -102,26 +126,48 @@ namespace CalmBreach
         {
             voice.Cry(Sounds.voiceHurt);
             if (Mood != Mood.Kampf) Engage(Mission.Eye);
+            else
+            {
+                // Wer getroffen wird, weiß, woher es kam, und bleibt nicht hocken.
+                lastSeen = Mission.Eye;
+                seenAt = Time.time;
+                if (hidden) hideUntil = Mathf.Min(hideUntil, Time.time + 0.4f);
+            }
             shotsLeft = 0;
             readyAt = Mathf.Max(readyAt, Time.time + 0.5f);
         }
 
-        /// <summary>Ein Geräusch drang bis hierher. Laut heißt: Gefahr, nicht nur Schritte.</summary>
-        public void Hear(Vector3 point, bool loud)
+        /// <summary>
+        /// Ein Geräusch drang bis hierher. Laut heißt: Gefahr, nicht nur Schritte. Jedes neue Geräusch zählt, der Blick folgt also dem,
+        /// der sich bewegt. silent: ohne Ausruf.
+        /// </summary>
+        public void Hear(Vector3 point, bool loud, bool silent = false)
         {
             if (!Alive) return;
             if (Mood == Mood.Kampf)
             {
-                // Im Gefecht verrät der Schütze, wo er inzwischen steht.
-                if (loud && !Sees && Mission.Challenge.Pressure > 0f) lastSeen = point + Vector3.up * 1.2f;
+                // Im Gefecht zählt nur der Spieler, nicht der Lärm der eigenen Leute.
+                if (!Sees && (point - Mission.Eye).sqrMagnitude < 4f) lastSeen = point;
                 return;
             }
-            if (Mood == Mood.Ruhig) voice.Say(loud ? Sounds.voiceAlert : Sounds.voiceHold, 0.7f);
-            if (Mood == Mood.Ruhig || loud) heardAt = point;
+            bool fresh = Mood == Mood.Ruhig, elsewhere = (point - heardAt).sqrMagnitude > 2f;
+            if (fresh && !silent) voice.Say(loud ? Sounds.voiceAlert : Sounds.voiceHold, 0.7f);
             Mood = Mood.Aufmerksam;
-            calmAt = Time.time + (loud ? 25f : 7f);
-            if (loud && Time.time > nextMove && Random.value < Mission.Challenge.Pressure) Relocate();
-            else if (Time.time > nextMove) Stop();
+            heardAt = point;
+            calmAt = Mathf.Max(calmAt, Time.time + (loud ? 25f : 10f));
+            if (loud && Time.time > nextMove && Random.value < Mission.Challenge.Pressure)
+            {
+                Relocate();
+                return;
+            }
+            if (fresh || elsewhere && !Searching)
+            {
+                // Erst hinsehen und lauschen, dann hingehen
+                if (Time.time > nextMove) Stop();
+                listenUntil = Time.time + (fresh ? Random.Range(1.2f, 2.2f) : 0.8f);
+                sweepUntil = 0f;
+            }
+            else if (Searching && elsewhere) nextSearch = Mathf.Min(nextSearch, Time.time + 0.6f);
         }
 
         void Update()
@@ -130,13 +176,13 @@ namespace CalmBreach
             if (Mission.Quiet)
             {
                 Stop();
-                Sees = false;
+                Sees = Searching = false;
                 return;
             }
             if (dummy.Stunned)
             {
                 Stop();
-                Sees = false;
+                Sees = Searching = false;
                 shotsLeft = 0;
                 hidden = false;
                 cover = null;
@@ -147,6 +193,8 @@ namespace CalmBreach
 
             voice.Update();
             Look();
+            LookForFallen();
+            OpenDoors();
             if (Mood == Mood.Kampf) Fight();
             else Watch();
         }
@@ -159,12 +207,14 @@ namespace CalmBreach
             var eye = Mission.Eye;
             var way = eye - Head;
             float distance = way.magnitude;
-            float view = Mood == Mood.Kampf ? 100f : Mood == Mood.Aufmerksam ? 75f : 58f;
-            if (distance < ViewRange * Mission.sky.Reach && Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(way, Vector3.up)) < view)
+            float view = Mood == Mood.Kampf ? FightView : Mood == Mood.Aufmerksam ? WaryView : CalmView;
+            float off = OffGaze(way);
+            if (distance < ViewRange * Mission.sky.Reach && off < view + (distance < 6f ? Corner : 0f))
             {
                 var chest = eye + Vector3.down * 0.35f;
-                if (Sight.Clear(Head, chest)) { Sees = true; aimAt = chest; }
-                else if (Sight.Clear(Head, eye)) { Sees = true; aimAt = eye; }
+                bool glass = Mood != Mood.Ruhig || distance < GlassRange;
+                if (Sight.Clear(Head, chest, glass)) { Sees = true; aimAt = chest; }
+                else if (Sight.Clear(Head, eye, glass)) { Sees = true; aimAt = eye; }
             }
 
             if (Sees)
@@ -179,7 +229,7 @@ namespace CalmBreach
                 }
                 seenAt = Time.time;
                 lastSeen = aimAt;
-                float notice = Mathf.Max(0.02f, Mission.NoticeTime) * Mathf.Lerp(0.7f, 2f, distance / 14f) * Mission.Hidden(distance) * (Mood == Mood.Aufmerksam ? 0.7f : 1f);
+                float notice = Mathf.Max(0.02f, Mission.NoticeTime) * Mathf.Lerp(0.7f, 2f, distance / 14f) * Mission.Hidden(distance) * (Mood == Mood.Aufmerksam ? 0.7f : 1f) * (off > view * 0.75f ? 1.8f : 1f);
                 awareness = Mathf.Min(1f, awareness + Time.deltaTime / notice);
                 if (awareness >= 1f && Mood != Mood.Kampf) Engage(aimAt);
             }
@@ -194,6 +244,8 @@ namespace CalmBreach
             seenAt = Time.time;
             readyAt = Time.time + Mission.ReactionTime;
             pressed = false;
+            Searching = false;
+            giveUp = Random.Range(2.5f, 5f);
             body.Kneeling = Random.value < 0.35f;
             Stop();
             gun.Announce();
@@ -206,49 +258,181 @@ namespace CalmBreach
         void Watch()
         {
             bool wary = Mood == Mood.Aufmerksam;
-            if (wary && Time.time > calmAt)
+            if (wary && !Searching && Time.time > calmAt)
             {
+                wary = false;
                 Mood = Mood.Ruhig;
                 waitUntil = Time.time + 1f;
-                baseYaw = transform.eulerAngles.y;
+                glanceAt = 0f;
             }
-            body.Aiming = wary ? 0.55f : 0f;
+            body.Aiming = Searching ? 0.85f : wary ? 0.55f : 0f;
             body.Hiding = body.Kneeling = false;
 
-            if (Sees && awareness > 0.4f)
+            // Wer schon horcht, dem genügt eine Bewegung im Augenwinkel.
+            if (Sees && (wary || awareness > 0.35f))
             {
                 Stop();
+                Searching = false;
+                listenUntil = Time.time + 1.5f;
+                heardAt = lastSeen;
                 Face(lastSeen);
                 return;
             }
-            if (wary)
+            if (wary) Listen();
+            else if (Walking) Face(Ahead());
+            else if (patrol.Length > 1 && agent.isOnNavMesh && Time.time > waitUntil)
+            {
+                patrolStep = (patrolStep + 1) % patrol.Length;
+                Walk(patrol[patrolStep].position, 1.3f);
+                waitUntil = Time.time + Random.Range(5f, 8f);
+            }
+            // Nach der Suche zurück auf den Posten
+            else if (patrol.Length < 2 && Time.time > waitUntil && (post - transform.position).sqrMagnitude > 0.5f) Walk(post, 1.3f);
+            else LookAround(false);
+        }
+
+        /// <summary>Etwas war zu hören: hinsehen, hingehen, sich umsehen.</summary>
+        void Listen()
+        {
+            if (Time.time < listenUntil)
             {
                 Face(heardAt);
                 return;
             }
-
-            if (patrol.Length > 1 && agent.isOnNavMesh)
+            if (Searching)
             {
-                if (agent.hasPath && !Arrived)
+                var spot = heardAt;
+                bool inSight = (spot - Head).sqrMagnitude < 9f && Sight.Clear(Head, spot);
+                if (!Walking || inSight || Time.time > searchUntil)
                 {
-                    var step = agent.desiredVelocity;
-                    if (step.sqrMagnitude > 0.01f) Face(transform.position + step);
-                    waitUntil = Time.time + Random.Range(2f, 4f);
+                    Stop();
+                    Searching = false;
+                    sweepUntil = Time.time + Random.Range(3.5f, 5.5f);
+                    calmAt = Mathf.Max(calmAt, sweepUntil);
+                    nextSearch = sweepUntil + 2f;
+                    glanceAt = 0f;
                     return;
                 }
-                if (Time.time > waitUntil)
-                {
-                    patrolStep = (patrolStep + 1) % patrol.Length;
-                    Walk(patrol[patrolStep].position, 1.3f);
-                    waitUntil = Time.time + 1f;
-                    return;
-                }
-                body.AimPoint = Vector3.zero;
+                if (Time.time > nextSearch) Search();
+                // Unterwegs dorthin schauen, wo das Geräusch war, sobald nichts mehr dazwischen ist
+                Face(Sight.Clear(Head, spot) ? spot : Ahead());
                 return;
             }
-            // Auf seinem Platz schaut er sich ruhig um.
-            float glance = Mathf.Sin(Time.time * 0.45f + transform.position.x * 3f) * 24f;
-            Face(transform.position + Quaternion.Euler(0f, baseYaw + glance, 0f) * Vector3.forward * 3f);
+            if (Walking) Face(heardAt);
+            else if (Time.time < sweepUntil || Time.time < nextSearch || !Search()) LookAround(true);
+        }
+
+        /// <summary>Macht sich auf den Weg zum letzten Geräusch, wenn nicht schon genug andere unterwegs sind.</summary>
+        bool Search()
+        {
+            nextSearch = Time.time + 1.5f;
+            if (!agent.isOnNavMesh || !Mission.MaySearch(this)) return false;
+            if (!NavMesh.SamplePosition(heardAt + Vector3.down, out var spot, 1.8f, NavMesh.AllAreas)) return false;
+            path ??= new NavMeshPath();
+            if (!agent.CalculatePath(spot.position, path) || path.status != NavMeshPathStatus.PathComplete) return false;
+            float length = 0f;
+            var corners = path.corners;
+            for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
+            if (length < 1f || length > 18f) return false;
+            if (!Searching) voice.Say(Sounds.voiceMove, 0.4f);
+            Searching = true;
+            searchUntil = Time.time + 15f;
+            agent.speed = 1.6f;
+            agent.isStopped = false;
+            agent.SetPath(path);
+            return true;
+        }
+
+        /// <summary>Lässt den Blick wandern. Erst dreht der Kopf, der Körper folgt nur bei großen Winkeln.</summary>
+        void LookAround(bool wide)
+        {
+            if (Time.time > glanceAt)
+            {
+                glance = PickGlance(wide);
+                glanceAt = Time.time + (wide ? Random.Range(0.8f, 1.6f) : Random.Range(1.6f, 3.6f));
+            }
+            Face(glance, true);
+        }
+
+        /// <summary>Lohnende Blickziele sind Türen und die Seiten, zu denen der Raum offen ist. Eine nahe Wand ist keins.</summary>
+        Vector3 PickGlance(bool wide)
+        {
+            var best = Head + transform.forward * 4f;
+            float top = float.MinValue;
+            void Rate(Vector3 point, float value)
+            {
+                // Nicht zweimal dasselbe
+                if (Vector3.Angle(point - Head, glance - Head) < 28f) value -= 0.7f;
+                value += Random.value * 0.8f;
+                if (value <= top) return;
+                top = value;
+                best = point;
+            }
+
+            foreach (var doorway in Mission.Doorways)
+            {
+                var way = doorway.Center - Head;
+                way.y = 0f;
+                float distance = way.magnitude;
+                if (distance < 0.8f || distance > 10f || Mathf.Abs(doorway.Center.y - Head.y) > 1.4f) continue;
+                var point = Head + way;
+                if (Sight.Clear(Head, point - way * (0.35f / distance))) Rate(point, 1.15f);
+            }
+            float around = wide ? 180f : 95f, middle = wide ? transform.eulerAngles.y : baseYaw;
+            for (int i = 0; i < 6; i++)
+            {
+                var way = Quaternion.Euler(0f, middle + Random.Range(-around, around), 0f) * Vector3.forward;
+                float open = Sight.Reach(Head, way, 8f);
+                Rate(Head + way * Mathf.Max(open, 1f), open < 1.6f ? -1f : open / 8f);
+            }
+            return best;
+        }
+
+        float OffGaze(Vector3 way)
+        {
+            way.y = 0f;
+            return Mathf.Min(Vector3.Angle(transform.forward, way), Vector3.Angle(Gaze, way));
+        }
+
+        /// <summary>Ein gefallener Kamerad im Blickfeld heißt Gefahr.</summary>
+        void LookForFallen()
+        {
+            if (Time.time < bodyCheck) return;
+            bodyCheck = Time.time + Random.Range(0.3f, 0.6f);
+            foreach (var friend in Mission.Down)
+            {
+                if (found.Contains(friend)) continue;
+                var at = friend.dummy.chest.position + Vector3.up * 0.25f;
+                if (Vector3.Distance(at, Head) > 11f || OffGaze(at - Head) > CalmView) continue;
+                // Beine oder Kopf, die hinter einem Möbel hervorschauen, genügen.
+                if (!Sight.Clear(Head, at) && !Sight.Clear(Head, friend.dummy.pelvis.position + Vector3.up * 0.25f) && !Sight.Clear(Head, friend.dummy.head.position + Vector3.up * 0.2f)) continue;
+                found.Add(friend);
+                if (Mood == Mood.Kampf) continue;
+                if (Mood == Mood.Ruhig) voice.Say(Sounds.voiceDown);
+                Hear(at, true, true);
+            }
+        }
+
+        /// <summary>Auf dem Weg liegende Türen macht er auf, statt durch sie hindurchzugehen.</summary>
+        void OpenDoors()
+        {
+            if (!agent.isOnNavMesh) return;
+            agent.isStopped = Time.time < pauseUntil;
+            if (Time.time < doorCheck || !Walking) return;
+            doorCheck = Time.time + 0.08f;
+            var way = Vector3.ProjectOnPlane(agent.steeringTarget - transform.position, Vector3.up).normalized;
+            foreach (var doorway in Mission.Doorways)
+            {
+                if (doorway.Door.Open) continue;
+                var to = doorway.Center - transform.position;
+                if (Mathf.Abs(to.y - 1f) > 1.2f) continue;
+                to.y = 0f;
+                if (to.magnitude > 1.15f || Vector3.Dot(way, to.normalized) < 0.3f) continue;
+                doorway.Door.Use(way, true);
+                pauseUntil = Time.time + 0.55f;
+                agent.isStopped = true;
+                return;
+            }
         }
 
         // --- Kampf -----------------------------------------------------------------
@@ -284,12 +468,13 @@ namespace CalmBreach
                     else Relocate();
                 }
             }
-            // Lange nichts gesehen: wieder horchen, die Waffe bleibt oben.
-            if (Time.time > seenAt + 9f)
+            // Verloren: nicht ewig auf dieselbe Stelle zielen, sondern nachsehen
+            if (Time.time > Mathf.Max(seenAt + giveUp, readyAt + 1.2f))
             {
                 Mood = Mood.Aufmerksam;
                 heardAt = lastSeen;
-                calmAt = Time.time + 20f;
+                calmAt = Time.time + 25f;
+                listenUntil = nextSearch = sweepUntil = 0f;
                 awareness = 0.3f;
             }
         }
@@ -388,13 +573,26 @@ namespace CalmBreach
             if (agent.isOnNavMesh && agent.hasPath) agent.ResetPath();
         }
 
-        void Face(Vector3 point)
+        bool Walking => agent.isOnNavMesh && (agent.pathPending || agent.hasPath && !Arrived);
+
+        Vector3 Ahead()
         {
-            body.AimPoint = Mood == Mood.Ruhig ? Vector3.zero : point;
+            var way = Vector3.ProjectOnPlane(agent.steeringTarget - transform.position, Vector3.up);
+            return Head + (way.sqrMagnitude > 0.01f ? way.normalized : transform.forward) * 4f;
+        }
+
+        /// <summary>Kopf und Körper wenden sich weich einem Punkt zu. relaxed: Kleine Winkel macht allein der Kopf.</summary>
+        void Face(Vector3 point, bool relaxed = false)
+        {
+            body.AimPoint = point;
+            float dt = Time.deltaTime;
             var way = Vector3.ProjectOnPlane(point - transform.position, Vector3.up);
-            if (way.sqrMagnitude < 0.01f) return;
-            float speed = Mood == Mood.Ruhig ? 120f : TurnSpeed;
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(way), speed * Time.deltaTime);
+            if (way.sqrMagnitude < 0.01f || dt <= 0f) return;
+            float yaw = transform.eulerAngles.y, wanted = Quaternion.LookRotation(way).eulerAngles.y;
+            if (relaxed && Mathf.Abs(Mathf.DeltaAngle(yaw, wanted)) < HeadTurn) wanted = yaw;
+            bool calm = Mood == Mood.Ruhig;
+            yaw = Mathf.SmoothDampAngle(yaw, wanted, ref turnSpeed, calm ? 0.32f : 0.16f, calm ? 160f : 380f, dt);
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
     }
 }

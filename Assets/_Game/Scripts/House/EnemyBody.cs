@@ -36,6 +36,8 @@ namespace CalmBreach
         public float Aiming { get; set; }
         public Vector3 AimPoint { get; set; }
         public float AimBlend => aim;
+        /// <summary>Waagerechte Blickrichtung des Kopfes. Der Knochen selbst wird jedes Bild kurz auf seine Grundhaltung gesetzt.</summary>
+        public Vector3 Gaze { get; private set; }
 
         void Start()
         {
@@ -95,6 +97,7 @@ namespace CalmBreach
             var forward = transform.forward;
             var headWay = lookAt - (dummy.head.position + Vector3.up * 0.15f);
             var gaze = Vector3.RotateTowards(forward, headWay.normalized, 65f * Mathf.Deg2Rad, 0f);
+            Gaze = Vector3.ProjectOnPlane(gaze, Vector3.up).normalized;
             dummy.head.rotation = Quaternion.Slerp(Quaternion.LookRotation(-gaze, Vector3.up), dummy.head.rotation, stun);
 
             // Waffe: gesenkt schräg vor dem Bauch, im Anschlag an der Schulter

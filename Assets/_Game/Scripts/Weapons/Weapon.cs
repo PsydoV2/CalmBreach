@@ -171,7 +171,7 @@ namespace CalmBreach
             if (breached != null) breached.Breach(direction);
             breached = null;
             game.ReportHit(best);
-            game.Noise(eye.position, Stats.suppressed ? 6f : 30f);
+            game.Noise(eye.position, Stats.suppressed ? 11f : 30f);
             if (game.mission != null) game.mission.CountShot(best);
 
             look.Kick(Stats.recoil * motor.RecoilFactor);

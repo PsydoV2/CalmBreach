@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -63,8 +64,27 @@ namespace CalmBreach
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Forget() => OpenLoadout = Arrive = false;
 
+        public readonly struct Doorway
+        {
+            public readonly Door Door;
+            /// <summary>Mitte der Öffnung auf Brusthöhe, unabhängig davon, wie der Flügel steht.</summary>
+            public readonly Vector3 Center;
+
+            public Doorway(Door door)
+            {
+                Door = door;
+                Center = door.leaf.GetComponentInChildren<Renderer>().bounds.center;
+            }
+        }
+
+        readonly List<Enemy> down = new List<Enemy>();
+
+        public Doorway[] Doorways { get; private set; }
+        public IReadOnlyList<Enemy> Down => down;
+
         void Awake()
         {
+            Doorways = FindObjectsByType<Door>().Select(d => new Doorway(d)).ToArray();
             if (hostageSpots == null || hostageSpots.Length < hostages.Length) return;
             var free = hostageSpots.ToList();
             foreach (var hostage in hostages)
@@ -123,7 +143,7 @@ namespace CalmBreach
             if (radius < 12f && sky.Weather == Weather.Regen) radius *= 0.65f;
             foreach (var enemy in enemies)
             {
-                if (!enemy.Alive) continue;
+                if (!enemy.Alive || !enemy.isActiveAndEnabled) continue;
                 float distance = Vector3.Distance(enemy.Head, point);
                 if (distance > radius) continue;
                 if (distance > radius * 0.6f && Physics.Linecast(point + Vector3.up * 0.1f, enemy.Head, WallMask, QueryTriggerInteraction.Ignore)) continue;
@@ -131,19 +151,27 @@ namespace CalmBreach
             }
         }
 
-        /// <summary>Wer in Sichtweite steht, wird mit aufmerksam.</summary>
+        /// <summary>Wer in Sichtweite steht, weiß sofort Bescheid. Nebenan hört man den Ruf und sieht nach.</summary>
         public void Alarm(Enemy source)
         {
             foreach (var enemy in enemies)
-                if (enemy != source && enemy.Alive && Vector3.Distance(enemy.Head, source.Head) < 9f && Sight.Clear(enemy.Head, source.Head)) enemy.Hear(Eye, true);
+            {
+                if (enemy == source || !enemy.Alive || !enemy.isActiveAndEnabled) continue;
+                float distance = Vector3.Distance(enemy.Head, source.Head);
+                if (distance < 12f && Sight.Clear(enemy.Head, source.Head)) enemy.Hear(Eye, true);
+                else if (distance < 7f) enemy.Hear(source.Head, true, true);
+            }
         }
 
         /// <summary>Ab dann darf wieder ein Gegner rufen.</summary>
         public float VoicesFreeAt { get; set; }
 
-        /// <summary>Der Nächste, der es mitbekommt, ruft nach Hilfe.</summary>
+        /// <summary>Wer es sieht, ist gewarnt. Der Nächste ruft nach Hilfe.</summary>
         public void Fallen(Enemy fallen)
         {
+            down.Add(fallen);
+            foreach (var enemy in enemies)
+                if (enemy != fallen && enemy.Alive && enemy.isActiveAndEnabled && Vector3.Distance(enemy.Head, fallen.Head) < 11f && Sight.Clear(enemy.Head, fallen.Head)) enemy.Hear(fallen.Head, true, true);
             var witness = Witness(fallen.Head, 11f, fallen);
             if (witness != null) witness.Voice.SayLater(Game.I.sounds.voiceDown, 0.8f);
         }
@@ -157,7 +185,7 @@ namespace CalmBreach
         }
 
         Enemy Witness(Vector3 point, float reach, Enemy except) => enemies
-            .Where(e => e != except && e.Alive && !e.dummy.Stunned && Vector3.Distance(e.Head, point) < reach && Sight.Clear(e.Head, point))
+            .Where(e => e != except && e.Alive && e.isActiveAndEnabled && !e.dummy.Stunned && Vector3.Distance(e.Head, point) < reach && Sight.Clear(e.Head, point))
             .OrderBy(e => Vector3.Distance(e.Head, point)).FirstOrDefault();
 
         /// <summary>Nur wenige schießen gleichzeitig, und nie zwei im selben Moment los.</summary>
@@ -167,6 +195,9 @@ namespace CalmBreach
             nextAttack = Time.time + AttackGap;
             return true;
         }
+
+        /// <summary>Nie rennen alle auf einmal los. Auf höheren Stufen sind es mehr.</summary>
+        public bool MaySearch(Enemy asking) => enemies.Count(e => e != asking && e.Alive && e.isActiveAndEnabled && e.Searching) <= Challenge.ExtraShooters;
 
         public bool Taken(Transform place, Enemy asking) => enemies.Any(e => e != asking && e.Alive && e.Cover == place);
 

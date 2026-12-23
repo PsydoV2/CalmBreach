@@ -51,8 +51,8 @@ namespace CalmBreach
                 shape.GetComponentInParent<TargetDummy>()?.Stun(1.4f);
         }
 
-        /// <summary>Leise öffnen oder wieder zuziehen.</summary>
-        public void Use(Vector3 direction)
+        /// <summary>Leise öffnen oder wieder zuziehen. Beim Schleichen hört man es nur direkt daneben.</summary>
+        public void Use(Vector3 direction, bool byEnemy = false)
         {
             if (Breached) return;
             Game.I.fx.ClearOn(leaf);
@@ -61,7 +61,7 @@ namespace CalmBreach
             swinging = true;
             speed = 0f;
             Game.I.sound.Play(Game.I.sounds.doorOpen, Game.I.feel.volumeMechanics * 0.7f, 0.05f, lockPoint.position);
-            Game.I.Noise(lockPoint.position, 2.5f);
+            if (!byEnemy) Game.I.Noise(lockPoint.position, Game.I.mission != null && Game.I.mission.player.motor.Sneaking ? 1.5f : 4.5f);
         }
 
         /// <summary>Sofort zu, für den Neuaufbau des Schießstands.</summary>

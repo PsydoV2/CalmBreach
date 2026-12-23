@@ -45,14 +45,14 @@ namespace CalmBreach
         {
             Difficulty.Fordernd => new Challenge(0.85f, 0.8f, 1.3f, 1.25f, 1, 0.55f),
             Difficulty.Meisterlich => new Challenge(0.7f, 0.6f, 1.6f, 1.6f, 2, 0.85f),
-            _ => new Challenge(1f, 1f, 1f, 1f, 0, 0f)
+            _ => new Challenge(1f, 1f, 1f, 1f, 0, 0.25f)
         };
 
         public static string Describe(Difficulty level) => level switch
         {
             Difficulty.Fordernd => "Gegner reagieren schneller, wechseln die Stellung und schießen auch durch dünne Wände.",
             Difficulty.Meisterlich => "Kaum Bedenkzeit, harte Treffer, und bis zu vier schießen zugleich.",
-            _ => "Gegner lassen dir Zeit und bleiben auf ihrem Posten."
+            _ => "Gegner lassen dir Zeit zum Zielen, sehen aber nach, wenn sie etwas hören."
         };
     }
 }
