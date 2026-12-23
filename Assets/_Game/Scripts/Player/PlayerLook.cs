@@ -1,0 +1,104 @@
+using UnityEngine;
+
+namespace CalmBreach
+{
+    /// <summary>Blickrichtung, Kamera-Rückstoß, Wackeln und Sichtfeld.</summary>
+    [DefaultExecutionOrder(-90)]
+    public sealed class PlayerLook : MonoBehaviour
+    {
+        const float DegreesPerCount = 0.06f;
+
+        public Transform body;
+        public Camera cam;
+        public Weapon weapon;
+
+        float yaw;
+        float pitch;
+        Vector2 pending;
+        Vector2 recoilTarget;   // x = hoch, y = seitlich
+        Vector2 recoilCurrent;
+        float trauma;
+
+        public Vector2 Recoil => recoilCurrent;
+        /// <summary>Blickbewegung dieses Frames in Grad, für das Mitschwingen der Waffe.</summary>
+        public Vector2 FrameDelta { get; private set; }
+
+        void Awake()
+        {
+            yaw = body.eulerAngles.y;
+            pitch = 0f;
+        }
+
+        public void AddLook(Vector2 mouseDelta)
+        {
+            var feel = Game.I.feel;
+            float aim = Mathf.Lerp(1f, feel.aimSensitivity, weapon.AimBlend);
+            pending += mouseDelta * (DegreesPerCount * feel.mouseSensitivity * aim);
+        }
+
+        /// <summary>Setzt die Blickrichtung direkt auf einen Punkt.</summary>
+        public void LookAt(Vector3 point)
+        {
+            var dir = point - cam.transform.position;
+            yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            pitch = Mathf.Asin(dir.normalized.y) * Mathf.Rad2Deg;
+            recoilTarget = recoilCurrent = Vector2.zero;
+            ApplyRotation(Vector3.zero);
+        }
+
+        public void Kick(float factor)
+        {
+            var feel = Game.I.feel;
+            factor *= Mathf.Lerp(1f, feel.recoilAimFactor, weapon.AimBlend);
+            recoilTarget.x += feel.recoilUp * factor * Random.Range(0.9f, 1.1f);
+            recoilTarget.y += feel.recoilSide * factor * Random.Range(-1f, 1f);
+            Shake(feel.shakePerShot * factor);
+        }
+
+        public void Shake(float amount) => trauma = Mathf.Clamp01(trauma + amount);
+
+        void Update()
+        {
+            var feel = Game.I.feel;
+            float dt = Time.deltaTime;
+
+            var delta = pending;
+            FrameDelta = pending;
+            pending = Vector2.zero;
+
+            // Zieht der Spieler gegen den Rückstoß, wird zuerst dieser abgebaut. Sonst sackt der Blick danach ab.
+            if (delta.y < 0f && recoilTarget.x > 0f)
+            {
+                float used = Mathf.Min(-delta.y, recoilTarget.x);
+                recoilTarget.x -= used;
+                recoilCurrent.x -= used;
+                delta.y += used;
+            }
+
+            yaw += delta.x;
+            pitch = Mathf.Clamp(pitch + delta.y, -85f, 85f);
+
+            recoilTarget *= Mathf.Exp(-feel.recoilRecovery * dt);
+            recoilCurrent = Vector2.Lerp(recoilCurrent, recoilTarget, 1f - Mathf.Exp(-feel.recoilSnap * dt));
+
+            trauma = Mathf.Max(0f, trauma - feel.shakeFalloff * trauma * dt - 0.05f * dt);
+            float t = Time.time * feel.shakeFrequency;
+            var shake = new Vector3(Noise(0f, t), Noise(17f, t), Noise(43f, t)) * (feel.shakeAngle * trauma);
+            ApplyRotation(shake);
+
+            cam.fieldOfView = VerticalFov(Mathf.Lerp(feel.fovHip, feel.fovAim, weapon.AimBlend));
+        }
+
+        void ApplyRotation(Vector3 shake)
+        {
+            body.rotation = Quaternion.Euler(0f, yaw, 0f);
+            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x, recoilCurrent.y + shake.y, shake.z);
+        }
+
+        static float Noise(float seed, float t) => Mathf.PerlinNoise(seed, t) * 2f - 1f;
+
+        // Die Regler geben das waagerechte Sichtfeld bei 16:9 an, Unity rechnet senkrecht.
+        static float VerticalFov(float horizontal) =>
+            2f * Mathf.Atan(Mathf.Tan(horizontal * 0.5f * Mathf.Deg2Rad) * 9f / 16f) * Mathf.Rad2Deg;
+    }
+}

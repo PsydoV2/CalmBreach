@@ -1,0 +1,189 @@
+using System;
+using UnityEngine;
+
+namespace CalmBreach
+{
+    public enum ReloadStage { Start, MagOut, MagIn, BoltBack, BoltForward, Done }
+
+    /// <summary>Schießen, Zielen und Nachladen. Das Aussehen übernimmt WeaponView.</summary>
+    [DefaultExecutionOrder(-80)]
+    public sealed class Weapon : MonoBehaviour
+    {
+        const float FireBuffer = 0.15f;
+        // Zeitpunkte als Anteil der jeweiligen Phase
+        public const float MagOutAt = 0.2f;
+        public const float MagInAt = 0.78f;
+        public const float BoltBackAt = 0.25f;
+        public const float BoltForwardAt = 0.6f;
+
+        public WeaponData data;
+        public Transform eye;
+        public Transform muzzle;
+        public PlayerLook look;
+
+        bool triggerHeld;
+        bool aimHeld;
+        float bufferedUntil = -1f;
+        float nextShot;
+        float reloadClock;
+        bool reloadCharges;
+        ReloadStage stage = ReloadStage.Done;
+
+        public event Action Fired;
+        public event Action<ReloadStage> ReloadStageReached;
+
+        public int Ammo { get; private set; }
+        public float AimBlend { get; private set; }
+        public bool Reloading => stage != ReloadStage.Done;
+        public bool ReloadCharges => reloadCharges;
+        /// <summary>Sekunden seit Beginn des Nachladens.</summary>
+        public float ReloadClock => reloadClock;
+
+        void Awake() => Ammo = data.magazineSize;
+
+        public void SetAim(bool held) => aimHeld = held;
+
+        public void SetTrigger(bool held, bool pressed)
+        {
+            triggerHeld = held;
+            if (!pressed) return;
+
+            bufferedUntil = Time.unscaledTime + FireBuffer;
+            if (Ammo == 0 && !Reloading)
+                Game.I.sound.Play(data.dryFire, Game.I.feel.volumeMechanics, 0.03f);
+        }
+
+        public void Reload()
+        {
+            if (Reloading || Ammo == data.magazineSize) return;
+            reloadCharges = Ammo == 0;
+            reloadClock = 0f;
+            Reach(ReloadStage.Start);
+        }
+
+        void Update()
+        {
+            float aimStep = Time.unscaledDeltaTime / Mathf.Max(0.01f, Game.I.feel.aimTime);
+            AimBlend = Mathf.MoveTowards(AimBlend, aimHeld && !Reloading ? 1f : 0f, aimStep);
+
+            if (Reloading)
+            {
+                UpdateReload();
+                return;
+            }
+
+            bool buffered = Time.unscaledTime <= bufferedUntil;
+            bool wants = buffered || (data.automatic && triggerHeld);
+            if (!wants || Time.time < nextShot) return;
+
+            if (Ammo == 0)
+            {
+                Reload();
+                return;
+            }
+
+            // Schließt lückenlos an den vorigen Schuss an, damit die Feuerrate nicht von der Bildrate abhängt.
+            bool continuous = Time.time - nextShot < Time.deltaTime;
+            nextShot = (continuous ? nextShot : Time.time) + 60f / data.roundsPerMinute;
+            bufferedUntil = -1f;
+            Fire();
+        }
+
+        void Fire()
+        {
+            var game = Game.I;
+            var feel = game.feel;
+            Ammo--;
+
+            game.sound.Play(data.shot, feel.volumeShot, 0.03f);
+            game.sound.Play(data.shotTail, feel.volumeShot * feel.volumeTail, 0.04f);
+
+            float spread = Mathf.Lerp(data.hipSpread, data.aimSpread, AimBlend);
+            var offset = UnityEngine.Random.insideUnitCircle * spread;
+            var direction = eye.rotation * Quaternion.Euler(offset.y, offset.x, 0f) * Vector3.forward;
+
+            // Bewegte Puppen verschieben ihre Trefferflächen erst im nächsten Physikschritt, hier zählt das aktuelle Bild.
+            Physics.SyncTransforms();
+            bool hasHit = Trace(eye.position, direction, out var hit);
+            var end = hasHit ? hit.point : eye.position + direction * data.range;
+            game.fx.Tracer(muzzle.position, end);
+
+            if (hasHit)
+            {
+                var target = hit.collider.GetComponentInParent<IHittable>();
+                game.fx.Impact(hit, direction, target != null);
+                if (target != null)
+                {
+                    game.ReportHit(target.TakeHit(new HitInfo
+                    {
+                        Point = hit.point,
+                        Normal = hit.normal,
+                        Direction = direction,
+                        Damage = data.damage,
+                        ImpactFactor = data.impactFactor
+                    }));
+                }
+            }
+
+            look.Kick(data.recoilFactor);
+            Fired?.Invoke();
+        }
+
+        /// <summary>Exakter Strahl. Trifft er kein Ziel, hilft ein schmaler Schlauch bei knappen Fehlschüssen.</summary>
+        bool Trace(Vector3 origin, Vector3 direction, out RaycastHit hit)
+        {
+            bool direct = Physics.Raycast(origin, direction, out hit, data.range, Layers.ShotMask, QueryTriggerInteraction.Ignore);
+            if (direct && hit.collider.gameObject.layer == Layers.Target) return true;
+
+            float radius = Game.I.feel.bulletAssist;
+            float reach = direct ? hit.distance : data.range;
+            if (radius > 0f && Physics.SphereCast(origin, radius, direction, out var near, reach, 1 << Layers.Target, QueryTriggerInteraction.Ignore))
+            {
+                bool visible = !Physics.Linecast(origin, near.point, Layers.ShotMask & ~(1 << Layers.Target), QueryTriggerInteraction.Ignore);
+                if (visible)
+                {
+                    hit = near;
+                    return true;
+                }
+            }
+            return direct;
+        }
+
+        void UpdateReload()
+        {
+            reloadClock += Time.deltaTime;
+            float main = reloadClock / data.reloadTime;
+            float charge = data.chargeTime > 0f ? (reloadClock - data.reloadTime) / data.chargeTime : 1f;
+
+            if (stage == ReloadStage.Start && main >= MagOutAt) Reach(ReloadStage.MagOut);
+            if (stage == ReloadStage.MagOut && main >= MagInAt) Reach(ReloadStage.MagIn);
+            if (reloadCharges)
+            {
+                if (stage == ReloadStage.MagIn && charge >= BoltBackAt) Reach(ReloadStage.BoltBack);
+                if (stage == ReloadStage.BoltBack && charge >= BoltForwardAt) Reach(ReloadStage.BoltForward);
+                if (stage == ReloadStage.BoltForward && charge >= 1f) Reach(ReloadStage.Done);
+            }
+            else if (stage == ReloadStage.MagIn && main >= 1f)
+            {
+                Reach(ReloadStage.Done);
+            }
+        }
+
+        void Reach(ReloadStage reached)
+        {
+            stage = reached;
+            float volume = Game.I.feel.volumeMechanics;
+            switch (reached)
+            {
+                case ReloadStage.MagOut: Game.I.sound.Play(data.magOut, volume, 0.03f); break;
+                case ReloadStage.MagIn:
+                    Ammo = data.magazineSize;
+                    Game.I.sound.Play(data.magIn, volume, 0.03f);
+                    break;
+                case ReloadStage.BoltBack: Game.I.sound.Play(data.boltBack, volume, 0.03f); break;
+                case ReloadStage.BoltForward: Game.I.sound.Play(data.boltForward, volume, 0.03f); break;
+            }
+            ReloadStageReached?.Invoke(reached);
+        }
+    }
+}
