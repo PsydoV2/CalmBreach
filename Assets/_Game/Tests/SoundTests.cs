@@ -141,6 +141,32 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
+        public IEnumerator Huelsen_klimpern_nur_leise()
+        {
+            var feel = Game.I.feel;
+            var peaks = new List<float>();
+            var place = Look.cam.transform.position + Look.cam.transform.right * 0.2f;
+            // 0,2 war dem Spieler zu laut
+            foreach (float volume in new[] { 0.2f, feel.volumeCasings })
+            {
+                feel.volumeCasings = volume;
+                float sum = 0f;
+                for (int i = 0; i < 5; i++)
+                {
+                    Random.InitState(i);
+                    yield return Record(0.05f);
+                    Game.I.fx.EjectCasing(place, Look.cam.transform.rotation, Vector3.zero, Weapon.data);
+                    yield return Continue(1.2f);
+                    StopRecording();
+                    sum += Peak();
+                }
+                peaks.Add(sum / 5f);
+            }
+            Debug.Log($"Hülse: vorher {20f * Mathf.Log10(peaks[0]):0.0} dB, jetzt {20f * Mathf.Log10(peaks[1]):0.0} dB");
+            Assert.That(peaks[1], Is.InRange(0.0005f, peaks[0] * 0.45f));
+        }
+
+        [UnityTest]
         public IEnumerator Stille_Nachladen_und_Schritte()
         {
             var feel = Game.I.feel;
