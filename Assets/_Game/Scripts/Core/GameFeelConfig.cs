@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using UnityEngine;
+
+namespace CalmBreach
+{
+    /// <summary>
+    /// Zentrale Stelle für alles, was das Spielgefühl bestimmt. Jedes Feld mit [Feel] erscheint
+    /// automatisch als Regler im Spiel (Tab oder F1) und im Inspector.
+    /// </summary>
+    [CreateAssetMenu(menuName = "CalmBreach/Game Feel Config", fileName = "GameFeelConfig")]
+    public sealed class GameFeelConfig : ScriptableObject
+    {
+        [Header("Rückstoß Kamera")]
+        [Feel("Hochschlag (Grad/Schuss)", 0f, 4f)] public float recoilUp = 0.75f;
+        [Feel("Seitlich (Grad/Schuss)", 0f, 2f)] public float recoilSide = 0.22f;
+        [Feel("Härte", 5f, 80f, "Wie schlagartig die Kamera dem Rückstoß folgt")] public float recoilSnap = 38f;
+        [Feel("Rückkehr-Tempo", 1f, 25f, "Wie schnell sich der Rückstoß von selbst fängt")] public float recoilRecovery = 9f;
+        [Feel("Faktor beim Zielen", 0f, 1f)] public float recoilAimFactor = 0.7f;
+
+        [Header("Rückstoß Waffe")]
+        [Feel("Stoß nach hinten (m)", 0f, 0.2f)] public float gunKickBack = 0.055f;
+        [Feel("Aufbäumen (Grad)", 0f, 12f)] public float gunKickPitch = 3.2f;
+        [Feel("Verdrehen (Grad)", 0f, 8f)] public float gunKickRoll = 1.8f;
+        [Feel("Federtempo (Hz)", 2f, 20f)] public float gunSpringFrequency = 7.5f;
+        [Feel("Dämpfung", 0.1f, 1.2f, "Unter 1 schwingt die Waffe nach")] public float gunSpringDamping = 0.6f;
+
+        [Header("Treffer")]
+        [Feel("Hitstop Treffer (ms)", 0f, 150f)] public float hitstopHitMs = 12f;
+        [Feel("Hitstop Kill (ms)", 0f, 150f)] public float hitstopKillMs = 40f;
+        [Feel("Hitmarker-Dauer (s)", 0.05f, 0.6f)] public float hitmarkerTime = 0.2f;
+        [Feel("Trefferhilfe (m)", 0f, 0.2f, "Knappe Fehlschüsse zählen noch. 0 = aus")] public float bulletAssist = 0.04f;
+        [Feel("Ragdoll-Wucht (m/s)", 0f, 15f)] public float ragdollForce = 6f;
+        [Feel("Ragdoll-Auftrieb (m/s)", 0f, 5f)] public float ragdollLift = 1.1f;
+
+        [Header("Zeitlupe (letzter Gegner im Raum)")]
+        [Feel("Dauer (s)", 0f, 2f)] public float slowDuration = 0.5f;
+        [Feel("Tempo", 0.05f, 1f, "0,25 = Viertelgeschwindigkeit")] public float slowScale = 0.25f;
+        [Feel("Ausblenden (s)", 0f, 1f)] public float slowBlendOut = 0.2f;
+        [Feel("Tonhöhe", 0.3f, 1f, "Tonhöhe der Geräusche in Zeitlupe")] public float slowPitch = 0.65f;
+
+        [Header("Kamera")]
+        [Feel("Wackeln pro Schuss", 0f, 1f)] public float shakePerShot = 0.16f;
+        [Feel("Wackeln Kill", 0f, 1f)] public float shakePerKill = 0.22f;
+        [Feel("Wackel-Winkel (Grad)", 0f, 4f)] public float shakeAngle = 0.9f;
+        [Feel("Wackel-Tempo", 5f, 40f)] public float shakeFrequency = 20f;
+        [Feel("Wackel-Abklingen", 1f, 12f)] public float shakeFalloff = 4.5f;
+        [Feel("Sichtfeld (Grad)", 60f, 100f)] public float fovHip = 75f;
+        [Feel("Sichtfeld Zielen (Grad)", 35f, 75f)] public float fovAim = 55f;
+        [Feel("Anlegezeit (s)", 0.03f, 0.4f)] public float aimTime = 0.13f;
+        [Feel("Waffe schwingt mit", 0f, 3f)] public float swayAmount = 1f;
+        [Feel("Gangbewegung", 0f, 3f)] public float bobAmount = 1f;
+
+        [Header("Steuerung")]
+        [Feel("Mausempfindlichkeit", 0.1f, 4f)] public float mouseSensitivity = 1f;
+        [Feel("Empfindlichkeit beim Zielen", 0.2f, 1.5f)] public float aimSensitivity = 0.75f;
+        [Feel("Gehen (m/s)", 2f, 8f)] public float walkSpeed = 4.4f;
+        [Feel("Sprinten (m/s)", 3f, 11f)] public float sprintSpeed = 6.6f;
+
+        [Header("Gegner (wirkt erst ab dem Haus)")]
+        [Feel("Reaktionszeit (s)", 0f, 2f, "Zeit vom Bemerken bis zum ersten Schuss")] public float enemyReactionTime = 0.8f;
+
+        [Header("Ton")]
+        [Feel("Gesamt", 0f, 1f)] public float volumeMaster = 0.85f;
+        [Feel("Schuss", 0f, 1f)] public float volumeShot = 0.8f;
+        [Feel("Raumhall", 0f, 1f)] public float volumeTail = 0.6f;
+        [Feel("Treffer und Kill", 0f, 1f)] public float volumeFeedback = 0.7f;
+        [Feel("Mechanik und Hülsen", 0f, 1f)] public float volumeMechanics = 0.65f;
+        [Feel("Umgebung", 0f, 1f)] public float volumeAmbience = 0.35f;
+
+        /// <summary>Alle regelbaren Felder in Reihenfolge der Deklaration.</summary>
+        public static IEnumerable<(FieldInfo field, FeelAttribute feel, string header)> Entries()
+        {
+            foreach (var field in typeof(GameFeelConfig).GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                var feel = field.GetCustomAttribute<FeelAttribute>();
+                if (feel != null) yield return (field, feel, field.GetCustomAttribute<HeaderAttribute>()?.header);
+            }
+        }
+
+        public void ResetToDefaults()
+        {
+            var fresh = CreateInstance<GameFeelConfig>();
+            foreach (var (field, _, _) in Entries()) field.SetValue(this, field.GetValue(fresh));
+            DestroyImmediate(fresh);
+        }
+
+        // Im Editor ist das Asset selbst der Speicherort, im fertigen Spiel eine JSON-Datei.
+        static string FilePath => Path.Combine(Application.persistentDataPath, "gamefeel.json");
+
+        public void Save()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(this);
+            UnityEditor.AssetDatabase.SaveAssetIfDirty(this);
+#else
+            File.WriteAllText(FilePath, JsonUtility.ToJson(this, true));
+#endif
+        }
+
+        public void LoadSaved()
+        {
+#if !UNITY_EDITOR
+            if (File.Exists(FilePath)) JsonUtility.FromJsonOverwrite(File.ReadAllText(FilePath), this);
+#endif
+        }
+    }
+}

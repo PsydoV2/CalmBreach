@@ -1,0 +1,38 @@
+using UnityEngine;
+
+namespace CalmBreach
+{
+    /// <summary>Werte einer Waffe. Das allgemeine Schussgefühl steht in GameFeelConfig, hier nur der Faktor der Waffe.</summary>
+    [CreateAssetMenu(menuName = "CalmBreach/Weapon Data", fileName = "WeaponData")]
+    public sealed class WeaponData : ScriptableObject
+    {
+        [Header("Allgemein")]
+        public string displayName = "Sturmgewehr";
+        [Tooltip("Dauerfeuer, solange die Taste gehalten wird")] public bool automatic = true;
+        [Min(1f)] public float roundsPerMinute = 700f;
+        [Min(1)] public int magazineSize = 30;
+
+        [Header("Wirkung")]
+        [Min(0f)] public float damage = 45f;
+        [Min(1f)] public float range = 120f;
+        [Tooltip("Streuung aus der Hüfte in Grad")] [Range(0f, 5f)] public float hipSpread = 0.7f;
+        [Tooltip("Streuung beim Zielen in Grad")] [Range(0f, 1f)] public float aimSpread = 0.02f;
+
+        [Header("Gefühl (Faktor auf GameFeelConfig)")]
+        [Range(0f, 4f)] public float recoilFactor = 1f;
+        [Range(0f, 4f)] public float impactFactor = 1f;
+
+        [Header("Nachladen")]
+        [Min(0.2f)] public float reloadTime = 1.25f;
+        [Tooltip("Zusatzzeit zum Durchladen, wenn das Magazin leer war")] [Min(0f)] public float chargeTime = 0.5f;
+
+        [Header("Ton")]
+        public AudioClip[] shot;
+        public AudioClip shotTail;
+        public AudioClip dryFire;
+        public AudioClip magOut;
+        public AudioClip magIn;
+        public AudioClip boltBack;
+        public AudioClip boltForward;
+    }
+}
