@@ -21,20 +21,21 @@ namespace CalmBreach.Tests
         [UnitySetUp]
         public IEnumerator Load()
         {
-            // Eigene Datei, damit die gespeicherte Auswahl des Spielers unberührt bleibt
-            LoadoutStore.FileName = "loadout-test.json";
+            // Eigene Datei je Testlauf, damit die Auswahl des Spielers und parallele Läufe unberührt bleiben
+            LoadoutStore.FileName = $"loadout-test-{System.Diagnostics.Process.GetCurrentProcess().Id}.json";
             LoadoutStore.Delete();
             yield return SceneManager.LoadSceneAsync(Scene);
             yield return null;
             Player = Object.FindAnyObjectByType<PlayerController>();
             Player.enabled = false;
-            Player.chooseLoadoutFirst = false;
             Arsenal = Player.arsenal;
             Game.I.hud.LoadoutOpen = false;
             Game.I.clock.Held = false;
             Weapon = Arsenal.primary;
             Look = Player.look;
             Groups = Player.targetGroups;
+            // Die Tests messen an den unveränderten Reglerwerten.
+            Arsenal.Loadout.difficulty = Difficulty.Gelassen;
             savedFeel = JsonUtility.ToJson(Game.I.feel);
             Game.I.feel.ResetToDefaults();
             yield return new WaitForSeconds(0.4f);

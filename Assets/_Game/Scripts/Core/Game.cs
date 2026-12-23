@@ -15,9 +15,12 @@ namespace CalmBreach
         public FxDirector fx;
         public Hud hud;
         public PlayerLook look;
-        [Tooltip("Nur im Haus, auf dem Schießstand leer")] public Mission mission;
+        [Tooltip("Nur im Einsatz, auf dem Schießstand leer")] public Mission mission;
+        [Tooltip("Zur Auswahl im Schießstand")] public MissionInfo[] missions;
 
-        public const string RangeScene = "Schiessstand", HouseScene = "Haus";
+        /// <summary>Hier beginnt das Spiel, von hier geht es in die Einsätze.</summary>
+        public const string RangeScene = "Schiessstand";
+        public const string HouseScene = "Haus", HotelScene = "Hotel";
 
         void Awake()
         {

@@ -126,6 +126,28 @@
 .controls__keys { flex-direction: row; width: 176px; flex-shrink: 0; }
 .controls__keys .key { margin-right: 6px; }
 
+/* --- Einsatzauswahl --- */
+.mission__rail { width: 470px; padding: 56px 40px 48px 56px; background-color: var(--ink-panel); }
+.mission__card { height: 244px; padding: 0 0 12px 0; margin-bottom: 16px; }
+.mission__card .pick__name, .mission__card .pick__kind { margin-left: 16px; }
+.mission__thumb { height: 164px; margin-bottom: 10px; -unity-background-scale-mode: scale-and-crop; border-top-right-radius: 5px; }
+.mission { flex-grow: 1; margin: 56px; background-color: var(--ink-panel); border-radius: 8px; overflow: hidden; }
+.mission__picture { flex-grow: 1; -unity-background-scale-mode: scale-and-crop; }
+.mission__body { flex-direction: row; height: 372px; padding: 32px 40px 36px 40px; }
+.mission__text { flex-grow: 1; flex-basis: 0; margin-right: 56px; }
+.mission__title { margin-bottom: 8px; }
+.mission__briefing { font-size: 20px; }
+.mission__facts { flex-direction: row; margin-top: auto; }
+.mission__fact { margin-right: 44px; }
+.mission__count { font-size: 40px; -unity-font-style: bold; margin: 0; padding: 0; }
+.mission__side { width: 560px; }
+.mission__levels { flex-direction: row; margin: 16px 0 14px 0; }
+.mission__level { flex-grow: 1; flex-basis: 0; margin-right: 8px; }
+.mission__level--on, .mission__level--on:hover { border-color: var(--amber); background-color: rgba(245, 183, 59, 0.14); -unity-font-style: bold; }
+.mission__effect { height: 56px; }
+.mission__gear { width: 170px; height: 60px; margin-right: 12px; }
+.mission__start { flex-grow: 1; height: 60px; font-size: 23px; margin-right: 8px; }
+
 /* --- Ausrüstung --- */
 .loadout { flex-direction: row; }
 .loadout__rail { width: 408px; padding: 44px 32px 36px 44px; background-color: var(--ink-panel); }

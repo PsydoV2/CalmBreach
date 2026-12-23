@@ -12,30 +12,6 @@ namespace CalmBreach.Tests
     {
         protected override string Scene => Game.HouseScene;
 
-        void Stand(float x, float z, float toX, float toY, float toZ)
-        {
-            Player.motor.enabled = false;
-            Player.transform.position = new Vector3(x, 0.05f, z);
-            Physics.SyncTransforms();
-            Look.LookAt(new Vector3(toX, toY, toZ));
-        }
-
-        IEnumerator Shot(string name, float x, float z, float toX, float toY, float toZ)
-        {
-            Stand(x, z, toX, toY, toZ);
-            yield return new WaitForSeconds(0.12f);
-            Look.LookAt(new Vector3(toX, toY, toZ));
-            yield return null;
-            if (name == null) yield return Tile();
-            else yield return Capture(name);
-        }
-
-        static void Calm()
-        {
-            Game.I.feel.enemyDamage = 0f;
-            Game.I.feel.enemyNoticeTime = 1000f;
-        }
-
         [UnityTest]
         public IEnumerator Zimmer()
         {
@@ -56,16 +32,7 @@ namespace CalmBreach.Tests
             yield return Shot(null, 7.4f, 9.9f, 3.4f, 1f, 13f);
             SaveSheet("h3_zimmer");
 
-            // Grundriss: Kamera von oben, Dach und Decke liegen vor der nahen Schnittebene
-            Look.enabled = false;
-            Arsenal.Current.gameObject.SetActive(false);
-            var cam = Look.cam;
-            cam.orthographic = true;
-            cam.orthographicSize = 8f;
-            cam.nearClipPlane = 30f - 2.3f;
-            cam.farClipPlane = 40f;
-            cam.transform.SetPositionAndRotation(new Vector3(0f, 30f, 7f), Quaternion.Euler(90f, 0f, 0f));
-            yield return Capture("h4_grundriss");
+            yield return Plan("h4_grundriss", 7f, 8f, 0f);
         }
 
         [UnityTest]
@@ -117,7 +84,7 @@ namespace CalmBreach.Tests
             yield return Tile();
             Player.interaction.SetInput(false);
             yield return Shot(null, 5.8f, 13f, 7f, 0.8f, 12.7f);
-            Stand(0f, -1.15f, 0f, 1.4f, 0f);
+            Stand(0f, -1.15f, new Vector3(0f, 1.4f, 0f));
             yield return new WaitForSeconds(0.1f);
             while (!Player.interaction.leg.gameObject.activeSelf) { Player.interaction.SetInput(true); yield return null; }
             yield return new WaitForSeconds(0.12f);
@@ -132,7 +99,7 @@ namespace CalmBreach.Tests
             foreach (var enemy in Game.I.mission.enemies)
                 Bone(enemy.dummy, "Kopf").TakeHit(new HitInfo { Point = enemy.Head, Normal = Vector3.back, Direction = Vector3.forward, Damage = 1000f, ImpactFactor = 1f });
             foreach (var hostage in Game.I.mission.hostages) hostage.Untie(5f);
-            Stand(-2f, 1.2f, -6f, 1.1f, 6f);
+            Stand(-2f, 1.2f, new Vector3(-6f, 1.1f, 6f));
             yield return new WaitForSecondsRealtime(2.4f);
             yield return Capture("h8_auswertung");
         }

@@ -24,10 +24,27 @@ namespace CalmBreach.EditorTools
             return figure.GetComponent<TargetDummy>();
         }
 
-        static Enemy BuildEnemyPrefab(string label, bool rifle)
+        /// <summary>armored = Helm und schwere Weste. Hält auf die Brust einen Treffer mehr aus, ein Kopftreffer genügt weiter.</summary>
+        static Enemy BuildEnemyPrefab(string label, bool rifle, bool armored = false)
         {
             var root = new GameObject(label);
-            var dummy = Mount(root, Figure("Figur", jacket, jacketDark, trousers, coral, rifle ? new[] { "Zielmarke", "Holster", "Pistolengriff" } : new[] { "Zielmarke", "Rucksack", "Magazintasche", "Lasche" }));
+            var dummy = Mount(root, Figure("Figur", jacket, jacketDark, trousers, coral, armored ? new[] { "Zielmarke", "Holster", "Pistolengriff", "Mütze", "Mützenbund", "Weste vorn", "Weste hinten", "Funkgerät", "Antenne" } : rifle ? new[] { "Zielmarke", "Holster", "Pistolengriff" } : new[] { "Zielmarke", "Rucksack", "Magazintasche", "Lasche" }));
+
+            if (armored)
+            {
+                dummy.maxHealth = 130f;
+                var steel = Palette.Lit("Panzerung", Palette.Hex("4E5B66"), 0.35f);
+                Part(dummy.head, "Helm", MeshFactory.Box(new Vector3(0.265f, 0.15f, 0.29f), 0.055f, 0.78f), steel, new Vector3(0f, 0.262f, 0.005f));
+                Part(dummy.head, "Helmrand", MeshFactory.Box(new Vector3(0.28f, 0.03f, 0.305f), 0.012f), black, new Vector3(0f, 0.2f, 0.005f));
+                Part(dummy.head, "Helmstreifen", MeshFactory.Box(new Vector3(0.05f, 0.155f, 0.294f), 0.02f, 0.8f), coral, new Vector3(0f, 0.263f, 0.005f));
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Part(dummy.head, "Ohrenschutz", MeshFactory.Box(new Vector3(0.03f, 0.1f, 0.1f), 0.012f), steel, new Vector3(side * 0.122f, 0.15f, 0.01f));
+                    Part(dummy.arms[side < 0 ? 0 : 1], "Schulterplatte", MeshFactory.Box(new Vector3(0.15f, 0.13f, 0.17f), 0.04f, 0.8f), steel, new Vector3(side * 0.015f, -0.02f, 0f));
+                    Part(dummy.chest, "Platte", MeshFactory.Box(new Vector3(0.36f, 0.36f, 0.065f), 0.025f), steel, new Vector3(0f, 0.225f, side * 0.142f));
+                    Part(dummy.chest, "Kragenplatte", MeshFactory.Box(new Vector3(0.24f, 0.09f, 0.03f), 0.014f), steel, new Vector3(0f, 0.45f, side * 0.115f), new Vector3(side * 14f, 0f, 0f));
+                }
+            }
 
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = 0.28f;

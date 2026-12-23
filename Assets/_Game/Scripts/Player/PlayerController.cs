@@ -12,7 +12,6 @@ namespace CalmBreach
         public PlayerHealth health;
         public Interaction interaction;
         public TargetGroup[] targetGroups;
-        [Tooltip("Das Spiel beginnt mit der Ausrüstungswahl")] public bool chooseLoadoutFirst = true;
 
         GameInput input;
         bool waitForFireRelease;
@@ -46,12 +45,11 @@ namespace CalmBreach
         void Update()
         {
             var hud = Game.I.hud;
-            if (chooseLoadoutFirst)
+            if (Mission.OpenLoadout)
             {
                 // Erst hier, weil alle Startroutinen dann gelaufen sind.
-                chooseLoadoutFirst = false;
-                hud.LoadoutOpen = !Mission.SkipLoadout;
-                Mission.SkipLoadout = false;
+                Mission.OpenLoadout = false;
+                hud.LoadoutOpen = true;
             }
             bool wasOpen = MenuOpen;
             ToggleMenus(hud);
@@ -105,6 +103,12 @@ namespace CalmBreach
                 if (input.ResetTargets.WasPressedThisFrame()) StartOver();
                 return;
             }
+            if (input.Missions.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen && !hud.PanelOpen) hud.MissionsOpen = !hud.MissionsOpen;
+            if (hud.MissionsOpen)
+            {
+                if (input.Pause.WasPressedThisFrame()) hud.MissionsOpen = false;
+                return;
+            }
             if (input.Panel.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen) hud.PanelOpen = !hud.PanelOpen;
             if (input.Loadout.WasPressedThisFrame() && !hud.PauseOpen && !hud.PanelOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
             if (!input.Pause.WasPressedThisFrame()) return;
@@ -131,7 +135,7 @@ namespace CalmBreach
             if (input.Lamp.WasPressedThisFrame() && arsenal.Current.Gun != null) arsenal.Current.Gun.ToggleLight();
         }
 
-        /// <summary>Im Haus beginnt der Einsatz neu, auf dem Schießstand wird nur aufgeräumt.</summary>
+        /// <summary>Ein Einsatz beginnt von vorn, auf dem Schießstand wird nur aufgeräumt.</summary>
         public void StartOver()
         {
             if (Game.I.mission != null) Mission.Restart();

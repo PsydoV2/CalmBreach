@@ -6,9 +6,9 @@ using UnityEngine.UIElements;
 namespace CalmBreach.Tests
 {
     /// <summary>Nimmt Spielbild und Oberfläche zusammen auf.</summary>
-    public abstract class PictureFixture : RangeFixture
+    public abstract class PictureFixture : MissionFixture
     {
-        const int Width = 1600, Height = 900;
+        protected const int Width = 1600, Height = 900;
 
         readonly System.Collections.Generic.List<Color[]> tiles = new System.Collections.Generic.List<Color[]>();
 
@@ -27,6 +27,38 @@ namespace CalmBreach.Tests
             for (int i = 0; i < tiles.Count; i++) sheet.SetPixels(i % 2 * w, (rows - 1 - i / 2) * h, w, h, tiles[i]);
             File.WriteAllBytes($"TestResults/{name}.png", sheet.EncodeToPNG());
             tiles.Clear();
+        }
+
+        /// <summary>Blick von einem Punkt zum anderen, ohne Namen als Teil des Sammelbogens.</summary>
+        protected IEnumerator Shot(string name, float x, float z, float toX, float toY, float toZ, float floor = 0f)
+        {
+            var target = new Vector3(toX, floor + toY, toZ);
+            Stand(x, z, target, floor);
+            yield return new WaitForSeconds(0.12f);
+            Look.LookAt(target);
+            yield return null;
+            yield return Capture(name);
+        }
+
+        /// <summary>Alle stehen still auf ihren Plätzen.</summary>
+        protected static void Calm()
+        {
+            Feel.enemyDamage = 0f;
+            Feel.enemyNoticeTime = 1000f;
+        }
+
+        /// <summary>Grundriss von oben. Alles über Türhöhe liegt vor der nahen Schnittebene.</summary>
+        protected IEnumerator Plan(string name, float z, float size, float floor)
+        {
+            Look.enabled = false;
+            Arsenal.Current.gameObject.SetActive(false);
+            var cam = Look.cam;
+            cam.orthographic = true;
+            cam.orthographicSize = size;
+            cam.nearClipPlane = 30f - 2.3f;
+            cam.farClipPlane = 40f;
+            cam.transform.SetPositionAndRotation(new Vector3(0f, floor + 30f, z), Quaternion.Euler(90f, 0f, 0f));
+            yield return Capture(name);
         }
 
         protected IEnumerator Capture(string name)
@@ -75,6 +107,23 @@ namespace CalmBreach.Tests
             settings.clearColor = false;
             Time.timeScale = scale;
             Game.I.clock.enabled = true;
+        }
+
+        /// <summary>Nur die Oberfläche, mit offenem Pausenmenü und damit viel Text.</summary>
+        protected IEnumerator Interface(System.Action<Color[]> done)
+        {
+            var ui = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var settings = Game.I.hud.GetComponent<UIDocument>().panelSettings;
+            Game.I.hud.PauseOpen = true;
+            settings.targetTexture = ui;
+            settings.clearColor = true;
+            settings.colorClearValue = Color.clear;
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return null;
+            done(Read(ui));
+            settings.targetTexture = null;
+            settings.clearColor = false;
+            Game.I.hud.PauseOpen = false;
         }
 
         static Color[] Read(RenderTexture source)

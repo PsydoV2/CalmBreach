@@ -14,13 +14,15 @@ namespace CalmBreach
         const float AttackGap = 0.3f;
         const int WallMask = Layers.ShotMask & ~(1 << Layers.Target);
 
-        /// <summary>Nach einem Neustart geht es ohne Ausrüstungsmenü direkt weiter.</summary>
-        public static bool SkipLoadout;
+        /// <summary>Die nächste Karte öffnet zuerst das Ausrüstungsmenü.</summary>
+        public static bool OpenLoadout;
 
+        public MissionInfo info;
         public Enemy[] enemies;
         public Hostage[] hostages;
         public PlayerController player;
         public PlayerHealth health;
+        [Tooltip("Mehr Plätze als Geiseln: Jeder Anlauf verteilt sie neu")] public Transform[] hostageSpots;
 
         float endAt = float.PositiveInfinity;
         float nextAttack;
@@ -29,6 +31,12 @@ namespace CalmBreach
         public Outcome Outcome { get; private set; }
         /// <summary>Gegner halten still: vor Beginn, in Menüs und nach dem Ende.</summary>
         public bool Quiet => !started || Outcome != Outcome.Offen || Game.I.hud.MenuOpen;
+        public Difficulty Level => player.arsenal.Loadout.difficulty;
+        public Challenge Challenge => Challenge.Of(Level);
+        public float NoticeTime => Game.I.feel.enemyNoticeTime * Challenge.Notice;
+        public float ReactionTime => Game.I.feel.enemyReactionTime * Challenge.Reaction;
+        public float HitChance => Mathf.Clamp01(Game.I.feel.enemyAccuracy * Challenge.Accuracy);
+        public float Damage => Game.I.feel.enemyDamage * Challenge.Damage;
         public Vector3 Eye => player.look.cam.transform.position;
         /// <summary>Faktor auf die Zeit bis zum Bemerken. Geduckt und schleichend fällt man später auf.</summary>
         public float Hidden => (player.motor.Stance == Stance.Stehend ? 1f : player.motor.Stance == Stance.Geduckt ? 1.35f : 1.8f) * (player.motor.Sneaking ? 1.25f : 1f);
@@ -45,7 +53,19 @@ namespace CalmBreach
         public float Accuracy => Shots == 0 ? 0f : (float)Hits / Shots;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Forget() => SkipLoadout = false;
+        static void Forget() => OpenLoadout = false;
+
+        void Awake()
+        {
+            if (hostageSpots == null || hostageSpots.Length < hostages.Length) return;
+            var free = hostageSpots.ToList();
+            foreach (var hostage in hostages)
+            {
+                var spot = free[Random.Range(0, free.Count)];
+                free.Remove(spot);
+                hostage.transform.SetPositionAndRotation(spot.position, spot.rotation);
+            }
+        }
 
         void OnEnable() => health.Hurt += OnHurt;
         void OnDisable() => health.Hurt -= OnHurt;
@@ -58,7 +78,7 @@ namespace CalmBreach
             if (!started)
             {
                 // Hinter dem Ausrüstungsmenü steht die Zeit still.
-                started = !Game.I.hud.MenuOpen && !player.chooseLoadoutFirst;
+                started = !Game.I.hud.MenuOpen;
                 return;
             }
             if (!Game.I.hud.MenuOpen) Seconds += Time.unscaledDeltaTime;
@@ -111,16 +131,18 @@ namespace CalmBreach
         /// <summary>Nur wenige schießen gleichzeitig, und nie zwei im selben Moment los.</summary>
         public bool MayAttack()
         {
-            if (Time.time < nextAttack || enemies.Count(e => e.Attacking) >= Mathf.RoundToInt(Game.I.feel.enemyAttackers)) return false;
+            if (Time.time < nextAttack || enemies.Count(e => e.Attacking) >= Mathf.RoundToInt(Game.I.feel.enemyAttackers) + Challenge.ExtraShooters) return false;
             nextAttack = Time.time + AttackGap;
             return true;
         }
 
         public bool Taken(Transform place, Enemy asking) => enemies.Any(e => e != asking && e.Alive && e.Cover == place);
 
+        public static void Begin(MissionInfo info) => SceneManager.LoadScene(info.scene);
+
         public static void Restart(bool withLoadout = false)
         {
-            SkipLoadout = !withLoadout;
+            OpenLoadout = withLoadout;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
     }

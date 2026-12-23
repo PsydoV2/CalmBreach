@@ -64,7 +64,7 @@ namespace CalmBreach
                         game.sound.Play(game.sounds.impactMetal, game.feel.volumeMechanics, 0.06f, hit.point);
                         game.look.Shake(0.15f);
                     }
-                    else player.Hit(transform.position, game.feel.enemyDamage);
+                    else player.Hit(transform.position, game.mission.Damage);
                     return hit.point;
                 }
                 if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && (layers < 2 || panel.IsOpen(hit.point)))

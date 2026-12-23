@@ -10,7 +10,7 @@ namespace CalmBreach
 
         public readonly InputAction Move, Look, Fire, Aim, Sprint, Jump, Reload, LeanLeft, LeanRight, Crouch, Prone, Sneak;
         public readonly InputAction Primary, Secondary, Special, Wheel, Frag, Flash, Bash, Lamp, Focus;
-        public readonly InputAction ResetTargets, Panel, Loadout, Pause;
+        public readonly InputAction ResetTargets, Panel, Loadout, Missions, Pause;
 
         public GameInput()
         {
@@ -44,6 +44,7 @@ namespace CalmBreach
             Panel = map.AddAction("Panel", InputActionType.Button, "<Keyboard>/tab");
             Panel.AddBinding("<Keyboard>/f1");
             Loadout = map.AddAction("Loadout", InputActionType.Button, "<Keyboard>/b");
+            Missions = map.AddAction("Missions", InputActionType.Button, "<Keyboard>/m");
             Pause = map.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
             map.Enable();
         }

@@ -36,16 +36,20 @@ namespace CalmBreach
         {
             bool done = mission.Outcome == Outcome.Geschafft;
             int all = mission.hostages.Length, free = mission.HostagesFree - CountLostAfterwards(mission);
-            title.text = done ? "Haus gesichert" : "Zurückgezogen";
-            int good = (free == all ? 1 : 0) + (mission.Accuracy >= 0.6f ? 1 : 0) + (mission.TimesHit <= 3 ? 1 : 0);
+            title.text = done ? "Einsatz geschafft" : "Zurückgezogen";
+            // In größeren Häusern darf man öfter getroffen werden.
+            bool untouched = mission.TimesHit <= mission.enemies.Length / 3;
+            int good = (free == all ? 1 : 0) + (mission.Accuracy >= 0.6f ? 1 : 0) + (untouched ? 1 : 0);
             rank.text = !done ? "Durchatmen" : good == 3 ? "Meisterhaft" : good == 2 ? "Souverän" : "Solide";
             remark.text = !done ? "Nichts verloren. Der nächste Versuch beginnt sofort."
                 : good == 3 ? "Alle frei, sauber geschossen, kaum getroffen worden."
                 : free < all ? "Beim nächsten Mal kommen alle mit nach Hause."
-                : mission.TimesHit > 3 ? "Alle frei. Mit dem Fokus wird es noch ruhiger."
+                : !untouched ? "Alle frei. Mit dem Fokus wird es noch ruhiger."
                 : "Alle frei. Ein Atemzug mehr vor dem Schuss, und es sitzt.";
 
             lines.Clear();
+            Line("Einsatz", mission.info.displayName);
+            Line("Schwierigkeit", mission.Level.ToString());
             Line("Geiseln befreit", $"{free} von {all}");
             Line("Gegner ausgeschaltet", $"{mission.enemies.Length - mission.EnemiesLeft} von {mission.enemies.Length}");
             Line("Trefferquote", mission.Shots == 0 ? "keine Schüsse" : $"{Mathf.RoundToInt(mission.Accuracy * 100f)} %");

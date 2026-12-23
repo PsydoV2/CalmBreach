@@ -111,7 +111,9 @@ namespace CalmBreach
 
             float falling = -vertical;
             bool airborne = !body.isGrounded;
-            body.Move((planar + Vector3.up * vertical) * dt);
+            // Treppab am Boden bleiben, statt von Stufe zu Stufe zu fallen
+            float cling = body.isGrounded && vertical < 0f ? planar.magnitude : 0f;
+            body.Move((planar + Vector3.up * (vertical - cling)) * dt);
             if (airborne && body.isGrounded && falling > 2.5f)
                 Game.I.sound.Play(Game.I.sounds.land, feel.volumeMechanics * Mathf.Clamp(falling / 9f, 0.3f, 1f), 0.05f, null, 0.8f);
 

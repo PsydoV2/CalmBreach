@@ -2,10 +2,11 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Die Taste F: Tür leise öffnen, gehalten eintreten, Geiseln befreien. Ohne etwas in Reichweite stößt der Schild zu.</summary>
+    /// <summary>Die Taste F: Tür leise öffnen, gehalten eintreten, Geiseln befreien, Einsatztafel lesen. Ohne etwas in Reichweite stößt der Schild zu.</summary>
     public sealed class Interaction : MonoBehaviour
     {
         const float Reach = 2f;
+        const float BoardReach = 3f;
         const float HoldToKick = 0.24f;
         const float KickAt = 0.11f;
         const float KickTime = 0.42f;
@@ -18,6 +19,7 @@ namespace CalmBreach
 
         Door door;
         Hostage hostage;
+        MissionBoard board;
         Door kicked;
         bool wasHeld;
         bool spent;
@@ -26,9 +28,10 @@ namespace CalmBreach
 
         public Door Door => door;
         public Hostage Hostage => hostage;
+        public MissionBoard Board => board;
         /// <summary>Fortschritt beim Befreien, sonst 0.</summary>
         public float Progress => hostage != null ? hostage.Progress : 0f;
-        public string Hint => hostage != null ? "Halten: Geisel befreien" : door == null ? null : door.Open ? "Tür schließen" : "Tür öffnen, halten: eintreten";
+        public string Hint => hostage != null ? "Halten: Geisel befreien" : board != null ? "Einsatz wählen" : door == null ? null : door.Open ? "Tür schließen" : "Tür öffnen, halten: eintreten";
 
         void Awake() => leg.gameObject.SetActive(false);
 
@@ -40,7 +43,13 @@ namespace CalmBreach
             {
                 heldFor = 0f;
                 spent = false;
-                if (hostage == null && door == null)
+                if (board != null)
+                {
+                    spent = true;
+                    Ui.Sound(s => s.uiTab);
+                    Game.I.hud.MissionsOpen = true;
+                }
+                else if (hostage == null && door == null)
                 {
                     spent = true;
                     arsenal.Current.Bash();
@@ -81,7 +90,10 @@ namespace CalmBreach
                     if (!candidate.Free && candidate.dummy.Alive && InReach(candidate, 0.55f)) hostage = candidate;
 
             door = null;
-            if (hostage != null || !Physics.Raycast(eye.position, eye.forward, out var hit, Reach, Mask, QueryTriggerInteraction.Ignore)) return;
+            board = null;
+            if (hostage != null || !Physics.Raycast(eye.position, eye.forward, out var hit, BoardReach, Mask, QueryTriggerInteraction.Ignore)) return;
+            board = hit.collider.GetComponentInParent<MissionBoard>();
+            if (hit.distance > Reach) return;
             var found = hit.collider.GetComponentInParent<Door>();
             if (found != null && !found.Breached) door = found;
         }

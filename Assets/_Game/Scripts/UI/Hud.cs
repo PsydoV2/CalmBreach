@@ -38,6 +38,8 @@ namespace CalmBreach
         LoadoutMenu loadout;
         FeelPanel panel;
         PauseMenu pause;
+        MissionMenu missions;
+        bool backToMissions;
         float blindness;
         float markerClock = 1f;
         bool markerKill;
@@ -67,11 +69,26 @@ namespace CalmBreach
                 Ui.Open(loadout, value);
                 if (value) loadout.Open();
                 else loadout.Close();
+                if (value || !backToMissions) return;
+                backToMissions = false;
+                MissionsOpen = true;
+            }
+        }
+
+        /// <summary>Einsatzauswahl, nur auf dem Schießstand.</summary>
+        public bool MissionsOpen
+        {
+            get => Ui.IsOpen(missions);
+            set
+            {
+                bool open = value && Game.I.mission == null;
+                if (open) missions.Refresh();
+                Ui.Open(missions, open);
             }
         }
 
         public bool ResultOpen => Ui.IsOpen(result);
-        public bool MenuOpen => PanelOpen || PauseOpen || LoadoutOpen || ResultOpen;
+        public bool MenuOpen => PanelOpen || PauseOpen || LoadoutOpen || MissionsOpen || ResultOpen;
         public string PromptText => prompt.ClassListContains("prompt--on") ? promptText.text : null;
         public int ThreatArcs => threats.Arcs;
         public string Rank => result.Rank;
@@ -103,9 +120,12 @@ namespace CalmBreach
             threats = new ThreatRing { notice = accentColor, hurt = hurtColor };
             enemiesLeft = Ui.Text("", "goals__count");
             hostagesFree = Ui.Text("", "goals__count");
-            goals = Ui.Still("goals").Holding(
+            bool onMission = Game.I.mission != null;
+            goals = Ui.Still("goals");
+            if (onMission) goals.Holding(
                 Ui.Still("goals__line").Holding(hostagesFree, Ui.Text("Geiseln befreit", "text")),
                 Ui.Still("goals__line").Holding(enemiesLeft, Ui.Text("Gegner übrig", "text")));
+            else goals.Holding(Ui.Still("tip").Holding(Ui.Key("M"), Ui.Text("Einsatz wählen", "text")));
             edge = Ui.Still("screen");
             edge.style.backgroundImage = EdgeTexture();
             playing = Ui.Still("screen").Holding(gear, posture, focus, health, tips, goals, threats, prompt);
@@ -113,11 +133,12 @@ namespace CalmBreach
             panel = new FeelPanel(Game.I.feel, () => PanelOpen = false);
             loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
             pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => Switch(() => PanelOpen = true),
-                () => { PauseOpen = false; player.StartOver(); }, OtherMap, Quit, Game.I.mission != null);
-            result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), OtherMap, Quit);
-            root.Holding(edge, blind, playing, reticle, panel, loadout, pause, result);
-            foreach (var screen in new VisualElement[] { panel, loadout, pause, result }) Ui.Open(screen, false);
-            goals.style.display = threats.style.display = Game.I.mission != null ? DisplayStyle.Flex : DisplayStyle.None;
+                () => { PauseOpen = false; player.StartOver(); }, () => { if (onMission) ToRange(); else Switch(() => MissionsOpen = true); }, Quit, onMission);
+            missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
+            result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
+            root.Holding(edge, blind, playing, reticle, panel, loadout, pause, missions, result);
+            foreach (var screen in new VisualElement[] { panel, loadout, pause, missions, result }) Ui.Open(screen, false);
+            threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
             if (player.health != null) player.health.Hurt += threats.AddHit;
         }
 
@@ -144,11 +165,7 @@ namespace CalmBreach
             return edgeTexture;
         }
 
-        void OtherMap()
-        {
-            Mission.SkipLoadout = false;
-            UnityEngine.SceneManagement.SceneManager.LoadScene(Game.I.mission != null ? Game.RangeScene : Game.HouseScene);
-        }
+        static void ToRange() => UnityEngine.SceneManagement.SceneManager.LoadScene(Game.RangeScene);
 
         public void ShowResult(Mission mission)
         {
@@ -188,7 +205,7 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
-            bool hidden = LoadoutOpen || PauseOpen || ResultOpen;
+            bool hidden = LoadoutOpen || PauseOpen || MissionsOpen || ResultOpen;
 
             markerClock += dt / (feel.hitmarkerTime * (markerKill ? 1.8f : 1f));
             float t = Mathf.Clamp01(markerClock);

@@ -99,23 +99,29 @@ namespace CalmBreach.EditorTools
             return place;
         }
 
+        /// <summary>
+        /// Ein Gegner mit seinen Plätzen. places: x, z, Blickrichtung. covers und patrol: x, z.
+        /// Alles gilt im Koordinatensystem von frame, also der Etage oder des Zimmers.
+        /// </summary>
+        static Enemy Post(Transform frame, string room, Enemy prefab, (float x, float z, float yaw)[] places, (float x, float z)[] covers, params (float x, float z)[] patrol)
+        {
+            var root = Empty(frame, "Posten " + room);
+            var enemy = (Enemy)PrefabUtility.InstantiatePrefab(prefab);
+            enemy.name = "Gegner " + room;
+            enemy.places = places.Select(p => Place(root, "Platz", p.x, p.z, p.yaw)).ToArray();
+            enemy.covers = covers.Select(c => Place(root, "Deckung", c.x, c.z)).ToArray();
+            enemy.patrol = patrol.Select(p => Place(root, "Runde", p.x, p.z)).ToArray();
+            enemy.transform.SetPositionAndRotation(enemy.places[0].position, enemy.places[0].rotation);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(enemy);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(enemy.transform);
+            return enemy;
+        }
+
         static Enemy[] PlaceEnemies(Transform posts, Enemy rifle, Enemy pistol)
         {
             var all = new List<Enemy>();
-            // places: x, z, Blickrichtung. covers und patrol: x, z
-            void Post(string room, Enemy prefab, (float x, float z, float yaw)[] places, (float x, float z)[] covers, params (float x, float z)[] patrol)
-            {
-                var root = Empty(posts, room);
-                var enemy = (Enemy)PrefabUtility.InstantiatePrefab(prefab);
-                enemy.name = "Gegner " + room;
-                enemy.places = places.Select(p => Place(root, "Platz", p.x, p.z, p.yaw)).ToArray();
-                enemy.covers = covers.Select(c => Place(root, "Deckung", c.x, c.z)).ToArray();
-                enemy.patrol = patrol.Select(p => Place(root, "Runde", p.x, p.z)).ToArray();
-                enemy.transform.SetPositionAndRotation(enemy.places[0].position, enemy.places[0].rotation);
-                PrefabUtility.RecordPrefabInstancePropertyModifications(enemy);
-                PrefabUtility.RecordPrefabInstancePropertyModifications(enemy.transform);
-                all.Add(enemy);
-            }
+            void Post(string room, Enemy prefab, (float x, float z, float yaw)[] places, (float x, float z)[] covers, params (float x, float z)[] patrol) =>
+                all.Add(RangeBuilder.Post(posts, room, prefab, places, covers, patrol));
 
             Post("Diele", pistol, new[] { (0.5f, 6.5f, 200f), (-0.8f, 6.2f, 150f), (0.7f, 6.9f, 270f) }, new[] { (0.55f, 5.85f) });
             Post("Wohnzimmer 1", rifle, new[] { (-6f, 6.2f, 130f), (-7.2f, 2.6f, 60f), (-5.2f, 6.3f, 200f) }, new[] { (-3.6f, 4.9f), (-7.3f, 4.5f), (-3.55f, 5.4f) });
@@ -353,7 +359,7 @@ namespace CalmBreach.EditorTools
             Part(pendant, "Rand", MeshFactory.Cylinder(10, 0.25f, 0.25f, 0.016f), brass, Vector3.down * 0.455f);
             Part(pendant, "Leuchtmittel", MeshFactory.Ball(0.07f), Palette.Glow("Leuchtmittel", Palette.Lamp, 3f), Vector3.down * 0.45f);
             foreach (var visual in pendant.GetComponentsInChildren<Renderer>()) visual.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Lamp(lights, new Vector3(x, RoomHeight - 0.42f, z), range, intensity);
+            Lamp(lights, pendant.position + Vector3.down * 0.42f, range, intensity);
         }
 
         static void Glimmer(Transform lights, Vector3 position, float range, float intensity)
@@ -374,7 +380,7 @@ namespace CalmBreach.EditorTools
             Part(lamp, "Fuß", MeshFactory.Cylinder(10, 0.16f, 0.13f, 0.04f), black, Vector3.up * 0.02f);
             Part(lamp, "Stange", MeshFactory.Cylinder(6, 0.014f, 0.014f, 1.45f), brass, Vector3.up * 0.75f);
             Part(lamp, "Schirm", MeshFactory.Cylinder(10, 0.22f, 0.15f, 0.28f), Palette.Glow("Lampenschirm", Palette.Hex("FFD59A"), 1.15f), Vector3.up * 1.55f);
-            Glimmer(lights, new Vector3(x + 0.1f, 1.5f, z + 0.1f), 3.5f, 2.2f);
+            Glimmer(lights, lamp.position + new Vector3(0.1f, 1.5f, 0.1f), 3.5f, 2.2f);
         }
 
         static void TableLamp(Transform parent, Vector3 position)

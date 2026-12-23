@@ -14,6 +14,8 @@ namespace CalmBreach.EditorTools
     public static partial class RangeBuilder
     {
         public const string ScenePath = "Assets/_Game/Scenes/Schiessstand.unity";
+        /// <summary>Der Schießstand steht vorn, denn die erste Szene startet mit dem Spiel.</summary>
+        public static readonly string[] Scenes = { ScenePath, HousePath, HotelPath };
         const string GamePrefab = "Assets/_Game/Prefabs/Spiel.prefab";
         const string Data = "Assets/_Game/Data";
         const string Prefabs = "Assets/_Game/Prefabs";
@@ -45,12 +47,12 @@ namespace CalmBreach.EditorTools
 
             foreach (var root in new[] { "Halle", "Draußen", "Einrichtung" }) MeshMerger.Merge(GameObject.Find(root), root);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            // Spieler und Dienste kommen als Prefab ins Haus, damit beide Karten dieselben benutzen.
+            // Spieler und Dienste kommen als Prefab in die Einsätze, damit alle Karten dieselben benutzen.
             PrefabUtility.SaveAsPrefabAsset(GameObject.Find("Spiel"), GamePrefab);
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Schießstand gebaut");
-            BuildHouse();
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(HousePath, true), new EditorBuildSettingsScene(ScenePath, true) };
+            BuildMissions();
+            EditorBuildSettings.scenes = Scenes.Select(s => new EditorBuildSettingsScene(s, true)).ToArray();
             AssetDatabase.SaveAssets();
         }
 
@@ -225,27 +227,30 @@ namespace CalmBreach.EditorTools
         }
 
         /// <summary>Tiefe Nachmittagssonne, warmes Umgebungslicht, Dunst und Farbabstimmung.</summary>
-        static Transform BuildMood(string profileName)
+        static Transform BuildMood(string profileName) =>
+            BuildMood(profileName, new Vector3(33f, 68f, 0f), Palette.Sun, 2.6f, Palette.Hex("A9B4C4"), Palette.Hex("B39F8C"), Palette.Hex("E9C79A"));
+
+        static Transform BuildMood(string profileName, Vector3 sunAngle, Color sunColor, float sunPower, Color above, Color around, Color haze)
         {
             var root = Empty(null, "Licht");
 
             var sun = new GameObject("Sonne").AddComponent<Light>();
             sun.transform.SetParent(root);
-            sun.transform.rotation = Quaternion.Euler(33f, 68f, 0f); // tief von links durch die Fenster
+            sun.transform.rotation = Quaternion.Euler(sunAngle); // tief von links durch die Fenster
             sun.type = LightType.Directional;
-            sun.color = Palette.Sun;
-            sun.intensity = 2.6f;
+            sun.color = sunColor;
+            sun.intensity = sunPower;
             sun.shadows = LightShadows.Soft;
             RenderSettings.sun = sun;
 
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Palette.Hex("A9B4C4");
-            RenderSettings.ambientEquatorColor = Palette.Hex("B39F8C");
+            RenderSettings.ambientSkyColor = above;
+            RenderSettings.ambientEquatorColor = around;
             RenderSettings.ambientGroundColor = Palette.Hex("7D6450");
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Palette.Hex("E9C79A");
+            RenderSettings.fogColor = haze;
             RenderSettings.fogStartDistance = 14f;
             RenderSettings.fogEndDistance = 120f;
 
@@ -536,6 +541,7 @@ namespace CalmBreach.EditorTools
             }
 
             StartArea(props);
+            Board(props, new Vector3(-3.7f, 0f, 3.3f), 142f);
         }
 
         /// <summary>Gemütliche Ecke am Start: Werkbank, Sessel, Radio, Pflanze.</summary>
@@ -585,6 +591,60 @@ namespace CalmBreach.EditorTools
                 var frond = Part(plant, "Blatt", MeshFactory.Diamond(new Vector3(0.075f, 0.45f, 0.012f)), leaf, new Vector3(0f, 0.42f, 0f) + rotation * Vector3.up * 0.42f);
                 frond.transform.localRotation = rotation;
             }
+        }
+
+        /// <summary>Einsatztafel gleich beim Start: Fotos der Einsatzorte, Notizen und Faden auf Kork. Die Vorderseite zeigt nach +Z.</summary>
+        static void Board(Transform parent, Vector3 position, float turn)
+        {
+            var board = Empty(parent, "Einsatztafel", position);
+            board.localEulerAngles = new Vector3(0f, turn, 0f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Solid(board, "Ständer", new Vector3(0.08f, 2.05f, 0.08f), new Vector3(side * 1.08f, 1.02f, 0f), darkWood, 0.012f);
+                Solid(board, "Standfuß", new Vector3(0.1f, 0.08f, 0.7f), new Vector3(side * 1.08f, 0.04f, 0f), darkWood, 0.015f);
+            }
+            var cork = Palette.Lit("Kork", Palette.Hex("C99B62"), 0.02f);
+            Solid(board, "Kork", new Vector3(2.08f, 1.24f, 0.05f), new Vector3(0f, 1.35f, 0f), cork, 0.008f);
+            foreach (int side in new[] { -1, 1 }) Part(board, "Rahmen", MeshFactory.Box(new Vector3(2.16f, 0.07f, 0.08f), 0.012f), wood, new Vector3(0f, 1.35f + side * 0.63f, 0f));
+            Part(board, "Schild", MeshFactory.Box(new Vector3(0.9f, 0.16f, 0.03f), 0.01f), teal, new Vector3(0f, 2.07f, 0.02f));
+            Part(board, "Schildstreifen", MeshFactory.Box(new Vector3(0.62f, 0.035f, 0.01f), 0.003f), amber, new Vector3(0f, 2.07f, 0.038f));
+
+            for (int i = 0; i < Pictures.Length; i++)
+            {
+                float side = i == 0 ? 1f : -1f, tilt = side * 3f;
+                var photo = Empty(board, "Foto", new Vector3(side * 0.5f, 1.52f, 0.032f));
+                photo.localEulerAngles = new Vector3(0f, 180f, tilt);
+                Part(photo, "Papier", MeshFactory.Box(new Vector3(0.88f, 0.55f, 0.008f), 0.002f), cream, Vector3.zero);
+                Quad(photo, Pictures[i], new Vector3(0f, 0.015f, -0.006f), new Vector2(0.8f, 0.45f));
+                Part(photo, "Nadel", MeshFactory.Ball(0.018f), coral, new Vector3(0f, 0.25f, -0.012f));
+            }
+            var notes = new[] { amber, cream, teal, cream, coral };
+            for (int i = 0; i < 5; i++)
+            {
+                var note = Empty(board, "Notiz", new Vector3(-0.82f + i * 0.41f, 0.93f + i % 2 * 0.05f, 0.03f));
+                note.localEulerAngles = new Vector3(0f, 0f, i * 23f % 11f - 5f);
+                Part(note, "Zettel", MeshFactory.Box(new Vector3(0.24f, 0.2f, 0.006f), 0.002f), notes[i], Vector3.zero);
+                for (int line = 0; line < 3; line++) Part(note, "Zeile", MeshFactory.Box(new Vector3(0.16f - line * 0.03f, 0.012f, 0.004f), 0.001f), navy, new Vector3(-0.01f, 0.05f - line * 0.045f, 0.004f));
+            }
+            Part(board, "Faden", MeshFactory.Box(new Vector3(1f, 0.006f, 0.004f), 0.001f), coral, new Vector3(0f, 1.77f, 0.05f));
+            board.gameObject.AddComponent<MissionBoard>();
+        }
+
+        /// <summary>Foto als Fläche mit Textur, sichtbar von -Z.</summary>
+        static void Quad(Transform parent, string picture, Vector3 position, Vector2 size)
+        {
+            var texture = PictureAsset(picture);
+            var paper = Palette.Lit("Foto " + picture, Color.white, 0.1f);
+            paper.SetTexture("_BaseMap", texture);
+            string path = $"Assets/_Game/Art/Meshes/Foto.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null) AssetDatabase.CreateAsset(mesh = new Mesh { name = "Foto" }, path);
+            mesh.vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f) };
+            mesh.uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right };
+            mesh.normals = Enumerable.Repeat(Vector3.back, 4).ToArray();
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            EditorUtility.SetDirty(mesh);
+            Part(parent, "Bild", mesh, paper, position).transform.localScale = new Vector3(size.x, size.y, 1f);
         }
 
         static void Barrel(Transform parent, Vector3 position, Material material)
@@ -840,6 +900,7 @@ namespace CalmBreach.EditorTools
             var game = root.AddComponent<Game>();
             game.feel = feel;
             game.sounds = sounds;
+            game.missions = MissionAssets();
             game.clock = root.AddComponent<TimeController>();
             game.look = player.look;
             game.sound = Empty(root.transform, "Ton").gameObject.AddComponent<AudioDirector>();

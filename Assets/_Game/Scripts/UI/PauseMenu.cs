@@ -13,17 +13,17 @@ namespace CalmBreach
             {
                 ("W A S D", "Laufen"), ("Shift", "Sprinten"), ("Alt", "Halten zum Schleichen"), ("C", "Ducken"), ("X", "Hinlegen"), ("Q E", "Lehnen"), ("Leertaste", "Springen")
             }),
-            ("Allgemein", new[] { ("B", "Ausrüstung"), ("Tab", "Spielgefühl"), ("T", "Neu starten"), ("Esc", "Pause") })
+            ("Allgemein", new[] { ("M", "Einsätze (Schießstand)"), ("B", "Ausrüstung"), ("Tab", "Spielgefühl"), ("T", "Neu starten"), ("Esc", "Pause") })
         };
 
         static readonly (string group, (string keys, string what)[] lines)[] Right =
         {
             ("Kämpfen", new[] { ("Maus L", "Schießen, zustoßen"), ("Maus R", "Zielen"), ("R", "Nachladen"), ("L", "Licht und Laser"), ("Mausrad", "Drücken für Fokus") }),
-            ("Taste F", new[] { ("F", "Tür öffnen, Schildstoß"), ("F", "Halten: eintreten, befreien") }),
+            ("Taste F", new[] { ("F", "Tür öffnen, Schildstoß"), ("F", "Halten: eintreten, befreien"), ("F", "Einsatztafel lesen") }),
             ("Ausrüstung", new[] { ("1 2 3", "Waffe wählen"), ("Mausrad", "Waffe wechseln"), ("G", "Splittergranate werfen"), ("V", "Blendgranate werfen") })
         };
 
-        public PauseMenu(Action resume, Action loadout, Action feel, Action reset, Action otherMap, Action quit, bool inHouse)
+        public PauseMenu(Action resume, Action loadout, Action feel, Action reset, Action leave, Action quit, bool onMission)
         {
             name = "pause";
             this.With("screen fade pause");
@@ -38,8 +38,8 @@ namespace CalmBreach
             Item("weiter", "Weiter", resume, s => s.uiBack);
             Item("zur-ausruestung", "Ausrüstung", loadout, s => s.uiTab);
             Item("zum-spielgefuehl", "Spielgefühl", feel, s => s.uiTab);
-            Item("zuruecksetzen", inHouse ? "Einsatz neu starten" : "Schießstand zurücksetzen", reset, s => s.uiConfirm);
-            Item("andere-karte", inHouse ? "Zum Schießstand" : "Zum Haus", otherMap, s => s.uiTab);
+            Item("zuruecksetzen", onMission ? "Einsatz neu starten" : "Schießstand zurücksetzen", reset, s => s.uiConfirm);
+            Item("andere-karte", onMission ? "Zum Schießstand" : "Einsätze", leave, s => s.uiTab);
             menu.Add(Ui.Still("grow"));
             Item("beenden", "Beenden", quit);
             Add(menu);

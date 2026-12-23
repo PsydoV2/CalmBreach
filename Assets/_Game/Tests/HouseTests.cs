@@ -2,83 +2,22 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace CalmBreach.Tests
 {
     [Category("Haus")]
-    public sealed class HouseTests : RangeFixture
+    public sealed class HouseTests : MissionFixture
     {
         protected override string Scene => Game.HouseScene;
-
-        static Mission Mission => Game.I.mission;
-        static GameFeelConfig Feel => Game.I.feel;
-        PlayerHealth Health => Player.health;
-
-        void Stand(float x, float z, Vector3 lookAt)
-        {
-            Player.motor.enabled = false;
-            Player.transform.position = new Vector3(x, 0.05f, z);
-            Physics.SyncTransforms();
-            Look.LookAt(lookAt);
-        }
-
-        /// <summary>Lässt nur einen Gegner im Haus und stellt ihn an einen festen Ort.</summary>
-        static Enemy Only(string room, float x, float z, float yaw)
-        {
-            foreach (var other in Mission.enemies) other.gameObject.SetActive(other.name == "Gegner " + room);
-            var enemy = Mission.enemies.First(e => e.name == "Gegner " + room);
-            enemy.Post(new Vector3(x, 0f, z), yaw);
-            enemy.patrol = new Transform[0];
-            return enemy;
-        }
-
-        static void Fell(TargetDummy dummy) =>
-            Bone(dummy, "Brust").TakeHit(new HitInfo { Point = dummy.chest.position, Normal = Vector3.back, Direction = Vector3.forward, Damage = 1000f, ImpactFactor = 1f });
-
-        IEnumerator Until(System.Func<bool> done, float seconds, string what)
-        {
-            float end = Time.time + seconds;
-            while (!done() && Time.time < end) yield return null;
-            Assert.IsTrue(done(), what);
-        }
-
-        IEnumerator HoldF(float seconds)
-        {
-            float end = Time.realtimeSinceStartup + seconds;
-            while (Time.realtimeSinceStartup < end) { Player.interaction.SetInput(true); yield return null; }
-            Player.interaction.SetInput(false);
-            yield return null;
-        }
-
-        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
-
-        static Door DoorNear(float x, float z) => Object.FindObjectsByType<Door>().OrderBy(d => (Flat(d.leaf.GetComponentInChildren<Renderer>().bounds.center) - new Vector3(x, 0f, z)).magnitude).First();
-
-        Door FoundDoor()
-        {
-            Player.interaction.SetInput(false);
-            return Player.interaction.Door;
-        }
 
         [UnityTest]
         public IEnumerator Haus_ist_vollstaendig_und_ueberall_erreichbar()
         {
             Assert.That(Mission.enemies.Length, Is.InRange(8, 12));
             Assert.AreEqual(2, Mission.hostages.Length);
-            var start = new Vector3(0f, 0f, 1f);
-            var path = new NavMeshPath();
-            var wrong = new System.Collections.Generic.List<string>();
-            foreach (var enemy in Mission.enemies)
-            {
-                if (!enemy.agent.isOnNavMesh) wrong.Add(enemy.name + " steht nicht auf dem Wegenetz");
-                foreach (var spot in enemy.places.Concat(enemy.patrol).Concat(enemy.covers))
-                    if (!NavMesh.SamplePosition(spot.position, out var hit, 0.2f, NavMesh.AllAreas)) wrong.Add($"{enemy.name} {spot.name} {spot.position} verstellt");
-                    else if (!NavMesh.CalculatePath(start, hit.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) wrong.Add($"{enemy.name} {spot.name} {spot.position} unerreichbar");
-            }
-            Assert.IsEmpty(wrong, string.Join("; ", wrong));
+            AllReachable();
             yield return null;
         }
 
@@ -88,27 +27,9 @@ namespace CalmBreach.Tests
             foreach (var enemy in Mission.enemies) enemy.gameObject.SetActive(false);
             // Der Test läuft stur geradeaus und wiche offenen Türflügeln nicht aus.
             foreach (var door in Object.FindObjectsByType<Door>()) door.gameObject.SetActive(false);
-            var path = new NavMeshPath();
             foreach (var hostage in Mission.hostages)
             {
-                var from = Player.transform.position;
-                if (from.z < 0f) from = new Vector3(0f, 0f, 0.6f);
-                NavMesh.SamplePosition(from, out var a, 1f, NavMesh.AllAreas);
-                NavMesh.SamplePosition(hostage.transform.position + hostage.transform.forward * 0.9f, out var b, 1f, NavMesh.AllAreas);
-                Assert.IsTrue(NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path));
-                foreach (var corner in path.corners)
-                {
-                    float end = Time.time + 8f;
-                    while (Flat(corner - Player.transform.position).magnitude > 0.18f)
-                    {
-                        Assert.Less(Time.time, end, $"Hängt bei {Player.transform.position} auf dem Weg nach {corner}");
-                        Look.LookAt(new Vector3(corner.x, Look.cam.transform.position.y, corner.z));
-                        Player.motor.SetInput(Vector2.up * 0.8f, false, false, false);
-                        yield return null;
-                    }
-                }
-                Player.motor.SetInput(Vector2.zero, false, false, false);
-                yield return new WaitForSeconds(0.3f);
+                yield return WalkTo(hostage.transform.position + hostage.transform.forward * 0.9f);
                 Look.LookAt(hostage.dummy.head.position);
                 yield return HoldF(Hostage.UntieTime + 0.25f);
                 Assert.IsTrue(hostage.Free, "befreit");

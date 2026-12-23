@@ -62,6 +62,8 @@ namespace CalmBreach
         public List<string> secondaryParts = new List<string>();
         public GrenadeKit grenades = GrenadeKit.Gemischt;
         public SpecialKind special = SpecialKind.Türschrotflinte;
+        public Difficulty difficulty = Difficulty.Fordernd;
+        [Tooltip("Szene des zuletzt gewählten Einsatzes")] public string mission;
 
         public int Frags => grenades == GrenadeKit.Splitter ? 3 : grenades == GrenadeKit.Blend ? 0 : 2;
         public int Flashes => grenades == GrenadeKit.Blend ? 3 : grenades == GrenadeKit.Splitter ? 0 : 1;
@@ -77,7 +79,7 @@ namespace CalmBreach
         }
     }
 
-    /// <summary>Merkt sich die Ausrüstung zwischen zwei Spielstarts.</summary>
+    /// <summary>Merkt sich Ausrüstung, Schwierigkeit und Einsatz zwischen zwei Spielstarts.</summary>
     public static class LoadoutStore
     {
         public const string DefaultFile = "loadout.json";

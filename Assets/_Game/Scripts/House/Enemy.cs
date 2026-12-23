@@ -37,6 +37,8 @@ namespace CalmBreach
         float hideUntil;
         int shotsLeft;
         float nextShot;
+        bool pressed;
+        float nextMove;
 
         public Mood Mood { get; private set; }
         public bool Alive => dummy.Alive;
@@ -99,11 +101,18 @@ namespace CalmBreach
         /// <summary>Ein Geräusch drang bis hierher. Laut heißt: Gefahr, nicht nur Schritte.</summary>
         public void Hear(Vector3 point, bool loud)
         {
-            if (!Alive || Mood == Mood.Kampf) return;
+            if (!Alive) return;
+            if (Mood == Mood.Kampf)
+            {
+                // Im Gefecht verrät der Schütze, wo er inzwischen steht.
+                if (loud && !Sees && Mission.Challenge.Pressure > 0f) lastSeen = point + Vector3.up * 1.2f;
+                return;
+            }
             if (Mood == Mood.Ruhig || loud) heardAt = point;
             Mood = Mood.Aufmerksam;
             calmAt = Time.time + (loud ? 25f : 7f);
-            Stop();
+            if (loud && Time.time > nextMove && Random.value < Mission.Challenge.Pressure) Relocate();
+            else if (Time.time > nextMove) Stop();
         }
 
         void Update()
@@ -123,7 +132,7 @@ namespace CalmBreach
                 hidden = false;
                 cover = null;
                 awareness = Mathf.Min(awareness, 0.4f);
-                readyAt = Time.time + Game.I.feel.enemyReactionTime;
+                readyAt = Time.time + Mission.ReactionTime;
                 return;
             }
 
@@ -148,18 +157,18 @@ namespace CalmBreach
                 else if (Sight.Clear(Head, eye)) { Sees = true; aimAt = eye; }
             }
 
-            var feel = Game.I.feel;
             if (Sees)
             {
+                pressed = false;
                 if (Mood == Mood.Kampf && Time.time > seenAt + 1f)
                 {
                     // Wieder aufgetaucht: Auch dann bleibt dem Spieler die volle Reaktionszeit.
-                    readyAt = Mathf.Max(readyAt, Time.time + feel.enemyReactionTime);
+                    readyAt = Mathf.Max(readyAt, Time.time + Mission.ReactionTime);
                     gun.Announce();
                 }
                 seenAt = Time.time;
                 lastSeen = aimAt;
-                float notice = Mathf.Max(0.02f, feel.enemyNoticeTime) * Mathf.Lerp(0.7f, 2f, distance / 14f) * Mission.Hidden * (Mood == Mood.Aufmerksam ? 0.7f : 1f);
+                float notice = Mathf.Max(0.02f, Mission.NoticeTime) * Mathf.Lerp(0.7f, 2f, distance / 14f) * Mission.Hidden * (Mood == Mood.Aufmerksam ? 0.7f : 1f);
                 awareness = Mathf.Min(1f, awareness + Time.deltaTime / notice);
                 if (awareness >= 1f && Mood != Mood.Kampf) Engage(aimAt);
             }
@@ -172,7 +181,8 @@ namespace CalmBreach
             awareness = 1f;
             lastSeen = at;
             seenAt = Time.time;
-            readyAt = Time.time + Game.I.feel.enemyReactionTime;
+            readyAt = Time.time + Mission.ReactionTime;
+            pressed = false;
             body.Kneeling = Random.value < 0.35f;
             Stop();
             gun.Announce();
@@ -249,9 +259,18 @@ namespace CalmBreach
             }
             if (Sees && Time.time >= readyAt && body.AimBlend > 0.95f && Mission.MayAttack())
             {
-                shotsLeft = gun.burst;
-                nextShot = Time.time;
+                Open();
                 return;
+            }
+            if (!Sees && !pressed && Time.time > Mathf.Max(readyAt, seenAt + 0.9f))
+            {
+                // Der Spieler ist verschwunden: durch die Wand halten oder einen anderen Winkel suchen.
+                pressed = true;
+                if (Random.value < Mission.Challenge.Pressure)
+                {
+                    if (Random.value < 0.5f && Vector3.Distance(Head, lastSeen) < 12f && Mathf.Abs(Head.y - lastSeen.y) < 1.8f && Mission.MayAttack()) Open();
+                    else Relocate();
+                }
             }
             // Lange nichts gesehen: wieder horchen, die Waffe bleibt oben.
             if (Time.time > seenAt + 9f)
@@ -263,12 +282,30 @@ namespace CalmBreach
             }
         }
 
+        void Open()
+        {
+            Stop();
+            shotsLeft = gun.burst;
+            nextShot = Time.time;
+        }
+
+        /// <summary>Wechselt auf einen anderen Platz in seinem Zimmer.</summary>
+        void Relocate()
+        {
+            nextMove = Time.time + 5f;
+            var spots = Random.value < 0.6f && covers.Length > 0 ? covers : places;
+            if (spots.Length == 0) return;
+            var spot = spots[Random.Range(0, spots.Length)];
+            if (Mission.Taken(spot, this)) return;
+            Walk(spot.position, 2.4f);
+        }
+
         void Shoot()
         {
             if (Time.time < nextShot) return;
             nextShot = Time.time + gun.interval;
             var target = lastSeen;
-            if (Random.value > Game.I.feel.enemyAccuracy)
+            if (Random.value > Mission.HitChance)
             {
                 // Vorbei heißt knapp vorbei, seitlich oder über den Kopf.
                 float side = Random.value < 0.5f ? -1f : 1f;
