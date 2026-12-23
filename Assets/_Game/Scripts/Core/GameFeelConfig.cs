@@ -79,7 +79,7 @@ namespace CalmBreach
 
         [Header("Ton")]
         [Feel("Gesamt", 0f, 1f)] public float volumeMaster = 0.85f;
-        [Feel("Klanghelligkeit (kHz)", 0.8f, 12f, "Kleiner klingt dumpfer, wirkt auf alle Geräusche")] public float soundBrightness = 3.5f;
+        [Feel("Klangfarbe (kHz)", 1f, 20f, "Kleiner klingt dumpfer, wirkt auf alle Geräusche")] public float soundTone = 13f;
         [Feel("Schuss", 0f, 1f)] public float volumeShot = 0.8f;
         [Feel("Raumhall", 0f, 1f)] public float volumeTail = 0.6f;
         [Feel("Treffer und Kill", 0f, 1f)] public float volumeFeedback = 0.7f;

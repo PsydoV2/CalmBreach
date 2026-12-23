@@ -31,7 +31,7 @@ namespace CalmBreach
             }
             else game.fx.Dust(hit.point, hit.normal, 8);
 
-            game.sound.Play(game.sounds.ram, game.feel.volumeMechanics * (hole > 0f ? 1f : 0.6f), 0.05f, hit.point);
+            game.sound.Play(hole > 0f ? game.sounds.ram : game.sounds.shieldHit, game.feel.volumeMechanics, 0.05f, hit.point);
             return true;
         }
     }

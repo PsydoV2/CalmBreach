@@ -1,0 +1,545 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace CalmBreach.EditorTools
+{
+    /// <summary>
+    /// Mischt alle Spielgeräusche aus echten Aufnahmen (Ordner Aufnahmen neben Assets, Herkunft in QUELLEN.md).
+    /// Kommt ohne Unity aus, damit sich eine Mischung in Sekunden prüfen lässt.
+    /// </summary>
+    public static class SoundMixer
+    {
+        const int Rate = 48000;
+
+        static string source;
+        static string target;
+        static readonly Dictionary<string, Sound> loaded = new Dictionary<string, Sound>();
+        static float[][] hall;
+
+        public static void Build(string sourceFolder, string targetFolder)
+        {
+            source = sourceFolder;
+            target = targetFolder;
+            loaded.Clear();
+            hall = Room(new Random(7), 14, 5, 42, 1.2);
+
+            Guns();
+            Handling();
+            Impacts();
+            Body();
+            Grenades();
+            Interface();
+            Ambience();
+        }
+
+        // --- Schüsse ---------------------------------------------------------
+
+        static void Guns()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var shot = Shot("ar_nah_" + i % 2, "ak_nah_" + i, "ar_mitte_" + i % 2, 1 + 0.012 * (i - 1.5), 0.9, 0.86, 0.075);
+                var full = Mix(0.45, (shot, 0, 0), (S("griff_" + i % 3).High(700).Low(6500), 0.036, -19), (shot.In(hall, 0.11), 0, -11));
+                Save("rifle_shot_" + i, full.Drive(6).Shelf(6500, -2.5), -0.4);
+                if (i < 2) Save("rifle_tail_" + i, shot.In(hall, 1.7).Drive(13).High(55).Low(5500), -2);
+
+                var quiet = Quiet("ar_nah_" + i % 2, "ar_mitte_" + i % 2, 1 + 0.02 * (i - 1.5));
+                Save("rifle_quiet_" + i, Mix(0.32, (quiet, 0, 0), (S("ar_verschluss").High(400).Low(7000), 0.012, -9), (S("griff_" + i % 3).High(700), 0.05, -14)).Drive(2.5), -1.5);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                var shot = Shot("ppq_nah_" + i % 3, i % 2 == 0 ? "colt_nah_0" : "colt_nah_1", "bersa_nah_" + i % 2, 1 + 0.014 * (i - 1.5), 0.94, 0.8, 0.05);
+                var full = Mix(0.4, (shot, 0, 0), (S("griff_" + (i + 1) % 3).High(1200).Low(8000), 0.03, -20), (shot.In(hall, 0.1), 0, -12));
+                Save("pistol_shot_" + i, full.Drive(5).Shelf(6000, -3), -0.6);
+                if (i < 2) Save("pistol_tail_" + i, shot.In(hall, 1.5).Drive(12).High(70).Low(5500), -2.5);
+
+                var quiet = Quiet("ppq_nah_" + i % 3, "bersa_nah_" + i % 2, 1.03 + 0.02 * i);
+                Save("pistol_quiet_" + i, Mix(0.26, (quiet, 0, 0), (S("pistole_schlitten_vor").High(700).Low(4500), 0.022, -11)).Drive(2), -2);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                var shot = Shot(i % 2 == 0 ? "nova_nah_0" : "nova_nah_1", "daly_nah_" + i % 2, "nova_mitte", 0.97 + 0.012 * i, 0.88, 0.72, 0.13);
+                Save("shotgun_shot_" + i, Mix(0.6, (shot, 0, 0), (shot.In(hall, 0.13), 0, -9)).Drive(8).Shelf(5500, -3.5), -0.3);
+                if (i < 2) Save("shotgun_tail_" + i, shot.In(hall, 2).Drive(14).High(45).Low(4800), -1);
+            }
+        }
+
+        /// <summary>Drei Schichten: der echte Knall aus der Nähe, ein größeres Kaliber als Körper und der Druck im Bauch.</summary>
+        static Sound Shot(string crack, string body, string push, double tune, double bodyTune, double pushTune, double pushLength) => Mix(0.4,
+            (S(crack).Pitch(tune).High(80).Shelf(7500, -5).Bell(2800, 0.9, -2.5), 0, 0),
+            (S(body).Pitch(bodyTune * tune).High(60).Low(2400).Env(0, 0.025, 0.06).Norm(), 0, -1),
+            (S(push).Mono().Pitch(pushTune).High(48).High(48).Low(170).Env(0, 0.03, pushLength).Norm(), 0, -7)).High(42);
+
+        /// <summary>Mit Schalldämpfer bleibt ein weicher Druckstoß mit Gaszischen. Den Rest hört man von der Mechanik.</summary>
+        static Sound Quiet(string crack, string push, double tune) => Mix(0.3,
+            (S(crack).Pitch(tune).Low(1500).Env(0.0012, 0.012, 0.035).Norm(), 0, 0),
+            (S(crack).Pitch(tune * 0.9).High(1800).Low(6500).Env(0.004, 0.015, 0.05).Norm(), 0.002, -13),
+            (S(push).Mono().Pitch(0.9).High(50).Low(180).Env(0.001, 0.02, 0.04).Norm(), 0, -7)).High(45);
+
+        // --- Handhabung ------------------------------------------------------
+
+        static void Handling()
+        {
+            var weight = S("holz_hammer").Low(500).Norm();
+            Save("rifle_dry", Mix(0.12, (S("klick_trocken").High(250), 0, 0), (S("griff_1").High(900), 0.004, -9)), -5);
+            Save("rifle_mag_out", Mix(0.42, (S("raste_a").High(300), 0, -5), (S("ar_magazin_raus").High(260).Low(9000), 0.02, 0), (Rustle(11, 0.3), 0.08, -20)), -3);
+            Save("rifle_mag_in", Mix(0.36, (S("ar_magazin_rein").High(180).Low(9500), 0, 0), (weight, 0.01, -9), (S("raste_b").High(400), 0.03, -8)), -1.5);
+            Save("rifle_bolt_back", Mix(0.3, (S("schleifen").High(500).Low(8000), 0, -8), (S("ar_verschluss").High(220), 0.05, 0), (weight, 0.055, -14)), -3);
+            Save("rifle_bolt_forward", Mix(0.36, (S("verschluss_schlag").High(70).Shelf(6000, -3), 0, 0), (S("ar_schlag").High(250), 0.004, -6)), -1);
+            Save("pistol_mag_out", Mix(0.3, (S("pistole_raste").High(350), 0, 0), (S("raste_c").High(500), 0.05, -9), (Rustle(12, 0.2), 0.05, -22)), -4);
+            Save("pistol_mag_in", Mix(0.3, (S("pistole_magazin").High(250).Low(10000), 0, 0), (weight.Pitch(1.2), 0.06, -11)), -2);
+            Save("pistol_slide_back", Mix(0.2, (S("pistole_schlitten_zurueck").High(300).Shelf(4500, -8), 0, 0)), -4);
+            Save("pistol_slide_forward", Mix(0.28, (S("pistole_schlitten_vor").High(120).Shelf(4500, -8), 0, 0), (weight.Pitch(1.3), 0.002, -13)), -2);
+            Save("pump_back", Mix(0.3, (S("pumpe").Cut(0, 0.165).Env(0, 0.13, 0.012).High(70).Shelf(6000, -5), 0, 0), (weight, 0.06, -12)), -1.5);
+            Save("pump_forward", Mix(0.32, (S("pumpe").Cut(0.165, 0.3).Env(0.002, 1, 1).High(70).Shelf(6000, -5), 0, 0), (weight, 0.02, -10)), -1);
+            Save("switch_click", Mix(0.12, (S("schalter").High(250).Low(9000), 0, 0)), -6);
+
+            for (int i = 0; i < 2; i++)
+            {
+                Save("aim_in_" + i, Mix(0.22, (Rustle(20 + i, 0.18), 0, 0), (S("griff_" + i).High(400).Low(3500), 0.07, -9)), -9);
+                Save("aim_out_" + i, Mix(0.2, (Rustle(24 + i, 0.16).Low(2600), 0, 0), (S("raste_c").High(400).Low(2800), 0.05, -14)), -11);
+                Save("whoosh_" + i, Mix(0.3, (S("rauschen").Cut(0.3 + i, 0.3).Env(0.09, 0.02, 0.045).High(180).Low(1100).Norm(), 0, 0), (Rustle(44 + i, 0.24), 0, -18)), -8);
+                Save("gear_switch_" + i, Mix(0.45, (Rustle(28 + i, 0.4), 0, -2), (S("griff_2").High(300).Low(6000), 0.1, -7), (S("raste_a").High(300).Low(7000), 0.24 + 0.02 * i, -3), (weight, 0.25, -12)), -4);
+                Save("stance_" + i, Mix(0.5, (Rustle(32 + i, 0.45).Low(3200), 0, 0), (S("stoss_dumpf").Pitch(0.9).Low(700), 0.18, -11), (S("schluessel").High(900).Low(6000).Env(0.01, 0.05, 0.05), 0.2, -26)), -6);
+            }
+        }
+
+        // --- Einschläge ------------------------------------------------------
+
+        static void Impacts()
+        {
+            var stones = new[] { "stein_treffer", "stein_bruch", "stein_fall_a", "steine" };
+            var crumbs = new[] { "broesel_a", "broesel_b", "broesel_c", "broesel_a" };
+            for (int i = 0; i < 4; i++)
+            {
+                Save("impact_" + i, Mix(0.5, (S(stones[i]).High(120).Shelf(6500, -5).Env(0, 0.03, 0.06), 0, 0),
+                    (S("schlag_mitte").Pitch(1 + 0.06 * i).Low(1600).Env(0, 0.02, 0.05), 0, -3), (S(crumbs[i]).High(500).Shelf(6000, -4), 0.07, -17)), -2);
+                Save("impact_wood_" + i, Mix(0.4, (S("holz_treffer_" + i).Shelf(6000, -4), 0, 0),
+                    (S("holz_dumpf").Pitch(1.05 - 0.05 * i).Low(900), 0, -4), (S("holz_splitter_" + i % 2).Shelf(6000, -5), 0.012, -11)), -2);
+                // Gipskarton: hohler, matter Schlag, danach rieseln Brösel
+                Save("impact_drywall_" + i, Mix(0.6, (S(i % 2 == 0 ? "schlag_a" : "schlag_b").Pitch(0.95 + 0.05 * i).Low(3800).Env(0, 0.03, 0.05), 0, 0),
+                    (S("holz_hohl").Pitch(0.8 + 0.05 * i).Low(900).Env(0, 0.03, 0.06), 0, -4), (S(crumbs[(i + 1) % 4]).High(400).Low(6500), 0.06, -14), (S(crumbs[(i + 2) % 4]).High(400).Low(5500), 0.2, -20)), -2);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Save("impact_metal_" + i, Mix(0.6, (S("metall_" + i).High(90).Shelf(5500, -5), 0, 0), (S("metall_klang").Pitch(1 + 0.08 * i).High(300).Low(5000), 0, -8)), -2);
+                Save("impact_body_" + i, Mix(0.3, (S(i == 1 ? "koerper_b" : "koerper_a").Pitch(1.1 + 0.08 * i).High(60).Low(1800).Env(0, 0.03, 0.05), 0, 0),
+                    (S("nass_" + i).High(300).Low(4500), 0.004, -9), (S("schlag_mitte").Low(1200).Env(0, 0.01, 0.03), 0, -6)), -2);
+                Save("shatter_" + i, Mix(1.0, (S("glas_" + i).Shelf(7000, -5), 0, 0), (S("glas_scherben_" + i % 2).Shelf(7000, -6), 0.16, -9)), -3);
+            }
+            Save("ram", Mix(0.8, (S("wucht_holz").Pitch(0.86).Low(6000).Env(0, 0.08, 0.13), 0, 0), (S("metall_schlag").Pitch(0.8).Low(3500), 0, -5), (S("holz_krachen").Low(7000), 0.03, -10)).Drive(3), -0.8);
+            Save("shield_hit", Mix(0.5, (S("koerper_b").Pitch(0.85).Low(1600), 0, 0), (S("schild_platte").High(120).Low(4500), 0, -4)), -2);
+            Save("door_burst", Mix(1.3, (S("tuer_schlag").Shelf(6000, -2), 0, 0), (S("wucht_holz").Low(1500).Env(0, 0.05, 0.1), 0, -2), (S("metall_1").High(300).Low(7000), 0.006, -9),
+                (S("holz_krachen").Shelf(7000, -3), 0.025, -5), (S("holz_faellt").Shelf(6000, -4), 0.36, -13)).Drive(3), -0.6);
+        }
+
+        // --- Schritte, Hülsen, Körper -----------------------------------------
+
+        static void Body()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                double tune = 0.92 + 0.035 * i;
+                var heel = S("ferse_" + i % 3).Pitch(tune).High(55).Low(1100).Env(0.001, 0.03, 0.035).Norm();
+                var scuff = S("sohle_" + i % 2).Pitch(0.86 + 0.045 * i);
+                Save("step_concrete_" + i, Mix(0.32, (heel, 0, -1), (scuff.High(280).Shelf(5000, -4), 0.008, -5), (Rustle(60 + i, 0.2).Low(2500), 0.05, -22)), -5);
+                Save("step_carpet_" + i, Mix(0.3, (heel.Low(420).Norm(), 0, 0), (scuff.High(200).Low(1300), 0.012, -13), (Rustle(70 + i, 0.2).Low(2000), 0.04, -18)), -7);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                Save("step_wood_" + i, Mix(0.32, (S("holzschritt_" + i).High(60).Low(4000).Env(0, 0.05, 0.06).Norm(), 0, 0), (S("sohle_" + i % 2).High(400).Low(4500), 0.01, -13)), -5);
+                // Messing: hell und kurz, aber nicht schrill. Pistolenhülsen sind kleiner und klingen höher.
+                var brass = S("messing_" + i).High(600).Shelf(5000, -7).Env(0, 0.02, 0.05);
+                Save("casing_rifle_" + i, Mix(0.3, (brass.Pitch(0.8), 0, 0), (S("messing_" + (i + 1) % 4).Pitch(0.85).High(700).Shelf(5000, -8).Env(0, 0.01, 0.03), 0.045 + 0.012 * i, -12)), -4);
+                Save("casing_pistol_" + i, Mix(0.24, (brass.Pitch(0.96).Env(0, 0.015, 0.035), 0, 0)), -5);
+                Save("casing_soft_" + i, Mix(0.18, (brass.Low(1500).Norm(), 0, -5), (S("ferse_" + i % 3).Pitch(1.8).Low(600).Env(0, 0.01, 0.02).Norm(), 0, -7)), -9);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Save("casing_shell_" + i, Mix(0.26, (S("huelse_plastik_" + i).High(250).Low(6000).Env(0, 0.02, 0.04), 0, 0), (S("messing_" + i).Pitch(0.75).High(500).Low(5000).Env(0, 0.01, 0.03), 0.002, -8)), -5);
+                Save("body_fall_" + i, Mix(0.8, (S(i == 1 ? "koerper_a" : "koerper_b").Pitch(0.78 + 0.07 * i).Low(1100), 0, 0), (S("stoss_dumpf").Pitch(0.8).Low(800), 0.11 + 0.03 * i, -5),
+                    (Rustle(80 + i, 0.5), 0, -15), (S("raste_" + "abc"[i]).High(500).Low(4500), 0.14, -17)), -2);
+            }
+            for (int i = 0; i < 2; i++)
+                Save("land_" + i, Mix(0.45, (S("ferse_" + i).Pitch(0.75).High(45).Low(900).Env(0, 0.05, 0.06).Norm(), 0, 0), (S("sohle_" + i).High(250).Shelf(5000, -4), 0.015, -6),
+                    (S("ferse_" + (i + 1)).Pitch(0.82).Low(900).Env(0, 0.03, 0.05).Norm(), 0.055, -4), (Rustle(90 + i, 0.35), 0.03, -14)), -3);
+        }
+
+        // --- Granaten --------------------------------------------------------
+
+        static void Grenades()
+        {
+            Save("grenade_pin", Mix(0.45, (S("ring").High(600).Shelf(7000, -6), 0, 0), (S("feder").High(800).Low(7000), 0.13, -8), (Rustle(40, 0.3), 0, -20)), -6);
+            Save("grenade_spoon", Mix(0.35, (S("buegel").High(700).Shelf(7000, -5), 0, 0)), -7);
+            for (int i = 0; i < 3; i++)
+                Save("grenade_bounce_" + i, Mix(0.35, (S("metall_" + i).Pitch(1.25).High(200).Low(5000).Env(0, 0.02, 0.05), 0, 0), (S("stoss_dumpf").Pitch(1.4).Low(1200), 0, -4)), -3);
+
+            var blast = Mix(1.5, (S("nova_mitte").Pitch(0.45).Low(3000).Env(0, 0.08, 0.16).Norm(), 0, 0), (S("ak_nah_0").Pitch(0.7).Shelf(5000, -5), 0, -3),
+                (S("druckwelle").Notch(1090).Low(2600).Env(0, 0.15, 0.3), 0.004, -2), (S("wucht_holz").Pitch(0.5).Low(900).Env(0, 0.12, 0.22), 0.008, -3),
+                (S("stein_bruch").High(300).Low(6000), 0.28, -16), (S("broesel_b").High(400).Low(6000), 0.5, -20), (S("broesel_c").High(400).Low(5500), 0.75, -24));
+            Save("explosion", blast.Drive(8), -0.2);
+            Save("explosion_tail", blast.Mono().In(hall, 2.8).Drive(9).High(35).Low(3500), -0.8);
+            var flash = Mix(0.8, (S("ppq_nah_0").Pitch(0.82), 0, 0), (S("nova_nah_0").Pitch(1.1), 0.001, -2), (S("druckwelle").Notch(1090).Low(5000).Env(0, 0.05, 0.12), 0.002, -4));
+            Save("flashbang", flash.Drive(7), -0.4);
+            Save("flashbang_tail", flash.Mono().In(hall, 2).Drive(10).High(60).Low(6000), -1.5);
+        }
+
+        // --- Rückmeldung und Menü ----------------------------------------------
+
+        static void Interface()
+        {
+            for (int i = 0; i < 3; i++)
+                Save("hit_" + i, Mix(0.14, (S("koerper_a").Pitch(1.5 + 0.1 * i).High(90).Low(1300).Env(0, 0.012, 0.022).Norm(), 0, 0), (S("raste_b").High(900).Low(5000).Env(0, 0.004, 0.01), 0, -9)), -5);
+            Save("headshot", Mix(0.3, (S("holz_klang").Pitch(1.15).High(300).Low(5000).Env(0, 0.02, 0.05), 0, 0), (S("messing_1").High(900).Low(7000).Env(0, 0.01, 0.04), 0, -12)), -6);
+            // Kill: ein satter, tiefer Schlag mit kurzem dunklen Nachklang
+            Save("kill", Mix(0.7, (S("koerper_b").Pitch(0.72).Low(420).Env(0, 0.05, 0.1).Norm(), 0, 0), (S("metall_klang").Pitch(0.7).High(140).Low(1700), 0.004, -7), (S("raste_b").High(600).Low(4500), 0, -11)), -2);
+
+            Save("ui_hover", Mix(0.06, (S("tick").High(500).Low(5000).Env(0, 0.004, 0.012), 0, 0)), -16);
+            Save("ui_click", Mix(0.12, (S("schalter").High(200).Low(6500), 0, 0)), -8);
+            Save("ui_tab", Mix(0.22, (Rustle(50, 0.16), 0, -10), (S("klick_trocken").High(250).Low(6000), 0.04, 0)), -9);
+            Save("ui_equip", Mix(0.3, (S("raste_b").High(250).Low(8000), 0, 0), (S("schleifen").High(600).Low(6000).Env(0.01, 0.03, 0.03), 0, -9), (S("holz_hammer").Low(600), 0.03, -12)), -6);
+            Save("ui_back", Mix(0.16, (S("tick").High(200).Low(3500), 0, 0)), -10);
+            Save("ui_confirm", Mix(0.5, (S("verschluss_schlag").High(90).Low(7000), 0.03, 0), (S("raste_a").High(300), 0, -8), (Rustle(52, 0.3), 0.05, -16)), -5);
+        }
+
+        /// <summary>Leiser Raumton: Luft vor den Fenstern, abgedunkelt durch Glas und Wände. Die Aufnahme ist bereits eine Schleife.</summary>
+        static void Ambience()
+        {
+            var air = S("luft").Mono().ch[0];
+            var result = new float[2][];
+            for (int c = 0; c < 2; c++)
+            {
+                // Zweimal durchlaufen lassen, damit das Filter am Schleifenanfang schon eingeschwungen ist.
+                var twice = new float[air.Length * 2];
+                for (int i = 0; i < twice.Length; i++) twice[i] = air[(i + c * air.Length / 2) % air.Length];
+                var dark = new Sound(twice).High(45).Low(420).Shelf(200, 2);
+                result[c] = dark.ch[0].Skip(air.Length).ToArray();
+            }
+            Write("ambience", new Sound(result).Norm(), -9);
+        }
+
+        // --- Bausteine -------------------------------------------------------
+
+        static Sound S(string name)
+        {
+            if (!loaded.TryGetValue(name, out var sound)) loaded[name] = sound = Read(Path.Combine(source, name + ".wav"));
+            return sound;
+        }
+
+        static Sound Mix(double seconds, params (Sound sound, double at, double db)[] parts)
+        {
+            int count = (int)(seconds * Rate), channels = parts.Max(p => p.sound.ch.Length);
+            var result = new float[channels][];
+            for (int c = 0; c < channels; c++)
+            {
+                result[c] = new float[count];
+                foreach (var (sound, at, db) in parts)
+                {
+                    var from = sound.ch[Math.Min(c, sound.ch.Length - 1)];
+                    int start = (int)(at * Rate);
+                    float gain = (float)Math.Pow(10, db / 20);
+                    for (int i = 0; i < from.Length && start + i < count; i++) result[c][start + i] += from[i] * gain;
+                }
+            }
+            return new Sound(result);
+        }
+
+        /// <summary>Stoffrascheln: viele kurze Körner aus aufgenommenem Luftrauschen, unregelmäßig verteilt.</summary>
+        static Sound Rustle(int seed, double seconds)
+        {
+            var random = new Random(seed);
+            var air = S("rauschen");
+            var parts = new List<(Sound, double, double)>();
+            for (double at = 0; at < seconds * 0.8; at += 0.012 + 0.03 * random.NextDouble())
+            {
+                double swell = Math.Sin(Math.PI * Math.Min(1, (at + 0.03) / seconds));
+                var grain = air.Cut(random.NextDouble() * (air.Seconds - 0.12), 0.1).Env(0.006 + 0.012 * random.NextDouble(), 0.004, 0.012 + 0.02 * random.NextDouble());
+                parts.Add((grain, at, 20 * Math.Log10(0.05 + swell) - 9 * random.NextDouble()));
+            }
+            return Mix(seconds, parts.ToArray()).High(350).Low(4200).Norm();
+        }
+
+        /// <summary>
+        /// Raumantwort eines Quaders. Die ersten Rückwürfe folgen aus der Geometrie, der Nachhall danach ist
+        /// Rauschen, das in den Höhen schneller abklingt als in den Tiefen.
+        /// </summary>
+        static float[][] Room(Random random, double width, double height, double length, double seconds)
+        {
+            const int orders = 7;
+            const double sound = 343, early = 0.14;
+            int count = (int)((seconds + 0.35) * Rate);
+            var ear = (x: width * 0.47, y: 1.65, z: length * 0.1);
+            var gun = (x: ear.x + 0.15, y: 1.5, z: ear.z + 0.6);
+            var bounces = new float[orders * 3 + 1][][];
+            for (int n = 0; n < bounces.Length; n++) bounces[n] = new[] { new float[count], new float[count] };
+
+            for (int ix = -orders; ix <= orders; ix++)
+                for (int iy = -orders * 2; iy <= orders * 2; iy++)
+                    for (int iz = -3; iz <= 3; iz++)
+                    {
+                        int order = Math.Abs(ix) + Math.Abs(iy) + Math.Abs(iz);
+                        if (order == 0 || order >= bounces.Length) continue;
+                        double dx = Mirror(ix, width, gun.x) - ear.x, dy = Mirror(iy, height, gun.y) - ear.y, dz = Mirror(iz, length, gun.z) - ear.z;
+                        double distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                        // Balken, Kisten und Möbel verschmieren die Rückwürfe etwas.
+                        double time = distance / sound + random.NextDouble() * 0.0012;
+                        if (time > early) continue;
+                        double strength = Math.Pow(0.8, order) / distance * (random.Next(2) == 0 ? 1 : -1);
+                        double side = 0.75 * dx / distance;
+                        for (int c = 0; c < 2; c++)
+                        {
+                            double pan = Math.Sqrt(0.5 * (1 + (c == 0 ? -side : side)));
+                            double at = (time + (c == 0 ? side : -side) * 0.0003) * Rate;
+                            int i = Math.Max(0, (int)at);
+                            float part = (float)(at - i);
+                            bounces[order][c][i] += (float)(strength * pan) * (1 - part);
+                            bounces[order][c][i + 1] += (float)(strength * pan) * part;
+                        }
+                    }
+
+            var result = new[] { new float[count], new float[count] };
+            for (int n = 1; n < bounces.Length; n++)
+            {
+                var softer = new Sound(bounces[n]).Low(9000.0 / (1 + 0.55 * n), 0.6);
+                for (int c = 0; c < 2; c++)
+                    for (int i = 0; i < count; i++) result[c][i] += softer.ch[c][i];
+            }
+
+            var bands = new (double low, double high, double decay)[] { (40, 250, 1.05), (250, 1000, 1), (1000, 3500, 0.72), (3500, 9000, 0.42) };
+            for (int c = 0; c < 2; c++)
+            {
+                double level = 0;
+                int from = (int)(0.07 * Rate), to = (int)(0.12 * Rate);
+                for (int i = from; i < to; i++) level += result[c][i] * result[c][i];
+                level = Math.Sqrt(level / (to - from));
+
+                var late = new float[count];
+                foreach (var (low, high, decay) in bands)
+                {
+                    var noise = new float[count];
+                    for (int i = 0; i < count; i++) noise[i] = (float)(random.NextDouble() * 2 - 1);
+                    var band = new Sound(noise).High(low).Low(high).ch[0];
+                    for (int i = 0; i < count; i++)
+                    {
+                        double t = i / (double)Rate;
+                        double rise = Math.Min(1, Math.Max(0, (t - 0.03) / 0.09));
+                        late[i] += (float)(band[i] * rise * Math.Exp(-6.91 * (t - 0.1) / (seconds * decay)));
+                    }
+                }
+                double own = 0;
+                for (int i = to; i < to * 2 - from; i++) own += late[i] * late[i];
+                float gain = (float)(level / Math.Sqrt(own / (to - from) + 1e-12));
+                for (int i = 0; i < count; i++) result[c][i] += late[i] * gain;
+            }
+            return result;
+        }
+
+        static double Mirror(int cell, double size, double at) => cell % 2 == 0 ? cell * size + at : cell * size + size - at;
+
+        sealed class Sound
+        {
+            public readonly float[][] ch;
+            public double Seconds => ch[0].Length / (double)Rate;
+
+            public Sound(params float[][] channels) => ch = channels;
+
+            Sound Each(Func<float[], float[]> change) => new Sound(ch.Select(change).ToArray());
+
+            public Sound Mono()
+            {
+                var result = new float[ch[0].Length];
+                foreach (var channel in ch)
+                    for (int i = 0; i < result.Length; i++) result[i] += channel[i] / ch.Length;
+                return new Sound(result);
+            }
+
+            public Sound Cut(double from, double seconds) => Each(d => d.Skip((int)(from * Rate)).Take((int)(seconds * Rate)).ToArray());
+
+            /// <summary>Schneller und höher oder langsamer und tiefer, mit kubischer Zwischenrechnung.</summary>
+            public Sound Pitch(double factor) => Each(d =>
+            {
+                var result = new float[(int)(d.Length / factor)];
+                for (int i = 0; i < result.Length; i++)
+                {
+                    double at = i * factor;
+                    int k = (int)at;
+                    float t = (float)(at - k);
+                    float a = d[Math.Max(0, k - 1)], b = d[Math.Min(d.Length - 1, k)], c = d[Math.Min(d.Length - 1, k + 1)], e = d[Math.Min(d.Length - 1, k + 2)];
+                    result[i] = b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - e + t * (3 * (b - c) + e - a)));
+                }
+                return result;
+            });
+
+            public Sound Env(double attack, double hold, double decay) => Each(d =>
+            {
+                var result = new float[d.Length];
+                for (int i = 0; i < d.Length; i++)
+                {
+                    double t = i / (double)Rate;
+                    double level = t < attack ? t / attack : t < attack + hold ? 1 : Math.Exp(-(t - attack - hold) / decay);
+                    result[i] = (float)(d[i] * level);
+                }
+                return result;
+            });
+
+            public Sound Norm()
+            {
+                float max = Peak();
+                return Each(d => d.Select(x => x / max).ToArray());
+            }
+
+            public float Peak() => Math.Max(1e-6f, ch.Max(d => d.Max(x => Math.Abs(x))));
+
+            /// <summary>Weiche Sättigung: hebt den Körper an und rundet Spitzen ab, so wie Ohr und Mikrofon bei großer Lautstärke.</summary>
+            public Sound Drive(double db)
+            {
+                float gain = (float)Math.Pow(10, db / 20) / Peak();
+                return Each(d => d.Select(x => (float)Math.Tanh(x * gain)).ToArray());
+            }
+
+            public Sound Low(double hz, double q = 0.707) => Filter(hz, q, 0, 'T');
+            public Sound High(double hz) => Filter(hz, 0.707, 0, 'H');
+            public Sound Notch(double hz) => Filter(hz, 6, 0, 'K').Filter(hz, 6, 0, 'K');
+            public Sound Bell(double hz, double q, double db) => Filter(hz, q, db, 'G');
+            public Sound Shelf(double hz, double db) => Filter(hz, 0.707, db, 'R');
+
+            Sound Filter(double hz, double q, double db, char kind)
+            {
+                double w = 2 * Math.PI * Math.Min(hz, Rate * 0.45) / Rate, cos = Math.Cos(w), alpha = Math.Sin(w) / (2 * q);
+                double g = Math.Pow(10, db / 40), root = 2 * Math.Sqrt(g) * alpha;
+                double b0, b1, b2, a0 = 1 + alpha, a1 = -2 * cos, a2 = 1 - alpha;
+                switch (kind)
+                {
+                    case 'T': b1 = 1 - cos; b0 = b2 = b1 / 2; break;
+                    case 'H': b1 = -(1 + cos); b0 = b2 = -b1 / 2; break;
+                    case 'K': b0 = b2 = 1; b1 = a1; break;
+                    case 'G': b0 = 1 + alpha * g; b1 = a1; b2 = 1 - alpha * g; a0 = 1 + alpha / g; a2 = 1 - alpha / g; break;
+                    default:
+                        b0 = g * (g + 1 + (g - 1) * cos + root);
+                        b1 = -2 * g * (g - 1 + (g + 1) * cos);
+                        b2 = g * (g + 1 + (g - 1) * cos - root);
+                        a0 = g + 1 - (g - 1) * cos + root;
+                        a1 = 2 * (g - 1 - (g + 1) * cos);
+                        a2 = g + 1 - (g - 1) * cos - root;
+                        break;
+                }
+                return Each(d =>
+                {
+                    var result = new float[d.Length];
+                    double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        double x = d[i], y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+                        x2 = x1; x1 = x; y2 = y1; y1 = y;
+                        result[i] = (float)y;
+                    }
+                    return result;
+                });
+            }
+
+            /// <summary>Nur der Raumanteil, in Stereo.</summary>
+            public Sound In(float[][] room, double seconds)
+            {
+                int count = (int)(seconds * Rate), size = 1;
+                while (size < count + ch[0].Length) size <<= 1;
+                var result = new float[2][];
+                for (int c = 0; c < 2; c++)
+                {
+                    double[] ar = new double[size], ai = new double[size], br = new double[size], bi = new double[size];
+                    var dry = ch[Math.Min(c, ch.Length - 1)];
+                    for (int i = 0; i < dry.Length; i++) ar[i] = dry[i];
+                    for (int i = 0; i < Math.Min(count, room[c].Length); i++) br[i] = room[c][i];
+                    Fourier(ar, ai, false);
+                    Fourier(br, bi, false);
+                    for (int i = 0; i < size; i++) (ar[i], ai[i]) = (ar[i] * br[i] - ai[i] * bi[i], ar[i] * bi[i] + ai[i] * br[i]);
+                    Fourier(ar, ai, true);
+                    result[c] = new float[count];
+                    for (int i = 0; i < count; i++) result[c][i] = (float)ar[i];
+                }
+                return new Sound(result).Norm();
+            }
+        }
+
+        static void Fourier(double[] re, double[] im, bool inverse)
+        {
+            int n = re.Length;
+            for (int i = 1, j = 0; i < n; i++)
+            {
+                int bit = n >> 1;
+                for (; (j & bit) != 0; bit >>= 1) j ^= bit;
+                j ^= bit;
+                if (i < j) { (re[i], re[j]) = (re[j], re[i]); (im[i], im[j]) = (im[j], im[i]); }
+            }
+            for (int size = 2; size <= n; size <<= 1)
+            {
+                double angle = (inverse ? 2 : -2) * Math.PI / size;
+                int half = size / 2;
+                for (int k = 0; k < half; k++)
+                {
+                    double wr = Math.Cos(angle * k), wi = Math.Sin(angle * k);
+                    for (int i = k; i < n; i += size)
+                    {
+                        double tr = re[i + half] * wr - im[i + half] * wi, ti = re[i + half] * wi + im[i + half] * wr;
+                        re[i + half] = re[i] - tr; im[i + half] = im[i] - ti;
+                        re[i] += tr; im[i] += ti;
+                    }
+                }
+            }
+            if (!inverse) return;
+            for (int i = 0; i < n; i++) re[i] /= n;
+        }
+
+        // --- Dateien ---------------------------------------------------------
+
+        static Sound Read(string path)
+        {
+            if (!File.Exists(path)) throw new FileNotFoundException("Aufnahme fehlt: " + path);
+            using var reader = new BinaryReader(File.OpenRead(path));
+            reader.ReadBytes(22);
+            int channels = reader.ReadInt16();
+            if (reader.ReadInt32() != Rate) throw new InvalidDataException("Aufnahme braucht 48 kHz: " + path);
+            reader.ReadBytes(12);
+            int frames = reader.ReadInt32() / 2 / channels;
+            var result = new float[channels][];
+            for (int c = 0; c < channels; c++) result[c] = new float[frames];
+            for (int i = 0; i < frames; i++)
+                for (int c = 0; c < channels; c++) result[c][i] = reader.ReadInt16() / 32768f;
+            return new Sound(result);
+        }
+
+        /// <summary>Kürzt stille Enden, blendet aus und bringt die Spitze auf den gewünschten Pegel.</summary>
+        static void Save(string name, Sound sound, double peakDb)
+        {
+            float quiet = sound.Peak() * 0.0012f;
+            int end = sound.ch.Max(d => Array.FindLastIndex(d, x => Math.Abs(x) > quiet)) + 1;
+            int fade = Math.Min(end / 3, Rate / 25);
+            var result = sound.ch.Select(d => d.Take(end).ToArray()).ToArray();
+            foreach (var channel in result)
+                for (int i = 0; i < fade; i++) channel[end - 1 - i] *= (float)(0.5 - 0.5 * Math.Cos(Math.PI * i / fade));
+            Write(name, new Sound(result), peakDb);
+        }
+
+        static void Write(string name, Sound sound, double peakDb)
+        {
+            float gain = (float)Math.Pow(10, peakDb / 20) / sound.Peak();
+            int channels = sound.ch.Length, frames = sound.ch[0].Length, bytes = frames * channels * 2;
+            using var writer = new BinaryWriter(File.Create(Path.Combine(target, name + ".wav")));
+            writer.Write("RIFF".ToCharArray());
+            writer.Write(36 + bytes);
+            writer.Write("WAVEfmt ".ToCharArray());
+            writer.Write(16);
+            writer.Write((short)1);
+            writer.Write((short)channels);
+            writer.Write(Rate);
+            writer.Write(Rate * channels * 2);
+            writer.Write((short)(channels * 2));
+            writer.Write((short)16);
+            writer.Write("data".ToCharArray());
+            writer.Write(bytes);
+            for (int i = 0; i < frames; i++)
+                for (int c = 0; c < channels; c++) writer.Write((short)(Math.Max(-1f, Math.Min(1f, sound.ch[c][i] * gain)) * short.MaxValue));
+        }
+    }
+}

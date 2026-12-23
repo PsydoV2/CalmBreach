@@ -109,14 +109,32 @@ namespace CalmBreach
             else vertical -= Gravity * dt;
             jump = false;
 
+            float falling = -vertical;
+            bool airborne = !body.isGrounded;
             body.Move((planar + Vector3.up * vertical) * dt);
+            if (airborne && body.isGrounded && falling > 2.5f)
+                Game.I.sound.Play(Game.I.sounds.land, feel.volumeMechanics * Mathf.Clamp(falling / 9f, 0.3f, 1f), 0.05f, null, 0.8f);
 
             float pace = body.isGrounded ? planar.magnitude : 0f;
             MoveWeight = Mathf.MoveTowards(MoveWeight, Mathf.Clamp01(pace / feel.walkSpeed), 6f * dt);
             StepPhase += pace * dt / Blend(StepLengths);
             if ((int)StepPhase == lastStep) return;
             lastStep = (int)StepPhase;
-            Game.I.sound.Play(Game.I.sounds.footstep, feel.volumeMechanics * 0.65f * Loudness, 0.08f);
+            Game.I.sound.Play(StepSound(), feel.volumeMechanics * 0.8f * Loudness, 0.05f, null, 0.8f);
+        }
+
+        /// <summary>Der Schritt klingt nach dem Boden, auf dem er landet.</summary>
+        AudioClip[] StepSound()
+        {
+            var sounds = Game.I.sounds;
+            const int mask = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
+            if (!Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var ground, 0.8f, mask, QueryTriggerInteraction.Ignore)) return sounds.stepConcrete;
+            return Surface.Of(ground.collider) switch
+            {
+                SurfaceKind.Teppich => sounds.stepCarpet,
+                SurfaceKind.Holz => sounds.stepWood,
+                _ => sounds.stepConcrete
+            };
         }
 
         /// <summary>Wert der aktuellen Haltung, weich überblendet.</summary>

@@ -58,14 +58,15 @@ namespace CalmBreach.EditorTools
         {
             data.attachments = Attachments("Holovisier", "Rotpunkt", "Zielfernrohr", "Kimme und Korn", "Mündungsbremse", "Schalldämpfer", "Mündung frei",
                 "Griff frei", "Senkrechter Griff", "Winkelgriff", "Magazin 30", "Magazin 45", "Seite frei", "Lampe", "Laser");
-            data.shot = Clips("rifle_shot", 3);
-            data.shotTail = SoundSynth.Clip("rifle_tail");
-            data.shotSuppressed = Clips("rifle_quiet", 3);
-            data.dryFire = SoundSynth.Clip("rifle_dry");
-            data.magOut = SoundSynth.Clip("rifle_mag_out");
-            data.magIn = SoundSynth.Clip("rifle_mag_in");
-            data.boltBack = SoundSynth.Clip("rifle_bolt_back");
-            data.boltForward = SoundSynth.Clip("rifle_bolt_forward");
+            data.shot = SoundBuilder.Clips("rifle_shot");
+            data.shotTail = SoundBuilder.Clips("rifle_tail");
+            data.shotSuppressed = SoundBuilder.Clips("rifle_quiet");
+            data.casing = SoundBuilder.Clips("casing_rifle");
+            data.dryFire = SoundBuilder.Clip("rifle_dry");
+            data.magOut = SoundBuilder.Clip("rifle_mag_out");
+            data.magIn = SoundBuilder.Clip("rifle_mag_in");
+            data.boltBack = SoundBuilder.Clip("rifle_bolt_back");
+            data.boltForward = SoundBuilder.Clip("rifle_bolt_forward");
         }
 
         static void FillPistol(WeaponData data)
@@ -85,14 +86,15 @@ namespace CalmBreach.EditorTools
             data.reloadTime = 1.05f;
             data.chargeTime = 0.22f;
             data.attachments = Attachments("Kimme und Korn", "Rotpunkt", "Mündung frei", "Schalldämpfer", "Kompensator", "Pistolenmagazin 15", "Pistolenmagazin 21", "Seite frei", "Lampe", "Laser");
-            data.shot = Clips("pistol_shot", 3);
-            data.shotTail = SoundSynth.Clip("pistol_tail");
-            data.shotSuppressed = Clips("pistol_quiet", 3);
-            data.dryFire = SoundSynth.Clip("rifle_dry");
-            data.magOut = SoundSynth.Clip("pistol_mag_out");
-            data.magIn = SoundSynth.Clip("pistol_mag_in");
-            data.boltBack = SoundSynth.Clip("pistol_slide_back");
-            data.boltForward = SoundSynth.Clip("pistol_slide_forward");
+            data.shot = SoundBuilder.Clips("pistol_shot");
+            data.shotTail = SoundBuilder.Clips("pistol_tail");
+            data.shotSuppressed = SoundBuilder.Clips("pistol_quiet");
+            data.casing = SoundBuilder.Clips("casing_pistol");
+            data.dryFire = SoundBuilder.Clip("rifle_dry");
+            data.magOut = SoundBuilder.Clip("pistol_mag_out");
+            data.magIn = SoundBuilder.Clip("pistol_mag_in");
+            data.boltBack = SoundBuilder.Clip("pistol_slide_back");
+            data.boltForward = SoundBuilder.Clip("pistol_slide_forward");
         }
 
         static void FillShotgun(WeaponData data)
@@ -115,14 +117,16 @@ namespace CalmBreach.EditorTools
             data.casingScale = 1.7f;
             data.reloadTime = 1.35f;
             data.chargeTime = 0.6f;
-            data.shot = Clips("shotgun_shot", 2);
-            data.shotTail = SoundSynth.Clip("shotgun_tail");
-            data.shotSuppressed = Clips("shotgun_shot", 2);
-            data.dryFire = SoundSynth.Clip("rifle_dry");
-            data.magOut = SoundSynth.Clip("rifle_mag_out");
-            data.magIn = SoundSynth.Clip("rifle_mag_in");
-            data.boltBack = SoundSynth.Clip("rifle_bolt_back");
-            data.boltForward = SoundSynth.Clip("rifle_bolt_forward");
+            data.shot = SoundBuilder.Clips("shotgun_shot");
+            data.shotTail = SoundBuilder.Clips("shotgun_tail");
+            data.shotSuppressed = SoundBuilder.Clips("shotgun_shot");
+            data.casing = SoundBuilder.Clips("casing_shell");
+            data.dryFire = SoundBuilder.Clip("rifle_dry");
+            data.magOut = SoundBuilder.Clip("rifle_mag_out");
+            data.magIn = SoundBuilder.Clip("rifle_mag_in");
+            data.boltBack = SoundBuilder.Clip("pump_back");
+            data.boltForward = SoundBuilder.Clip("pump_forward");
+            data.plasticCasing = true;
         }
 
         // --- Spieler -----------------------------------------------------------------

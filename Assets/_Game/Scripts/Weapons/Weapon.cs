@@ -67,7 +67,7 @@ namespace CalmBreach
         {
             LightOn = !LightOn;
             view.ApplyLight();
-            Game.I.sound.Play(Game.I.sounds.menuClick, Game.I.feel.volumeMechanics * 0.5f, 0.03f);
+            Game.I.sound.Play(Game.I.sounds.switchClick, Game.I.feel.volumeMechanics * 0.5f, 0.03f);
         }
 
         void OnDisable()
@@ -79,7 +79,15 @@ namespace CalmBreach
             aimHeld = triggerHeld = false;
         }
 
-        public override void SetAim(bool held) => aimHeld = held;
+        public override void SetAim(bool held)
+        {
+            if (held != aimHeld && Ready && !Reloading)
+            {
+                var sounds = Game.I.sounds;
+                Game.I.sound.Play(held ? sounds.aimIn : sounds.aimOut, Game.I.feel.volumeMechanics * 0.5f, 0.05f, null, 0f);
+            }
+            aimHeld = held;
+        }
 
         public override void SetTrigger(bool held, bool pressed)
         {
@@ -135,8 +143,8 @@ namespace CalmBreach
             var feel = game.feel;
             Ammo--;
 
-            game.sound.Play(Stats.suppressed ? data.shotSuppressed : data.shot, feel.volumeShot * (Stats.suppressed ? 0.7f : 1f), 0.03f);
-            game.sound.Play(data.shotTail, feel.volumeShot * feel.volumeTail * (Stats.suppressed ? 0.18f : 1f), 0.04f);
+            if (Stats.suppressed) game.sound.Shot(data.shotSuppressed, data.shotTail, feel.volumeShot * 0.7f, feel.volumeShot * feel.volumeTail * 0.12f);
+            else game.sound.Shot(data.shot, data.shotTail, feel.volumeShot, feel.volumeShot * feel.volumeTail);
 
             float spread = Mathf.Lerp(Stats.hipSpread, data.aimSpread, AimBlend);
             var offset = UnityEngine.Random.insideUnitCircle * spread;

@@ -101,6 +101,7 @@ namespace CalmBreach
         void Release()
         {
             released = true;
+            Game.I.sound.Play(Game.I.sounds.grenadeSpoon, Game.I.feel.volumeMechanics * 0.6f, 0.05f);
             if (kind == GrenadeKind.Splitter) Frags--;
             else Flashes--;
             fragModel.SetActive(false);

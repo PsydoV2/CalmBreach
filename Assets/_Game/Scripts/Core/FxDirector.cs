@@ -167,18 +167,19 @@ namespace CalmBreach
         public void Impact(in RaycastHit hit, Vector3 direction)
         {
             var away = Vector3.Reflect(direction, hit.normal);
-            bool metal = hit.collider.TryGetComponent<Surface>(out var surface) && surface.metal;
-            if (metal)
+            var sounds = Game.I.sounds;
+            var kind = Surface.Of(hit.collider);
+            if (kind == SurfaceKind.Metall)
             {
                 Sparks(hit.point, away, 14);
-                ImpactSound(Game.I.sounds.impactMetal, hit.point);
+                ImpactSound(sounds.impactMetal, hit.point);
             }
             else
             {
                 Dust(hit.point, hit.normal, 7);
-                Sparks(hit.point, away, 3);
+                if (kind == SurfaceKind.Stein) Sparks(hit.point, away, 3);
                 Shards(hit.point, -direction + hit.normal, SurfaceColor(hit.collider), 6);
-                ImpactSound(Game.I.sounds.impact, hit.point);
+                ImpactSound(kind switch { SurfaceKind.Holz => sounds.impactWood, SurfaceKind.Trockenbau => sounds.impactDrywall, _ => sounds.impact }, hit.point);
             }
 
             if (hit.rigidbody == null) Place(holes, ref nextHole, hit.point, hit.normal, Random.Range(0.85f, 1.2f));
@@ -205,7 +206,7 @@ namespace CalmBreach
         {
             if (soundFrame != Time.frameCount) soundsThisFrame = 0;
             soundFrame = Time.frameCount;
-            if (soundsThisFrame++ < 2) Game.I.sound.Play(clips, Game.I.feel.volumeMechanics, 0.1f, at);
+            if (soundsThisFrame++ < 2) Game.I.sound.Play(clips, Game.I.feel.volumeMechanics, 0.07f, at);
         }
 
         /// <summary>Entfernt Flecken auf einem Türblatt, bevor es sich bewegt.</summary>
@@ -457,13 +458,13 @@ namespace CalmBreach
             }
         }
 
-        public void EjectCasing(Vector3 position, Quaternion rotation, Vector3 inherited, float scale)
+        public void EjectCasing(Vector3 position, Quaternion rotation, Vector3 inherited, WeaponData weapon)
         {
             var casing = casings[nextCasing];
             nextCasing = (nextCasing + 1) % CasingCount;
             var velocity = rotation * new Vector3(Random.Range(1.7f, 2.5f), Random.Range(1.3f, 2f), Random.Range(-0.5f, 0.3f));
-            casing.transform.localScale = Vector3.one * scale;
-            casing.Launch(position, rotation, velocity + inherited);
+            casing.transform.localScale = Vector3.one * weapon.casingScale;
+            casing.Launch(weapon, position, rotation, velocity + inherited);
         }
     }
 }

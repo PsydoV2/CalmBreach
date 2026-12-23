@@ -169,7 +169,7 @@ namespace CalmBreach
 
         // --- Bausteine -----------------------------------------------------------
 
-        static void Click() => Game.I.sound.Play(Game.I.sounds.menuClick, Game.I.feel.volumeMechanics, 0.02f);
+        static void Click() => Game.I.sound.Play(Game.I.sounds.uiClick, Game.I.feel.volumeMechanics, 0.02f);
 
         Label Text(string value, float size)
         {

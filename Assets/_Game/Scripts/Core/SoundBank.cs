@@ -6,31 +6,50 @@ namespace CalmBreach
     [CreateAssetMenu(menuName = "CalmBreach/Sound Bank", fileName = "SoundBank")]
     public sealed class SoundBank : ScriptableObject
     {
+        [Header("Treffer")]
         public AudioClip[] hit;
         public AudioClip headshot;
         public AudioClip kill;
-        public AudioClip[] casing;
+        [Header("Einschläge")]
         public AudioClip[] impact;
         public AudioClip[] impactMetal;
         public AudioClip[] impactDrywall;
         public AudioClip[] impactWood;
         public AudioClip[] impactBody;
         public AudioClip[] shatter;
+        [Tooltip("Patronenhülsen auf Teppich")] public AudioClip[] casingSoft;
+        [Header("Körper")]
         public AudioClip[] bodyFall;
-        public AudioClip[] footstep;
-        public AudioClip ambience;
+        public AudioClip[] stepConcrete;
+        public AudioClip[] stepWood;
+        public AudioClip[] stepCarpet;
+        public AudioClip[] land;
+        public AudioClip[] stance;
         [Header("Ausrüstung")]
-        public AudioClip gearSwitch;
-        public AudioClip stance;
-        public AudioClip whoosh;
+        public AudioClip[] gearSwitch;
+        public AudioClip[] aimIn;
+        public AudioClip[] aimOut;
+        public AudioClip[] whoosh;
+        public AudioClip switchClick;
         public AudioClip ram;
+        public AudioClip shieldHit;
         public AudioClip doorBurst;
-        public AudioClip pump;
+        [Header("Granaten")]
         public AudioClip grenadePin;
+        public AudioClip grenadeSpoon;
         public AudioClip[] grenadeBounce;
         public AudioClip explosion;
         public AudioClip explosionTail;
         public AudioClip flashbang;
-        public AudioClip menuClick;
+        public AudioClip flashbangTail;
+        [Header("Menü")]
+        public AudioClip uiHover;
+        public AudioClip uiClick;
+        public AudioClip uiTab;
+        public AudioClip uiEquip;
+        public AudioClip uiBack;
+        public AudioClip uiConfirm;
+        [Header("Umgebung")]
+        public AudioClip ambience;
     }
 }

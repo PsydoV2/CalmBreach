@@ -41,12 +41,14 @@ namespace CalmBreach
 
         [Header("Ton")]
         public AudioClip[] shot;
-        public AudioClip shotTail;
+        [Tooltip("Nachhall des Raums")] public AudioClip[] shotTail;
         [Tooltip("Mit Schalldämpfer")] public AudioClip[] shotSuppressed;
         public AudioClip dryFire;
         public AudioClip magOut;
         public AudioClip magIn;
         public AudioClip boltBack;
         public AudioClip boltForward;
+        [Tooltip("Hülse auf hartem Boden")] public AudioClip[] casing;
+        [Tooltip("Kunststoffhülsen klingen auch auf Teppich nicht viel anders")] public bool plasticCasing;
     }
 }

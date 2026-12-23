@@ -12,9 +12,11 @@ namespace CalmBreach
         public Rigidbody body;
         float hideAt;
         int bounces;
+        WeaponData source;
 
-        public void Launch(Vector3 position, Quaternion rotation, Vector3 velocity)
+        public void Launch(WeaponData weapon, Vector3 position, Quaternion rotation, Vector3 velocity)
         {
+            source = weapon;
             gameObject.SetActive(true);
             transform.SetPositionAndRotation(position, rotation);
             body.position = position;
@@ -38,7 +40,8 @@ namespace CalmBreach
             bounces++;
             lastSound = Time.time;
             var game = Game.I;
-            game.sound.Play(game.sounds.casing, game.feel.volumeCasings * Mathf.Clamp01(speed / 5f), 0.1f, transform.position);
+            bool soft = !source.plasticCasing && Surface.Of(collision.collider) == SurfaceKind.Teppich;
+            game.sound.Play(soft ? game.sounds.casingSoft : source.casing, game.feel.volumeCasings * Mathf.Clamp01(speed / 5f), 0.06f, transform.position, 0.6f);
         }
     }
 }

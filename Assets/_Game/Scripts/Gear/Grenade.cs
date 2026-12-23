@@ -85,8 +85,7 @@ namespace CalmBreach
             }
 
             game.fx.Explosion(center);
-            game.sound.Play(game.sounds.explosion, game.feel.volumeShot, 0.04f, center);
-            game.sound.Play(game.sounds.explosionTail, game.feel.volumeShot * game.feel.volumeTail, 0.03f);
+            game.sound.Blast(game.sounds.explosion, game.sounds.explosionTail, game.feel.volumeShot, game.feel.volumeShot * game.feel.volumeTail, center);
             float close = 1f - Mathf.Clamp01(Vector3.Distance(center, game.look.cam.transform.position) / 16f);
             game.look.Shake(0.9f * close);
             game.ReportHit(best);
@@ -100,13 +99,13 @@ namespace CalmBreach
             foreach (var (dummy, exposure) in DummiesInReach(center)) dummy.Stun(stunTime * exposure);
 
             game.fx.FlashBurst(center);
-            game.sound.Play(game.sounds.flashbang, game.feel.volumeShot, 0.03f, center);
-            game.sound.Play(game.sounds.explosionTail, game.feel.volumeShot * game.feel.volumeTail * 0.5f, 0.03f);
+            game.sound.Blast(game.sounds.flashbang, game.sounds.flashbangTail, game.feel.volumeShot, game.feel.volumeShot * game.feel.volumeTail, center);
 
             // Wer hinsieht, wird kurz geblendet.
             var eye = game.look.cam.transform;
             var toFlash = center - eye.position;
             if (toFlash.magnitude > radius * 1.6f || Blocked(center, eye.position)) return;
+            game.sound.Muffle((1f - toFlash.magnitude / (radius * 1.6f)) * game.feel.selfFlash);
             float facing = Mathf.InverseLerp(-0.1f, 0.85f, Vector3.Dot(eye.forward, toFlash.normalized));
             game.hud.Blind(facing * (1f - toFlash.magnitude / (radius * 2.2f)) * game.feel.selfFlash);
         }

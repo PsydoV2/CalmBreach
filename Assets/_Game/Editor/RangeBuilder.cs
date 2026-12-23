@@ -82,40 +82,46 @@ namespace CalmBreach.EditorTools
             EditorUtility.SetDirty(asset);
         }
 
-        static AudioClip[] Clips(string prefix, int count)
-        {
-            var clips = new AudioClip[count];
-            for (int i = 0; i < count; i++) clips[i] = SoundSynth.Clip($"{prefix}_{i}");
-            return clips;
-        }
-
         static void FillSounds(SoundBank bank)
         {
-            bank.hit = Clips("hit", 2);
-            bank.headshot = SoundSynth.Clip("headshot");
-            bank.kill = SoundSynth.Clip("kill");
-            bank.casing = Clips("casing", 3);
-            bank.impact = Clips("impact", 3);
-            bank.impactMetal = Clips("impact_metal", 2);
-            bank.impactDrywall = Clips("impact_drywall", 3);
-            bank.impactWood = Clips("impact_wood", 3);
-            bank.impactBody = Clips("impact_body", 2);
-            bank.shatter = Clips("shatter", 2);
-            bank.bodyFall = Clips("body_fall", 2);
-            bank.footstep = Clips("footstep", 4);
-            bank.ambience = SoundSynth.Clip("ambience");
-            bank.gearSwitch = SoundSynth.Clip("gear_switch");
-            bank.stance = SoundSynth.Clip("stance");
-            bank.whoosh = SoundSynth.Clip("whoosh");
-            bank.ram = SoundSynth.Clip("ram");
-            bank.doorBurst = SoundSynth.Clip("door_burst");
-            bank.pump = SoundSynth.Clip("pump");
-            bank.grenadePin = SoundSynth.Clip("grenade_pin");
-            bank.grenadeBounce = Clips("grenade_bounce", 2);
-            bank.explosion = SoundSynth.Clip("explosion");
-            bank.explosionTail = SoundSynth.Clip("explosion_tail");
-            bank.flashbang = SoundSynth.Clip("flashbang");
-            bank.menuClick = SoundSynth.Clip("menu_click");
+            bank.hit = SoundBuilder.Clips("hit");
+            bank.headshot = SoundBuilder.Clip("headshot");
+            bank.kill = SoundBuilder.Clip("kill");
+            bank.impact = SoundBuilder.Clips("impact");
+            bank.impactMetal = SoundBuilder.Clips("impact_metal");
+            bank.impactDrywall = SoundBuilder.Clips("impact_drywall");
+            bank.impactWood = SoundBuilder.Clips("impact_wood");
+            bank.impactBody = SoundBuilder.Clips("impact_body");
+            bank.shatter = SoundBuilder.Clips("shatter");
+            bank.casingSoft = SoundBuilder.Clips("casing_soft");
+            bank.bodyFall = SoundBuilder.Clips("body_fall");
+            bank.stepConcrete = SoundBuilder.Clips("step_concrete");
+            bank.stepWood = SoundBuilder.Clips("step_wood");
+            bank.stepCarpet = SoundBuilder.Clips("step_carpet");
+            bank.land = SoundBuilder.Clips("land");
+            bank.stance = SoundBuilder.Clips("stance");
+            bank.gearSwitch = SoundBuilder.Clips("gear_switch");
+            bank.aimIn = SoundBuilder.Clips("aim_in");
+            bank.aimOut = SoundBuilder.Clips("aim_out");
+            bank.whoosh = SoundBuilder.Clips("whoosh");
+            bank.switchClick = SoundBuilder.Clip("switch_click");
+            bank.ram = SoundBuilder.Clip("ram");
+            bank.shieldHit = SoundBuilder.Clip("shield_hit");
+            bank.doorBurst = SoundBuilder.Clip("door_burst");
+            bank.grenadePin = SoundBuilder.Clip("grenade_pin");
+            bank.grenadeSpoon = SoundBuilder.Clip("grenade_spoon");
+            bank.grenadeBounce = SoundBuilder.Clips("grenade_bounce");
+            bank.explosion = SoundBuilder.Clip("explosion");
+            bank.explosionTail = SoundBuilder.Clip("explosion_tail");
+            bank.flashbang = SoundBuilder.Clip("flashbang");
+            bank.flashbangTail = SoundBuilder.Clip("flashbang_tail");
+            bank.uiHover = SoundBuilder.Clip("ui_hover");
+            bank.uiClick = SoundBuilder.Clip("ui_click");
+            bank.uiTab = SoundBuilder.Clip("ui_tab");
+            bank.uiEquip = SoundBuilder.Clip("ui_equip");
+            bank.uiBack = SoundBuilder.Clip("ui_back");
+            bank.uiConfirm = SoundBuilder.Clip("ui_confirm");
+            bank.ambience = SoundBuilder.Clip("ambience");
         }
 
         static void CreateMaterials()
@@ -460,7 +466,7 @@ namespace CalmBreach.EditorTools
             Trim(props, "Testwand Leiste", new Vector3(0.9f, 0.12f, thick + 0.04f), new Vector3(4.62f, 0.06f, 12f), darkWood);
 
             var rug = Empty(props, "Teppich", new Vector3(-3.2f, 0f, 10.2f));
-            Solid(rug, "Fläche", new Vector3(4.4f, 0.03f, 3f), new Vector3(0f, 0.01f, 0f), teal, 0.01f);
+            Solid(rug, "Fläche", new Vector3(4.4f, 0.03f, 3f), new Vector3(0f, 0.01f, 0f), teal, 0.01f).AddComponent<Surface>().kind = SurfaceKind.Teppich;
             Part(rug, "Streifen", MeshFactory.Box(new Vector3(4f, 0.006f, 0.14f), 0.002f), cream, new Vector3(0f, 0.026f, 1.2f));
             Part(rug, "Streifen", MeshFactory.Box(new Vector3(4f, 0.006f, 0.14f), 0.002f), cream, new Vector3(0f, 0.026f, -1.2f));
             for (int i = -2; i <= 2; i++)
@@ -578,6 +584,7 @@ namespace CalmBreach.EditorTools
         static void Crate(Transform parent, Vector3 position, float size, float turn)
         {
             var crate = Solid(parent, "Kiste", Vector3.one * size, position + Vector3.up * (size * 0.5f), wood, 0.02f, new Vector3(0f, turn, 0f));
+            crate.AddComponent<Surface>().kind = SurfaceKind.Holz;
             float half = size * 0.5f, bar = size * 0.11f, lift = 0.012f;
             for (int side = 0; side < 4; side++)
             {
@@ -807,6 +814,7 @@ namespace CalmBreach.EditorTools
             game.clock = root.AddComponent<TimeController>();
             game.look = player.look;
             game.sound = Empty(root.transform, "Ton").gameObject.AddComponent<AudioDirector>();
+            game.sound.room = BuildRoomTone();
             game.fx = BuildFx(root.transform);
 
             var screen = Empty(root.transform, "Anzeige").gameObject;
@@ -821,6 +829,30 @@ namespace CalmBreach.EditorTools
             player.targetGroups = groups;
             EditorUtility.SetDirty(player);
             PrefabUtility.RecordPrefabInstancePropertyModifications(player);
+        }
+
+        /// <summary>Nachhall der Halle für alles außer den Schüssen, passend zu deren berechnetem Hall in SoundMixer.</summary>
+        static AudioReverbZone BuildRoomTone()
+        {
+            var zone = new GameObject("Raumklang").AddComponent<AudioReverbZone>();
+            zone.transform.position = new Vector3(0f, 2f, 17f);
+            zone.minDistance = 30f;
+            zone.maxDistance = 45f;
+            zone.reverbPreset = AudioReverbPreset.User;
+            zone.room = -1100;
+            zone.roomHF = -900;
+            zone.roomLF = 0;
+            zone.decayTime = 1.2f;
+            zone.decayHFRatio = 0.55f;
+            zone.reflections = -500;
+            zone.reflectionsDelay = 0.012f;
+            zone.reverb = 0;
+            zone.reverbDelay = 0.03f;
+            zone.HFReference = 4000f;
+            zone.LFReference = 250f;
+            zone.diffusion = 90f;
+            zone.density = 90f;
+            return zone;
         }
 
         static PanelSettings PanelSettingsAsset()

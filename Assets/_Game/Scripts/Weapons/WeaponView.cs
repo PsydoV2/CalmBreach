@@ -137,7 +137,7 @@ namespace CalmBreach
             Game.I.fx.MuzzleSmoke(weapon.muzzle.position, weapon.muzzle.forward);
         }
 
-        void Eject() => Game.I.fx.EjectCasing(ejector.position, ejector.rotation, motor.Velocity, weapon.data.casingScale);
+        void Eject() => Game.I.fx.EjectCasing(ejector.position, ejector.rotation, motor.Velocity, weapon.data);
 
         void OnReloadStage(ReloadStage stage)
         {
@@ -204,9 +204,10 @@ namespace CalmBreach
             pumpClock += dt;
             if (before < PumpBackAt && pumpClock >= PumpBackAt)
             {
-                Game.I.sound.Play(Game.I.sounds.pump, Game.I.feel.volumeMechanics, 0.04f);
+                Game.I.sound.Play(weapon.data.boltBack, Game.I.feel.volumeMechanics, 0.03f);
                 Eject();
             }
+            if (before < forwardAt + 0.08f && pumpClock >= forwardAt + 0.08f) Game.I.sound.Play(weapon.data.boltForward, Game.I.feel.volumeMechanics, 0.03f);
             float pull = Mathf.SmoothStep(0f, 1f, (pumpClock - PumpBackAt) / 0.1f) * (1f - Mathf.SmoothStep(0f, 1f, (pumpClock - forwardAt) / (end - forwardAt)));
             var offset = Vector3.back * (PumpTravel * pull);
             pump.localPosition = pumpRest + offset;

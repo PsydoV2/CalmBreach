@@ -13,7 +13,7 @@ namespace CalmBreach.EditorTools
         public static void RebuildAll()
         {
             Configure();
-            SoundSynth.WriteAll();
+            SoundBuilder.Build();
             RangeBuilder.Build();
         }
 
