@@ -20,6 +20,7 @@ namespace CalmBreach
         AudioSource[] tails;
         AudioSource ambience;
         AudioLowPassFilter tone;
+        HelmetFilter helmet;
         Transform ear;
         int nextVoice;
         int tail;
@@ -86,6 +87,7 @@ namespace CalmBreach
             ambience.Play();
             tone = ear.gameObject.AddComponent<AudioLowPassFilter>();
             tone.lowpassResonanceQ = 0.7f;
+            helmet = ear.gameObject.AddComponent<HelmetFilter>();
         }
 
         void Update()
@@ -98,8 +100,9 @@ namespace CalmBreach
             AudioListener.volume = feel.volumeMaster;
             // Nach einem Schuss tritt der Raumton kurz zurück, so wie sich das Ohr auf Lautes einstellt.
             ambience.volume = feel.volumeAmbience * (1f - 0.75f * duck);
+            helmet.amount = feel.helmetSound;
             tone.cutoffFrequency = feel.soundTone * 1000f * Mathf.Pow(0.06f, muffle);
-            if (room != null) room.room = feel.volumeTail > 0.01f ? Mathf.RoundToInt(Mathf.Max(-10000f, 2000f * Mathf.Log10(feel.volumeTail) - 700f)) : -10000;
+            if (room != null) room.room = feel.volumeTail > 0.01f ? Mathf.RoundToInt(Mathf.Max(-10000f, 2000f * Mathf.Log10(feel.volumeTail) - 900f)) : -10000;
 
             for (int i = 0; i < TailCount; i++)
                 if (i != tail) tails[i].volume = Mathf.MoveTowards(tails[i].volume, 0f, dt * 5f);
@@ -166,7 +169,7 @@ namespace CalmBreach
         {
             var way = at - ear.position;
             float distance = way.magnitude;
-            cutoff = 20000f / (1f + distance / 16f);
+            cutoff = 20000f / (1f + distance / 40f);
             if (distance < 0.5f) return 1f;
 
             var end = at - way * (0.15f / distance);
@@ -174,10 +177,10 @@ namespace CalmBreach
             if (wall.collider.TryGetComponent<PerforatedPanel>(out var panel))
             {
                 if (panel.IsOpen(wall.point)) return 1f;
-                cutoff = Mathf.Min(cutoff, 2200f);
+                cutoff = Mathf.Min(cutoff, 3600f);
                 return 0.65f;
             }
-            cutoff = Mathf.Min(cutoff, 1300f);
+            cutoff = Mathf.Min(cutoff, 1900f);
             return 0.5f;
         }
 

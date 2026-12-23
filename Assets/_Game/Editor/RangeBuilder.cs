@@ -864,10 +864,10 @@ namespace CalmBreach.EditorTools
             zone.maxDistance = 45f;
             zone.reverbPreset = AudioReverbPreset.User;
             zone.room = -1100;
-            zone.roomHF = -900;
+            zone.roomHF = -400;
             zone.roomLF = 0;
             zone.decayTime = 1.2f;
-            zone.decayHFRatio = 0.55f;
+            zone.decayHFRatio = 0.75f;
             zone.reflections = -500;
             zone.reflectionsDelay = 0.012f;
             zone.reverb = 0;

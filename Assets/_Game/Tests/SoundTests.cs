@@ -191,6 +191,29 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
+        public IEnumerator Helm_bremst_Lautes_und_holt_Leises_heran()
+        {
+            var feel = Game.I.feel;
+            feel.volumeAmbience = 0f;
+            var levels = new List<(float loud, float quiet)>();
+            foreach (float helmet in new[] { 0f, 1f })
+            {
+                feel.helmetSound = helmet;
+                yield return Record(0.1f);
+                Weapon.SetTrigger(false, true);
+                yield return Continue(2f);
+                Game.I.sound.Play(Game.I.sounds.stepConcrete[0], 0.15f, 0f);
+                yield return Continue(0.6f);
+                Stop("helm_" + helmet);
+                AssertClean("Helm " + helmet);
+                levels.Add((Loudness(0.1f, 0.3f), Loudness(2.1f, 2.4f)));
+                Weapon.Refill();
+            }
+            Assert.That(levels[1].quiet, Is.GreaterThan(levels[0].quiet * 1.15f), "Leises rückt näher");
+            Assert.That(levels[1].loud, Is.LessThan(levels[0].loud), "Lautes wird gebremst");
+        }
+
+        [UnityTest]
         public IEnumerator Entfernung_und_Waende_daempfen()
         {
             Game.I.feel.volumeAmbience = 0f;

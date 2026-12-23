@@ -42,8 +42,8 @@ namespace CalmBreach.EditorTools
             {
                 var shot = Shot("ar_nah_" + i % 2, "ak_nah_" + i, "ar_mitte_" + i % 2, 1 + 0.012 * (i - 1.5), 0.9, 0.86, 0.075);
                 var full = Mix(0.45, (shot, 0, 0), (S("griff_" + i % 3).High(700).Low(6500), 0.036, -19), (shot.In(hall, 0.11), 0, -11));
-                Save("rifle_shot_" + i, full.Drive(6).Shelf(6500, -2.5), -0.4);
-                if (i < 2) Save("rifle_tail_" + i, shot.In(hall, 1.7).Drive(13).High(55).Low(5500), -2);
+                Save("rifle_shot_" + i, full.Drive(5), -0.4);
+                if (i < 2) Save("rifle_tail_" + i, shot.In(hall, 1.7).Drive(11).High(80).Low(9000), -2);
 
                 var quiet = Quiet("ar_nah_" + i % 2, "ar_mitte_" + i % 2, 1 + 0.02 * (i - 1.5));
                 Save("rifle_quiet_" + i, Mix(0.32, (quiet, 0, 0), (S("ar_verschluss").High(400).Low(7000), 0.012, -9), (S("griff_" + i % 3).High(700), 0.05, -14)).Drive(2.5), -1.5);
@@ -52,8 +52,8 @@ namespace CalmBreach.EditorTools
             {
                 var shot = Shot("ppq_nah_" + i % 3, i % 2 == 0 ? "colt_nah_0" : "colt_nah_1", "bersa_nah_" + i % 2, 1 + 0.014 * (i - 1.5), 0.94, 0.8, 0.05);
                 var full = Mix(0.4, (shot, 0, 0), (S("griff_" + (i + 1) % 3).High(1200).Low(8000), 0.03, -20), (shot.In(hall, 0.1), 0, -12));
-                Save("pistol_shot_" + i, full.Drive(5).Shelf(6000, -3), -0.6);
-                if (i < 2) Save("pistol_tail_" + i, shot.In(hall, 1.5).Drive(12).High(70).Low(5500), -2.5);
+                Save("pistol_shot_" + i, full.Drive(4).Shelf(7500, -1), -0.6);
+                if (i < 2) Save("pistol_tail_" + i, shot.In(hall, 1.5).Drive(10).High(90).Low(9000), -2.5);
 
                 var quiet = Quiet("ppq_nah_" + i % 3, "bersa_nah_" + i % 2, 1.03 + 0.02 * i);
                 Save("pistol_quiet_" + i, Mix(0.26, (quiet, 0, 0), (S("pistole_schlitten_vor").High(700).Low(4500), 0.022, -11)).Drive(2), -2);
@@ -61,21 +61,21 @@ namespace CalmBreach.EditorTools
             for (int i = 0; i < 3; i++)
             {
                 var shot = Shot(i % 2 == 0 ? "nova_nah_0" : "nova_nah_1", "daly_nah_" + i % 2, "nova_mitte", 0.97 + 0.012 * i, 0.88, 0.72, 0.13);
-                Save("shotgun_shot_" + i, Mix(0.6, (shot, 0, 0), (shot.In(hall, 0.13), 0, -9)).Drive(8).Shelf(5500, -3.5), -0.3);
-                if (i < 2) Save("shotgun_tail_" + i, shot.In(hall, 2).Drive(14).High(45).Low(4800), -1);
+                Save("shotgun_shot_" + i, Mix(0.6, (shot, 0, 0), (shot.In(hall, 0.13), 0, -9)).Bell(3600, 0.7, -5).Drive(8).Shelf(7500, -2), -0.3);
+                if (i < 2) Save("shotgun_tail_" + i, shot.In(hall, 2).Drive(12).High(65).Low(8000), -1);
             }
         }
 
         /// <summary>Drei Schichten: der echte Knall aus der Nähe, ein größeres Kaliber als Körper und der Druck im Bauch.</summary>
         static Sound Shot(string crack, string body, string push, double tune, double bodyTune, double pushTune, double pushLength) => Mix(0.4,
-            (S(crack).Pitch(tune).High(80).Shelf(7500, -5).Bell(2800, 0.9, -2.5), 0, 0),
-            (S(body).Pitch(bodyTune * tune).High(60).Low(2400).Env(0, 0.025, 0.06).Norm(), 0, -1),
-            (S(push).Mono().Pitch(pushTune).High(48).High(48).Low(170).Env(0, 0.03, pushLength).Norm(), 0, -7)).High(42);
+            (S(crack).Pitch(tune).High(80).Shelf(8500, -1.5).Bell(3400, 0.7, 3), 0, 0),
+            (S(body).Pitch(bodyTune * tune).High(75).Low(3600).Env(0, 0.02, 0.05).Norm(), 0, -5),
+            (S(push).Mono().Pitch(pushTune).High(48).High(48).Low(170).Env(0, 0.03, pushLength).Norm(), 0, -10)).High(45);
 
         /// <summary>Mit Schalldämpfer bleibt ein weicher Druckstoß mit Gaszischen. Den Rest hört man von der Mechanik.</summary>
         static Sound Quiet(string crack, string push, double tune) => Mix(0.3,
-            (S(crack).Pitch(tune).Low(1500).Env(0.0012, 0.012, 0.035).Norm(), 0, 0),
-            (S(crack).Pitch(tune * 0.9).High(1800).Low(6500).Env(0.004, 0.015, 0.05).Norm(), 0.002, -13),
+            (S(crack).Pitch(tune).Low(2600).Env(0.0012, 0.012, 0.035).Norm(), 0, 0),
+            (S(crack).Pitch(tune * 0.9).High(1800).Low(8500).Env(0.004, 0.015, 0.05).Norm(), 0.002, -9),
             (S(push).Mono().Pitch(0.9).High(50).Low(180).Env(0.001, 0.02, 0.04).Norm(), 0, -7)).High(45);
 
         // --- Handhabung ------------------------------------------------------
@@ -87,22 +87,22 @@ namespace CalmBreach.EditorTools
             Save("rifle_mag_out", Mix(0.42, (S("raste_a").High(300), 0, -5), (S("ar_magazin_raus").High(260).Low(9000), 0.02, 0), (Rustle(11, 0.3), 0.08, -20)), -3);
             Save("rifle_mag_in", Mix(0.36, (S("ar_magazin_rein").High(180).Low(9500), 0, 0), (weight, 0.01, -9), (S("raste_b").High(400), 0.03, -8)), -1.5);
             Save("rifle_bolt_back", Mix(0.3, (S("schleifen").High(500).Low(8000), 0, -8), (S("ar_verschluss").High(220), 0.05, 0), (weight, 0.055, -14)), -3);
-            Save("rifle_bolt_forward", Mix(0.36, (S("verschluss_schlag").High(70).Shelf(6000, -3), 0, 0), (S("ar_schlag").High(250), 0.004, -6)), -1);
+            Save("rifle_bolt_forward", Mix(0.36, (S("verschluss_schlag").High(70).Shelf(6000, -1), 0, 0), (S("ar_schlag").High(250), 0.004, -6)), -1);
             Save("pistol_mag_out", Mix(0.3, (S("pistole_raste").High(350), 0, 0), (S("raste_c").High(500), 0.05, -9), (Rustle(12, 0.2), 0.05, -22)), -4);
             Save("pistol_mag_in", Mix(0.3, (S("pistole_magazin").High(250).Low(10000), 0, 0), (weight.Pitch(1.2), 0.06, -11)), -2);
-            Save("pistol_slide_back", Mix(0.2, (S("pistole_schlitten_zurueck").High(300).Shelf(4500, -8), 0, 0)), -4);
-            Save("pistol_slide_forward", Mix(0.28, (S("pistole_schlitten_vor").High(120).Shelf(4500, -8), 0, 0), (weight.Pitch(1.3), 0.002, -13)), -2);
-            Save("pump_back", Mix(0.3, (S("pumpe").Cut(0, 0.165).Env(0, 0.13, 0.012).High(70).Shelf(6000, -5), 0, 0), (weight, 0.06, -12)), -1.5);
-            Save("pump_forward", Mix(0.32, (S("pumpe").Cut(0.165, 0.3).Env(0.002, 1, 1).High(70).Shelf(6000, -5), 0, 0), (weight, 0.02, -10)), -1);
+            Save("pistol_slide_back", Mix(0.2, (S("pistole_schlitten_zurueck").High(300).Shelf(4500, -5), 0, 0)), -4);
+            Save("pistol_slide_forward", Mix(0.28, (S("pistole_schlitten_vor").High(120).Shelf(4500, -5), 0, 0), (weight.Pitch(1.3), 0.002, -13)), -2);
+            Save("pump_back", Mix(0.3, (S("pumpe").Cut(0, 0.165).Env(0, 0.13, 0.012).High(70).Shelf(6000, -2), 0, 0), (weight, 0.06, -12)), -1.5);
+            Save("pump_forward", Mix(0.32, (S("pumpe").Cut(0.165, 0.3).Env(0.002, 1, 1).High(70).Shelf(6000, -2), 0, 0), (weight, 0.02, -10)), -1);
             Save("switch_click", Mix(0.12, (S("schalter").High(250).Low(9000), 0, 0)), -6);
 
             for (int i = 0; i < 2; i++)
             {
-                Save("aim_in_" + i, Mix(0.22, (Rustle(20 + i, 0.18), 0, 0), (S("griff_" + i).High(400).Low(3500), 0.07, -9)), -9);
-                Save("aim_out_" + i, Mix(0.2, (Rustle(24 + i, 0.16).Low(2600), 0, 0), (S("raste_c").High(400).Low(2800), 0.05, -14)), -11);
+                Save("aim_in_" + i, Mix(0.22, (Rustle(20 + i, 0.18), 0, 0), (S("griff_" + i).High(400).Low(4900.0), 0.07, -9)), -9);
+                Save("aim_out_" + i, Mix(0.2, (Rustle(24 + i, 0.16).Low(3600.0), 0, 0), (S("raste_c").High(400).Low(3900.0), 0.05, -14)), -11);
                 Save("whoosh_" + i, Mix(0.3, (S("rauschen").Cut(0.3 + i, 0.3).Env(0.09, 0.02, 0.045).High(180).Low(1100).Norm(), 0, 0), (Rustle(44 + i, 0.24), 0, -18)), -8);
-                Save("gear_switch_" + i, Mix(0.45, (Rustle(28 + i, 0.4), 0, -2), (S("griff_2").High(300).Low(6000), 0.1, -7), (S("raste_a").High(300).Low(7000), 0.24 + 0.02 * i, -3), (weight, 0.25, -12)), -4);
-                Save("stance_" + i, Mix(0.5, (Rustle(32 + i, 0.45).Low(3200), 0, 0), (S("stoss_dumpf").Pitch(0.9).Low(700), 0.18, -11), (S("schluessel").High(900).Low(6000).Env(0.01, 0.05, 0.05), 0.2, -26)), -6);
+                Save("gear_switch_" + i, Mix(0.45, (Rustle(28 + i, 0.4), 0, -2), (S("griff_2").High(300).Low(8400.0), 0.1, -7), (S("raste_a").High(300).Low(9800.0), 0.24 + 0.02 * i, -3), (weight, 0.25, -12)), -4);
+                Save("stance_" + i, Mix(0.5, (Rustle(32 + i, 0.45).Low(4500.0), 0, 0), (S("stoss_dumpf").Pitch(0.9).Low(700), 0.18, -11), (S("schluessel").High(900).Low(8400.0).Env(0.01, 0.05, 0.05), 0.2, -26)), -6);
             }
         }
 
@@ -114,25 +114,25 @@ namespace CalmBreach.EditorTools
             var crumbs = new[] { "broesel_a", "broesel_b", "broesel_c", "broesel_a" };
             for (int i = 0; i < 4; i++)
             {
-                Save("impact_" + i, Mix(0.5, (S(stones[i]).High(120).Shelf(6500, -5).Env(0, 0.03, 0.06), 0, 0),
-                    (S("schlag_mitte").Pitch(1 + 0.06 * i).Low(1600).Env(0, 0.02, 0.05), 0, -3), (S(crumbs[i]).High(500).Shelf(6000, -4), 0.07, -17)), -2);
-                Save("impact_wood_" + i, Mix(0.4, (S("holz_treffer_" + i).Shelf(6000, -4), 0, 0),
-                    (S("holz_dumpf").Pitch(1.05 - 0.05 * i).Low(900), 0, -4), (S("holz_splitter_" + i % 2).Shelf(6000, -5), 0.012, -11)), -2);
+                Save("impact_" + i, Mix(0.5, (S(stones[i]).High(120).Shelf(6500, -2).Env(0, 0.03, 0.06), 0, 0),
+                    (S("schlag_mitte").Pitch(1 + 0.06 * i).Low(1600).Env(0, 0.02, 0.05), 0, -3), (S(crumbs[i]).High(500).Shelf(6000, -1), 0.07, -17)), -2);
+                Save("impact_wood_" + i, Mix(0.4, (S("holz_treffer_" + i).Shelf(6000, -1), 0, 0),
+                    (S("holz_dumpf").Pitch(1.05 - 0.05 * i).Low(900), 0, -4), (S("holz_splitter_" + i % 2).Shelf(6000, -2), 0.012, -11)), -2);
                 // Gipskarton: hohler, matter Schlag, danach rieseln Brösel
-                Save("impact_drywall_" + i, Mix(0.6, (S(i % 2 == 0 ? "schlag_a" : "schlag_b").Pitch(0.95 + 0.05 * i).Low(3800).Env(0, 0.03, 0.05), 0, 0),
-                    (S("holz_hohl").Pitch(0.8 + 0.05 * i).Low(900).Env(0, 0.03, 0.06), 0, -4), (S(crumbs[(i + 1) % 4]).High(400).Low(6500), 0.06, -14), (S(crumbs[(i + 2) % 4]).High(400).Low(5500), 0.2, -20)), -2);
+                Save("impact_drywall_" + i, Mix(0.6, (S(i % 2 == 0 ? "schlag_a" : "schlag_b").Pitch(0.95 + 0.05 * i).Low(5300.0).Env(0, 0.03, 0.05), 0, 0),
+                    (S("holz_hohl").Pitch(0.8 + 0.05 * i).Low(900).Env(0, 0.03, 0.06), 0, -4), (S(crumbs[(i + 1) % 4]).High(400).Low(9100.0), 0.06, -14), (S(crumbs[(i + 2) % 4]).High(400).Low(7700.0), 0.2, -20)), -2);
             }
             for (int i = 0; i < 3; i++)
             {
-                Save("impact_metal_" + i, Mix(0.6, (S("metall_" + i).High(90).Shelf(5500, -5), 0, 0), (S("metall_klang").Pitch(1 + 0.08 * i).High(300).Low(5000), 0, -8)), -2);
+                Save("impact_metal_" + i, Mix(0.6, (S("metall_" + i).High(90).Shelf(5500, -2), 0, 0), (S("metall_klang").Pitch(1 + 0.08 * i).High(300).Low(7000.0), 0, -8)), -2);
                 Save("impact_body_" + i, Mix(0.3, (S(i == 1 ? "koerper_b" : "koerper_a").Pitch(1.1 + 0.08 * i).High(60).Low(1800).Env(0, 0.03, 0.05), 0, 0),
-                    (S("nass_" + i).High(300).Low(4500), 0.004, -9), (S("schlag_mitte").Low(1200).Env(0, 0.01, 0.03), 0, -6)), -2);
-                Save("shatter_" + i, Mix(1.0, (S("glas_" + i).Shelf(7000, -5), 0, 0), (S("glas_scherben_" + i % 2).Shelf(7000, -6), 0.16, -9)), -3);
+                    (S("nass_" + i).High(300).Low(6300.0), 0.004, -9), (S("schlag_mitte").Low(1200).Env(0, 0.01, 0.03), 0, -6)), -2);
+                Save("shatter_" + i, Mix(1.0, (S("glas_" + i).Shelf(7000, -2), 0, 0), (S("glas_scherben_" + i % 2).Shelf(7000, -3), 0.16, -9)), -3);
             }
-            Save("ram", Mix(0.8, (S("wucht_holz").Pitch(0.86).Low(6000).Env(0, 0.08, 0.13), 0, 0), (S("metall_schlag").Pitch(0.8).Low(3500), 0, -5), (S("holz_krachen").Low(7000), 0.03, -10)).Drive(3), -0.8);
-            Save("shield_hit", Mix(0.5, (S("koerper_b").Pitch(0.85).Low(1600), 0, 0), (S("schild_platte").High(120).Low(4500), 0, -4)), -2);
-            Save("door_burst", Mix(1.3, (S("tuer_schlag").Shelf(6000, -2), 0, 0), (S("wucht_holz").Low(1500).Env(0, 0.05, 0.1), 0, -2), (S("metall_1").High(300).Low(7000), 0.006, -9),
-                (S("holz_krachen").Shelf(7000, -3), 0.025, -5), (S("holz_faellt").Shelf(6000, -4), 0.36, -13)).Drive(3), -0.6);
+            Save("ram", Mix(0.8, (S("wucht_holz").Pitch(0.86).Low(8400.0).Env(0, 0.08, 0.13), 0, 0), (S("metall_schlag").Pitch(0.8).Low(4900.0), 0, -5), (S("holz_krachen").Low(9800.0), 0.03, -10)).Drive(3), -0.8);
+            Save("shield_hit", Mix(0.5, (S("koerper_b").Pitch(0.85).Low(1600), 0, 0), (S("schild_platte").High(120).Low(6300.0), 0, -4)), -2);
+            Save("door_burst", Mix(1.3, (S("tuer_schlag").Shelf(6000, -1), 0, 0), (S("wucht_holz").Low(1500).Env(0, 0.05, 0.1), 0, -2), (S("metall_1").High(300).Low(9800.0), 0.006, -9),
+                (S("holz_krachen").Shelf(7000, -1), 0.025, -5), (S("holz_faellt").Shelf(6000, -1), 0.36, -13)).Drive(3), -0.6);
         }
 
         // --- Schritte, Hülsen, Körper -----------------------------------------
@@ -144,12 +144,12 @@ namespace CalmBreach.EditorTools
                 double tune = 0.92 + 0.035 * i;
                 var heel = S("ferse_" + i % 3).Pitch(tune).High(55).Low(1100).Env(0.001, 0.03, 0.035).Norm();
                 var scuff = S("sohle_" + i % 2).Pitch(0.86 + 0.045 * i);
-                Save("step_concrete_" + i, Mix(0.32, (heel, 0, -1), (scuff.High(280).Shelf(5000, -4), 0.008, -5), (Rustle(60 + i, 0.2).Low(2500), 0.05, -22)), -5);
-                Save("step_carpet_" + i, Mix(0.3, (heel.Low(420).Norm(), 0, 0), (scuff.High(200).Low(1300), 0.012, -13), (Rustle(70 + i, 0.2).Low(2000), 0.04, -18)), -7);
+                Save("step_concrete_" + i, Mix(0.32, (heel, 0, -4), (scuff.High(280).Shelf(7000, -1), 0.008, -3), (Rustle(60 + i, 0.2).Low(2500), 0.05, -22)), -5);
+                Save("step_carpet_" + i, Mix(0.3, (heel.Low(600).Norm(), 0, 0), (scuff.High(200).Low(2200), 0.012, -10), (Rustle(70 + i, 0.2).Low(2000), 0.04, -18)), -7);
             }
             for (int i = 0; i < 4; i++)
             {
-                Save("step_wood_" + i, Mix(0.32, (S("holzschritt_" + i).High(60).Low(4000).Env(0, 0.05, 0.06).Norm(), 0, 0), (S("sohle_" + i % 2).High(400).Low(4500), 0.01, -13)), -5);
+                Save("step_wood_" + i, Mix(0.32, (S("holzschritt_" + i).High(80).Low(6500).Env(0, 0.05, 0.06).Norm(), 0, 0), (S("sohle_" + i % 2).High(400).Low(4500), 0.01, -13)), -5);
                 // Messing: hell und kurz, aber nicht schrill. Pistolenhülsen sind kleiner und klingen höher.
                 var brass = S("messing_" + i).High(600).Shelf(5000, -7).Env(0, 0.02, 0.05);
                 Save("casing_rifle_" + i, Mix(0.3, (brass.Pitch(0.8), 0, 0), (S("messing_" + (i + 1) % 4).Pitch(0.85).High(700).Shelf(5000, -8).Env(0, 0.01, 0.03), 0.045 + 0.012 * i, -12)), -4);
@@ -176,14 +176,14 @@ namespace CalmBreach.EditorTools
             for (int i = 0; i < 3; i++)
                 Save("grenade_bounce_" + i, Mix(0.35, (S("metall_" + i).Pitch(1.25).High(200).Low(5000).Env(0, 0.02, 0.05), 0, 0), (S("stoss_dumpf").Pitch(1.4).Low(1200), 0, -4)), -3);
 
-            var blast = Mix(1.5, (S("nova_mitte").Pitch(0.45).Low(3000).Env(0, 0.08, 0.16).Norm(), 0, 0), (S("ak_nah_0").Pitch(0.7).Shelf(5000, -5), 0, -3),
+            var blast = Mix(1.5, (S("nova_mitte").Pitch(0.45).Low(3000).Env(0, 0.08, 0.16).Norm(), 0, 0), (S("ak_nah_0").Pitch(0.7).Shelf(7000, -2), 0, -2),
                 (S("druckwelle").Notch(1090).Low(2600).Env(0, 0.15, 0.3), 0.004, -2), (S("wucht_holz").Pitch(0.5).Low(900).Env(0, 0.12, 0.22), 0.008, -3),
                 (S("stein_bruch").High(300).Low(6000), 0.28, -16), (S("broesel_b").High(400).Low(6000), 0.5, -20), (S("broesel_c").High(400).Low(5500), 0.75, -24));
-            Save("explosion", blast.Drive(8), -0.2);
-            Save("explosion_tail", blast.Mono().In(hall, 2.8).Drive(9).High(35).Low(3500), -0.8);
+            Save("explosion", blast.High(50).Drive(7), -0.2);
+            Save("explosion_tail", blast.Mono().In(hall, 2.8).Drive(9).High(45).Low(6000), -0.8);
             var flash = Mix(0.8, (S("ppq_nah_0").Pitch(0.82), 0, 0), (S("nova_nah_0").Pitch(1.1), 0.001, -2), (S("druckwelle").Notch(1090).Low(5000).Env(0, 0.05, 0.12), 0.002, -4));
             Save("flashbang", flash.Drive(7), -0.4);
-            Save("flashbang_tail", flash.Mono().In(hall, 2).Drive(10).High(60).Low(6000), -1.5);
+            Save("flashbang_tail", flash.Mono().In(hall, 2).Drive(10).High(80).Low(9000), -1.5);
         }
 
         // --- Rückmeldung und Menü ----------------------------------------------
@@ -191,10 +191,10 @@ namespace CalmBreach.EditorTools
         static void Interface()
         {
             for (int i = 0; i < 3; i++)
-                Save("hit_" + i, Mix(0.14, (S("koerper_a").Pitch(1.5 + 0.1 * i).High(90).Low(1300).Env(0, 0.012, 0.022).Norm(), 0, 0), (S("raste_b").High(900).Low(5000).Env(0, 0.004, 0.01), 0, -9)), -5);
+                Save("hit_" + i, Mix(0.14, (S("koerper_a").Pitch(1.5 + 0.1 * i).High(90).Low(2200).Env(0, 0.012, 0.022).Norm(), 0, 0), (S("raste_b").High(900).Low(5000).Env(0, 0.004, 0.01), 0, -9)), -5);
             Save("headshot", Mix(0.3, (S("holz_klang").Pitch(1.15).High(300).Low(5000).Env(0, 0.02, 0.05), 0, 0), (S("messing_1").High(900).Low(7000).Env(0, 0.01, 0.04), 0, -12)), -6);
             // Kill: ein satter, tiefer Schlag mit kurzem dunklen Nachklang
-            Save("kill", Mix(0.7, (S("koerper_b").Pitch(0.72).Low(420).Env(0, 0.05, 0.1).Norm(), 0, 0), (S("metall_klang").Pitch(0.7).High(140).Low(1700), 0.004, -7), (S("raste_b").High(600).Low(4500), 0, -11)), -2);
+            Save("kill", Mix(0.7, (S("koerper_b").Pitch(0.72).Low(420).Env(0, 0.05, 0.1).Norm(), 0, 0), (S("metall_klang").Pitch(0.7).High(140).Low(2800), 0.004, -7), (S("raste_b").High(600).Low(4500), 0, -11)), -2);
 
             Save("ui_hover", Mix(0.06, (S("tick").High(500).Low(5000).Env(0, 0.004, 0.012), 0, 0)), -16);
             Save("ui_click", Mix(0.12, (S("schalter").High(200).Low(6500), 0, 0)), -8);
@@ -214,7 +214,7 @@ namespace CalmBreach.EditorTools
                 // Zweimal durchlaufen lassen, damit das Filter am Schleifenanfang schon eingeschwungen ist.
                 var twice = new float[air.Length * 2];
                 for (int i = 0; i < twice.Length; i++) twice[i] = air[(i + c * air.Length / 2) % air.Length];
-                var dark = new Sound(twice).High(45).Low(420).Shelf(200, 2);
+                var dark = new Sound(twice).High(60).Low(900);
                 result[c] = dark.ch[0].Skip(air.Length).ToArray();
             }
             Write("ambience", new Sound(result).Norm(), -9);

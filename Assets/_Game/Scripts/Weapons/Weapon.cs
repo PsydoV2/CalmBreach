@@ -145,7 +145,7 @@ namespace CalmBreach
             var feel = game.feel;
             Ammo--;
 
-            if (Stats.suppressed) game.sound.Shot(data.shotSuppressed, data.shotTail, feel.volumeShot * 0.7f, feel.volumeShot * feel.volumeTail * 0.12f);
+            if (Stats.suppressed) game.sound.Shot(data.shotSuppressed, data.shotTail, feel.volumeShot * 0.45f, feel.volumeShot * feel.volumeTail * 0.12f);
             else game.sound.Shot(data.shot, data.shotTail, feel.volumeShot, feel.volumeShot * feel.volumeTail);
 
             float spread = Mathf.Lerp(Stats.hipSpread, data.aimSpread, AimBlend);

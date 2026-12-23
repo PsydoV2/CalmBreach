@@ -79,12 +79,13 @@ namespace CalmBreach
 
         [Header("Ton")]
         [Feel("Gesamt", 0f, 1f)] public float volumeMaster = 0.85f;
-        [Feel("Klangfarbe (kHz)", 1f, 20f, "Kleiner klingt dumpfer, wirkt auf alle Geräusche")] public float soundTone = 13f;
+        [Feel("Klangfarbe (kHz)", 1f, 20f, "Kleiner klingt dumpfer, wirkt auf alle Geräusche")] public float soundTone = 18f;
+        [Feel("Helm", 0f, 1f, "Taktischer Helm mit Gehörschutz: Lautes gebremst, Leises näher, 0 ist ohne Helm")] public float helmetSound = 0.8f;
         [Feel("Schuss", 0f, 1f)] public float volumeShot = 0.8f;
         [Feel("Raumhall", 0f, 1f)] public float volumeTail = 0.6f;
         [Feel("Treffer und Kill", 0f, 1f)] public float volumeFeedback = 0.7f;
         [Feel("Mechanik und Einschläge", 0f, 1f)] public float volumeMechanics = 0.65f;
-        [Feel("Hülsen", 0f, 1f)] public float volumeCasings = 0.3f;
+        [Feel("Hülsen", 0f, 1f)] public float volumeCasings = 0.2f;
         [Feel("Umgebung", 0f, 1f)] public float volumeAmbience = 0.35f;
 
         /// <summary>Alle regelbaren Felder in Reihenfolge der Deklaration.</summary>
