@@ -20,13 +20,13 @@ namespace CalmBreach
         AudioSource[] tails;
         AudioLowPassFilter tone;
         HelmetFilter helmet;
-
-        /// <summary>Aktiver Gehörschutz: Schritte und Stimmen rücken deutlich näher.</summary>
-        public bool KeenEars { get; set; }
         Transform ear;
         int nextVoice;
         int tail;
         float muffle;
+
+        /// <summary>Aktiver Gehörschutz: Schritte und Stimmen rücken deutlich näher.</summary>
+        public bool KeenEars { get; set; }
 
         struct Voice
         {
@@ -103,7 +103,7 @@ namespace CalmBreach
         }
 
         /// <summary>In der Zeitlupe klingt alles tiefer und länger.</summary>
-        static float Slowdown => Mathf.Lerp(1f, 0.62f, Game.I.clock.Focus);
+        public static float Slowdown => Mathf.Lerp(1f, 0.62f, Game.I.clock.Focus);
 
         /// <summary>Dämpft das Gehör kurz, etwa nach einer Blendgranate. Klingt von allein ab.</summary>
         public void Muffle(float amount) => muffle = Mathf.Max(muffle, Mathf.Clamp01(amount));
@@ -116,8 +116,27 @@ namespace CalmBreach
         /// <summary>Ohne Position klingt das Geräusch direkt am Ohr, mit Position räumlich. reverb regelt den Raumanteil.</summary>
         public void Play(AudioClip clip, float volume, float jitter, Vector3? at = null, float reverb = 1f)
         {
-            if (clip == null || volume <= 0f) return;
+            if (clip != null && volume > 0f) Begin(clip, volume, 1f + Random.Range(-jitter, jitter), at, reverb);
+        }
 
+        /// <summary>Ruf einer Figur in fester Tonlage. Die Quelle kommt zurück, damit er sich abbrechen lässt.</summary>
+        public AudioSource Say(AudioClip clip, float volume, float pitch, Vector3 at) => Begin(clip, volume, pitch, at, 1f);
+
+        /// <summary>Dauergeräusch, etwa Regen. Lautstärke und Klangfarbe regelt der Aufrufer.</summary>
+        public AudioSource Loop(AudioClip clip, out AudioLowPassFilter filter)
+        {
+            var source = NewSource("Schleife " + clip.name);
+            source.clip = clip;
+            source.loop = true;
+            source.volume = 0f;
+            source.reverbZoneMix = 0f;
+            source.priority = 10;
+            filter = source.gameObject.AddComponent<AudioLowPassFilter>();
+            return source;
+        }
+
+        AudioSource Begin(AudioClip clip, float volume, float pitch, Vector3? at, float reverb)
+        {
             var voice = voices[FindVoice()];
             float cutoff = 22000f;
             if (at.HasValue && ear != null) volume *= Hear(at.Value, out cutoff);
@@ -126,14 +145,15 @@ namespace CalmBreach
             source.Stop();
             source.clip = clip;
             source.volume = volume;
-            voices[nextVoice].Pitch = 1f + Random.Range(-jitter, jitter);
-            source.pitch = voices[nextVoice].Pitch * Slowdown;
+            voices[nextVoice].Pitch = pitch;
+            source.pitch = pitch * Slowdown;
             source.spatialBlend = at.HasValue ? 1f : 0f;
             source.reverbZoneMix = at.HasValue ? reverb : reverb * 0.45f;
             source.transform.position = at ?? transform.position;
             voice.Filter.enabled = cutoff < 14000f;
             voice.Filter.cutoffFrequency = cutoff;
             source.Play();
+            return source;
         }
 
         /// <summary>Schuss mit eigenem Nachhall. Der Hall des vorigen Schusses blendet aus, damit Dauerfeuer nicht verwäscht.</summary>

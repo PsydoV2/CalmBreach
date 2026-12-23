@@ -122,16 +122,16 @@ namespace CalmBreach
             StepPhase += pace * dt / Blend(StepLengths);
             if ((int)StepPhase == lastStep) return;
             lastStep = (int)StepPhase;
-            Game.I.sound.Play(StepSound(), feel.volumeMechanics * 0.8f * Loudness, 0.05f, null, 0.8f);
+            Game.I.sound.Play(StepSound(transform.position), feel.volumeMechanics * 0.8f * Loudness, 0.05f, null, 0.8f);
             Game.I.Noise(transform.position, Loudness * 9f);
         }
 
         /// <summary>Der Schritt klingt nach dem Boden, auf dem er landet.</summary>
-        AudioClip[] StepSound()
+        public static AudioClip[] StepSound(Vector3 feet)
         {
             var sounds = Game.I.sounds;
             const int mask = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
-            if (!Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var ground, 0.8f, mask, QueryTriggerInteraction.Ignore)) return sounds.stepConcrete;
+            if (!Physics.Raycast(feet + Vector3.up * 0.3f, Vector3.down, out var ground, 0.8f, mask, QueryTriggerInteraction.Ignore)) return sounds.stepConcrete;
             return Surface.Of(ground.collider) switch
             {
                 SurfaceKind.Teppich => sounds.stepCarpet,

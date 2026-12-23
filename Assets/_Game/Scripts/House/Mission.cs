@@ -133,6 +133,28 @@ namespace CalmBreach
                 if (enemy != source && enemy.Alive && Vector3.Distance(enemy.Head, source.Head) < 9f && Sight.Clear(enemy.Head, source.Head)) enemy.Hear(Eye, true);
         }
 
+        /// <summary>Ab dann darf wieder ein Gegner rufen.</summary>
+        public float VoicesFreeAt { get; set; }
+
+        /// <summary>Der Nächste, der es mitbekommt, ruft nach Hilfe.</summary>
+        public void Fallen(Enemy fallen)
+        {
+            var witness = Witness(fallen.Head, 11f, fallen);
+            if (witness != null) witness.Voice.SayLater(Game.I.sounds.voiceDown, 0.8f);
+        }
+
+        /// <summary>Eine Granate ist gelandet.</summary>
+        public void Warn(Vector3 point)
+        {
+            if (Quiet) return;
+            var witness = Witness(point + Vector3.up * 0.3f, 8f, null);
+            if (witness != null) witness.Voice.Say(Game.I.sounds.voiceGrenade);
+        }
+
+        Enemy Witness(Vector3 point, float reach, Enemy except) => enemies
+            .Where(e => e != except && e.Alive && !e.dummy.Stunned && Vector3.Distance(e.Head, point) < reach && Sight.Clear(e.Head, point))
+            .OrderBy(e => Vector3.Distance(e.Head, point)).FirstOrDefault();
+
         /// <summary>Nur wenige schießen gleichzeitig, und nie zwei im selben Moment los.</summary>
         public bool MayAttack()
         {

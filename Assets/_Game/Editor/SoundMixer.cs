@@ -31,6 +31,8 @@ namespace CalmBreach.EditorTools
             Body();
             Grenades();
             Interface();
+            Voices();
+            Nature();
         }
 
         // --- Schüsse ---------------------------------------------------------
@@ -229,7 +231,74 @@ namespace CalmBreach.EditorTools
             Save("ui_confirm", Mix(0.5, (S("verschluss_schlag").High(90).Low(7000), 0.03, 0), (S("raste_a").High(300), 0, -8), (Rustle(52, 0.3), 0.05, -16)), -5);
         }
 
+        /// <summary>Rufe und Laute der Gegner, so gefärbt, als kämen sie aus einem Zimmer.</summary>
+        static void Voices()
+        {
+            void Lines(string name, params string[] sources)
+            {
+                for (int i = 0; i < sources.Length; i++) Save($"voice_{name}_{i}", Mix(1.5, (S(sources[i]).High(170).Low(5200).Drive(3), 0, 0)), -3);
+            }
+            Lines("notice", "stimme_ziel", "stimme_achtung");
+            Lines("hold", "stimme_halt");
+            Lines("alert", "stimme_verstaerkung", "stimme_achtung");
+            Lines("fire", "stimme_feuer");
+            Lines("move", "stimme_los", "stimme_beeilung", "stimme_deckung");
+            Lines("cover", "stimme_nachladen", "stimme_deckung");
+            Lines("down", "stimme_sanitaeter", "stimme_ruecken");
+            Lines("grenade", "stimme_runter", "stimme_achtung");
+            for (int i = 0; i < 5; i++) Save("voice_hurt_" + i, Mix(0.6, (S("schmerz_" + i).High(140).Low(3600), 0, 0)), -5);
+            for (int i = 0; i < 3; i++) Save("voice_death_" + i, Mix(0.8, (S("getroffen_" + i).Pitch(0.94).High(120).Low(2600), 0, 0)), -6);
+        }
+
+        /// <summary>Einzelne Laute von draußen und aus dem Gebälk. Nur Regen und Rotor laufen als Schleife.</summary>
+        static void Nature()
+        {
+            for (int i = 0; i < 8; i++) Save("bird_" + i, Mix(3, (S("vogel_" + i).High(1100).Low(7500), 0, 0)), -6);
+            for (int i = 0; i < 3; i++) Save("cricket_" + i, Mix(2, (S("grille_" + i).High(2200).Low(7000).Swell(0.35, 0.5), 0, 0)), -10);
+            for (int i = 0; i < 3; i++) Save("wind_" + i, Mix(8, (S("wind_" + i).Pitch(0.8).Low(700).High(60).Swell(0.6, 1.4), 0, 0)), -8);
+            Save("thunder_0", Mix(5.5, (S("donner").Pitch(0.86).Low(900), 0, 0)), -4);
+            Save("thunder_1", Mix(6.5, (S("donner").Pitch(0.68).Low(420).Swell(0.5, 1.5), 0, 0)), -6);
+            Save("creak_0", Mix(2.2, (S("knarren_0").Pitch(0.8).High(160).Low(3200), 0, 0)), -9);
+            Save("creak_1", Mix(0.9, (S("knarren_1").Pitch(0.7).High(160).Low(2800), 0, 0)), -9);
+            Save("creak_2", Mix(0.8, (S("knarren_0").Cut(0, 0.6).Pitch(0.62).High(140).Low(2400), 0, 0)), -9);
+            Write("rain", Loop(S("regen").High(90).Low(9000), 2, false), -6);
+        }
+
         // --- Bausteine -------------------------------------------------------
+
+        /// <summary>
+        /// Macht aus einer Aufnahme eine nahtlose Schleife, indem ihr Ende in den Anfang überblendet.
+        /// Bei gleichmäßig schlagenden Geräuschen wird die Länge so gewählt, dass die Schläge aufeinander fallen.
+        /// </summary>
+        static Sound Loop(Sound sound, double fadeSeconds, bool rhythmic)
+        {
+            int fade = (int)(fadeSeconds * Rate), length = sound.ch[0].Length - fade;
+            if (rhythmic)
+            {
+                var d = sound.ch[0];
+                double best = double.MinValue;
+                int longest = length;
+                for (int n = longest - Rate / 3; n <= longest; n += 8)
+                {
+                    double match = 0;
+                    for (int i = 0; i < fade; i += 24) match += d[i] * d[n + i];
+                    if (match <= best) continue;
+                    best = match;
+                    length = n;
+                }
+            }
+            return new Sound(sound.ch.Select(d =>
+            {
+                var result = d.Take(length).ToArray();
+                for (int i = 0; i < fade; i++)
+                {
+                    double t = i / (double)fade;
+                    double up = rhythmic ? t : Math.Sin(t * Math.PI / 2), down = rhythmic ? 1 - t : Math.Cos(t * Math.PI / 2);
+                    result[i] = (float)(d[i] * up + d[length + i] * down);
+                }
+                return result;
+            }).ToArray());
+        }
 
         static Sound S(string name)
         {
@@ -389,6 +458,18 @@ namespace CalmBreach.EditorTools
                     double t = i / (double)Rate;
                     double level = t < attack ? t / attack : t < attack + hold ? 1 : Math.Exp(-(t - attack - hold) / decay);
                     result[i] = (float)(d[i] * level);
+                }
+                return result;
+            });
+
+            /// <summary>Weich ein- und ausblenden.</summary>
+            public Sound Swell(double rise, double fall) => Each(d =>
+            {
+                var result = new float[d.Length];
+                for (int i = 0; i < d.Length; i++)
+                {
+                    double level = Math.Min(1, Math.Min(i / (rise * Rate), (d.Length - 1 - i) / (fall * Rate)));
+                    result[i] = (float)(d[i] * (0.5 - 0.5 * Math.Cos(Math.PI * level)));
                 }
                 return result;
             });

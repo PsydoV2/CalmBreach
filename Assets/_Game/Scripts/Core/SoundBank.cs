@@ -42,6 +42,24 @@ namespace CalmBreach
         [Header("Geiseln")]
         public AudioClip untie;
         public AudioClip freed;
+        [Header("Rufe der Gegner")]
+        [Tooltip("Hat den Spieler gesehen")] public AudioClip[] voiceNotice;
+        [Tooltip("Hat etwas gehört")] public AudioClip[] voiceHold;
+        [Tooltip("Hat einen Schuss gehört")] public AudioClip[] voiceAlert;
+        [Tooltip("Schießt, ohne etwas zu sehen")] public AudioClip[] voiceFire;
+        [Tooltip("Wechselt den Platz")] public AudioClip[] voiceMove;
+        [Tooltip("Geht in Deckung")] public AudioClip[] voiceCover;
+        [Tooltip("Ein anderer ist gefallen")] public AudioClip[] voiceDown;
+        public AudioClip[] voiceGrenade;
+        public AudioClip[] voiceHurt;
+        public AudioClip[] voiceDeath;
+        [Header("Umgebung")]
+        public AudioClip[] birds;
+        public AudioClip[] crickets;
+        public AudioClip[] wind;
+        public AudioClip[] thunder;
+        public AudioClip[] creaks;
+        [Tooltip("Schleife")] public AudioClip rain;
         [Header("Granaten")]
         public AudioClip grenadePin;
         public AudioClip grenadeSpoon;

@@ -63,7 +63,11 @@ namespace CalmBreach
             moved.y = 0f;
             float speed = Mathf.Min(moved.magnitude / dt, 5f);
             pace = Mathf.Lerp(pace, Mathf.Clamp01(speed / 2.2f), 1f - Mathf.Exp(-9f * dt));
+            float before = phase;
             phase += moved.magnitude * 4.1f * (Vector3.Dot(moved, transform.forward) < -0.3f * moved.magnitude ? -1f : 1f);
+            // Jeder Schritt ist zu hören, im Laufen lauter als auf Streife.
+            if (Mathf.FloorToInt(phase / Mathf.PI) != Mathf.FloorToInt(before / Mathf.PI))
+                Game.I.sound.Play(PlayerMotor.StepSound(transform.position), Game.I.feel.volumeMechanics * Mathf.Lerp(0.35f, 0.8f, pace), 0.06f, transform.position, 0.7f);
 
             float k = Mathf.SmoothStep(0f, 1f, kneel), s = Mathf.SmoothStep(0f, 1f, squat);
             for (int i = 0; i < 6; i++) joints[i] = Mathf.Lerp(Mathf.Lerp(Stand[i], Knee[i], k), Squat[i], s);

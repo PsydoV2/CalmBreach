@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 namespace CalmBreach.Tests
 {
     /// <summary>Lädt den Schießstand und steuert Waffe und Blick direkt, ohne Tastatur und Maus.</summary>
-    public abstract class RangeFixture
+    public abstract partial class RangeFixture
     {
         protected PlayerController Player;
         protected Arsenal Arsenal;

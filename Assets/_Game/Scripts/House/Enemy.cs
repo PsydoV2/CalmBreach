@@ -39,6 +39,7 @@ namespace CalmBreach
         float nextShot;
         bool pressed;
         float nextMove;
+        EnemyVoice voice;
 
         public Mood Mood { get; private set; }
         public bool Alive => dummy.Alive;
@@ -47,10 +48,14 @@ namespace CalmBreach
         public bool Attacking => Alive && shotsLeft > 0;
         public bool Sees { get; private set; }
         public Transform Cover => cover;
+        public EnemyVoice Voice => voice;
         public int ShotsFired { get; private set; }
         public Vector3 Head => dummy.head.position + Vector3.up * 0.15f;
 
         static Mission Mission => Game.I.mission;
+        static SoundBank Sounds => Game.I.sounds;
+
+        void Awake() => voice = new EnemyVoice(this);
 
         void OnEnable()
         {
@@ -88,11 +93,14 @@ namespace CalmBreach
             Sees = false;
             shotsLeft = 0;
             agent.enabled = false;
+            voice.Cry(Sounds.voiceDeath);
+            Mission.Fallen(this);
             gun.Drop(dummy.chestBone.body.linearVelocity * 0.6f + Vector3.up * 1.2f);
         }
 
         void OnHurt(TargetDummy _)
         {
+            voice.Cry(Sounds.voiceHurt);
             if (Mood != Mood.Kampf) Engage(Mission.Eye);
             shotsLeft = 0;
             readyAt = Mathf.Max(readyAt, Time.time + 0.5f);
@@ -108,6 +116,7 @@ namespace CalmBreach
                 if (loud && !Sees && Mission.Challenge.Pressure > 0f) lastSeen = point + Vector3.up * 1.2f;
                 return;
             }
+            if (Mood == Mood.Ruhig) voice.Say(loud ? Sounds.voiceAlert : Sounds.voiceHold, 0.7f);
             if (Mood == Mood.Ruhig || loud) heardAt = point;
             Mood = Mood.Aufmerksam;
             calmAt = Time.time + (loud ? 25f : 7f);
@@ -136,6 +145,7 @@ namespace CalmBreach
                 return;
             }
 
+            voice.Update();
             Look();
             if (Mood == Mood.Kampf) Fight();
             else Watch();
@@ -165,6 +175,7 @@ namespace CalmBreach
                     // Wieder aufgetaucht: Auch dann bleibt dem Spieler die volle Reaktionszeit.
                     readyAt = Mathf.Max(readyAt, Time.time + Mission.ReactionTime);
                     gun.Announce();
+                    voice.Say(Sounds.voiceNotice, 0.5f);
                 }
                 seenAt = Time.time;
                 lastSeen = aimAt;
@@ -186,6 +197,7 @@ namespace CalmBreach
             body.Kneeling = Random.value < 0.35f;
             Stop();
             gun.Announce();
+            voice.Say(Sounds.voiceNotice);
             Mission.Alarm(this);
         }
 
@@ -285,6 +297,7 @@ namespace CalmBreach
         void Open()
         {
             Stop();
+            if (!Sees) voice.Say(Sounds.voiceFire, 0.7f);
             shotsLeft = gun.burst;
             nextShot = Time.time;
         }
@@ -297,6 +310,7 @@ namespace CalmBreach
             if (spots.Length == 0) return;
             var spot = spots[Random.Range(0, spots.Length)];
             if (Mission.Taken(spot, this)) return;
+            voice.Say(Sounds.voiceMove, 0.7f);
             Walk(spot.position, 2.4f);
         }
 
@@ -320,6 +334,7 @@ namespace CalmBreach
             if (cover == null) return;
             hidden = false;
             hideUntil = Time.time + 3.5f;
+            voice.Say(Sounds.voiceCover, 0.6f);
             Walk(cover.position, 2.6f);
         }
 

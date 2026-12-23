@@ -18,6 +18,7 @@ namespace CalmBreach
 
         float explodeAt = float.PositiveInfinity;
         float nextSound;
+        bool noticed;
 
         public void Launch(Vector3 velocity)
         {
@@ -31,6 +32,8 @@ namespace CalmBreach
             float speed = collision.relativeVelocity.magnitude;
             if (speed < 0.8f || Time.time < nextSound) return;
             nextSound = Time.time + 0.08f;
+            if (!noticed && Game.I.mission != null) Game.I.mission.Warn(transform.position);
+            noticed = true;
             Game.I.sound.Play(Game.I.sounds.grenadeBounce, Game.I.feel.volumeMechanics * Mathf.Clamp01(speed / 7f), 0.08f, transform.position);
         }
 

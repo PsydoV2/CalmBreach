@@ -23,3 +23,13 @@ Alle Dateien in diesem Ordner sind kurze Ausschnitte aus Aufnahmen von [OpenGame
 | qubodup-DoorSet.7z | `tuer_schlag` |
 | MoreSounds.zip | `huelse_plastik_*` |
 | 03-footstep.ogg, 04-footstep.ogg, 06-footstep.ogg | `ferse_*` |
+| Voiceover Pack ([40 Lines](https://opengameart.org/content/voiceover-pack-40-lines), Kenney) | `stimme_*` |
+| yelling sounds ([Male Grunt/Yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds)) | `schmerz_*`, `getroffen_*` |
+| birds-isaiah658.ogg ([Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds)) | `vogel_0` bis `vogel_5` |
+| Forest Birds ([Forest Bird Sounds](https://opengameart.org/content/forest-bird-sounds)) | `vogel_6`, `vogel_7` |
+| crickets.mp3 ([Crickets Ambient Noise](https://opengameart.org/content/crickets-ambient-noise-loopable)) | `grille_*` |
+| Wind.ogg, Wind2.ogg, Wind3.ogg ([Wind](https://opengameart.org/content/wind)) | `wind_*` |
+| Rain_OGG ([Rain, loopable](https://opengameart.org/content/rain-loopable)) | `regen` |
+| sfx_100_v2.zip ([100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2)) | `donner` |
+| tree_creak.flac ([Tree creaking](https://opengameart.org/content/tree-creaking)) | `knarren_*` |
+| helicopter.mp3 ([Helicopter Sounds](https://opengameart.org/content/helicopter-sounds)) | `rotor` |

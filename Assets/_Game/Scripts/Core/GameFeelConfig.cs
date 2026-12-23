@@ -103,6 +103,8 @@ namespace CalmBreach
         [Feel("Treffer und Kill", 0f, 1f)] public float volumeFeedback = 0.7f;
         [Feel("Mechanik und Einschläge", 0f, 1f)] public float volumeMechanics = 0.65f;
         [Feel("Hülsen", 0f, 1f)] public float volumeCasings = 0.07f;
+        [Feel("Umgebung", 0f, 1f, "Vögel, Grillen, Wind, Regen und Gebälk")] public float volumeAmbience = 0.5f;
+        [Feel("Stimmen", 0f, 1f, "Rufe der Gegner")] public float volumeVoices = 0.6f;
 
         /// <summary>Alle regelbaren Felder in Reihenfolge der Deklaration.</summary>
         public static IEnumerable<(FieldInfo field, FeelAttribute feel, string header)> Entries()

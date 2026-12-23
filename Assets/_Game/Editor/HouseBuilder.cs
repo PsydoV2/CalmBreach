@@ -224,6 +224,7 @@ namespace CalmBreach.EditorTools
         static Sky BuildSky(Transform lights, Bounds inside, Rect ground)
         {
             var sky = lights.gameObject.AddComponent<Sky>();
+            lights.gameObject.AddComponent<Ambience>().sky = sky;
             sky.sun = lights.Find("Sonne").GetComponent<Light>();
             sky.mood = lights.Find("Stimmung").GetComponent<Volume>();
             sky.inside = inside;
