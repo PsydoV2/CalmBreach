@@ -28,9 +28,10 @@ namespace CalmBreach
             I = this;
             feel.LoadSaved();
             // Jedes Bild genau im Takt des Monitors, sonst ruckelt jede Drehung. Nur ein Bild Vorlauf hält die Maus direkt.
-            QualitySettings.vSyncCount = 1;
-            QualitySettings.maxQueuedFrames = 1;
-            Application.targetFrameRate = 240; // gilt nur, wenn der Treiber den Abgleich abschaltet
+            // Ohne Fenster gibt es keinen Monitor, auf den gewartet werden kann: Direct3D 12 stürzt dann ab.
+            QualitySettings.vSyncCount = Application.isBatchMode ? 0 : 1;
+            if (!Application.isBatchMode) QualitySettings.maxQueuedFrames = 1;
+            Application.targetFrameRate = 240; // gilt nur ohne Abgleich
         }
 
         void OnDestroy()
