@@ -16,6 +16,19 @@ namespace CalmBreach
         [Tooltip("So weit reißt die Explosion Trockenbau und Türen auf")] [Min(0f)] public float breachRadius = 1.9f;
         [Min(0f)] public float stunTime = 4f;
         [Tooltip("Nur Rauch")] public SmokeCloud cloud;
+        /// <summary>Von einem Gegner geworfen: verletzt nur den Spieler.</summary>
+        [System.NonSerialized] public bool hostile;
+
+        const float HostileReach = 5f, HostileHits = 6.5f; // so viele Treffer eines Gegners richtet sie aus nächster Nähe an
+
+        static readonly List<Grenade> thrown = new List<Grenade>();
+        /// <summary>Feindliche Granaten, die gleich hochgehen.</summary>
+        public static IReadOnlyList<Grenade> Hostile => thrown;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Forget() => thrown.Clear();
+
+        void OnDisable() => thrown.Remove(this);
 
         float explodeAt = float.PositiveInfinity;
         float nextSound;
@@ -26,6 +39,7 @@ namespace CalmBreach
             body.linearVelocity = velocity;
             body.angularVelocity = Random.insideUnitSphere * 14f;
             explodeAt = Time.time + fuse;
+            if (hostile) thrown.Add(this);
         }
 
         void OnCollisionEnter(Collision collision)
@@ -33,7 +47,7 @@ namespace CalmBreach
             float speed = collision.relativeVelocity.magnitude;
             if (speed < 0.8f || Time.time < nextSound) return;
             nextSound = Time.time + 0.08f;
-            if (!noticed && Game.I.mission != null) Game.I.mission.Warn(transform.position);
+            if (!noticed && !hostile && Game.I.mission != null) Game.I.mission.Warn(transform.position);
             noticed = true;
             Game.I.sound.Play(Game.I.sounds.grenadeBounce, Game.I.feel.volumeMechanics * Mathf.Clamp01(speed / 7f), 0.08f, transform.position);
         }
@@ -73,7 +87,8 @@ namespace CalmBreach
 
             // Zuerst die Ziele: Eine Wand schützt noch, bevor sie aufreißt.
             var best = HitResult.None;
-            foreach (var (dummy, exposure) in DummiesInReach(center))
+            if (hostile) HurtPlayer(center);
+            else foreach (var (dummy, exposure) in DummiesInReach(center))
             {
                 var chest = dummy.chestBone;
                 var point = chest.body.worldCenterOfMass;
@@ -106,12 +121,33 @@ namespace CalmBreach
                 shape.GetComponentInParent<Door>()?.Breach(through);
             }
 
+            Smashable.Blast(center, radius * 0.85f, damage * 4.5f);
+
             game.Noise(center, 40f);
             game.fx.Explosion(center);
             game.sound.Blast(game.sounds.explosion, game.sounds.explosionTail, game.feel.volumeShot, game.feel.volumeShot * game.feel.volumeTail, center);
             float close = 1f - Mathf.Clamp01(Vector3.Distance(center, game.look.cam.transform.position) / 16f);
             game.look.Shake(0.9f * close);
-            game.ReportHit(best);
+            if (!hostile) game.ReportHit(best);
+        }
+
+        /// <summary>Feste Wände schützen, dünne nur halb. Der Schild hält auf, was von vorn kommt.</summary>
+        void HurtPlayer(Vector3 center)
+        {
+            var mission = Game.I.mission;
+            if (mission == null || mission.Quiet) return;
+            var chest = mission.Eye + Vector3.down * 0.35f;
+            float distance = Vector3.Distance(center, chest);
+            if (distance > HostileReach) return;
+            float exposure = 1f;
+            if (Blocked(center, chest) && Blocked(center, mission.Eye))
+            {
+                Physics.Linecast(center, chest, out var wall, SolidMask, QueryTriggerInteraction.Ignore);
+                if (wall.collider == null || !wall.collider.TryGetComponent<PerforatedPanel>(out _) && wall.collider.GetComponentInParent<Smashable>() == null) return;
+                exposure = 0.35f;
+            }
+            if (mission.health.Shielded((chest - center).normalized)) exposure *= 0.2f;
+            mission.health.Hit(center, mission.Damage * HostileHits * Mathf.Pow(1f - distance / HostileReach, 0.7f) * exposure);
         }
 
         void ExplodeFlash()

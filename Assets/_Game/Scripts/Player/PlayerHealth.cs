@@ -45,8 +45,11 @@ namespace CalmBreach
         void Update()
         {
             var feel = Game.I.feel;
-            if (Down || health >= Full || Time.time < hurtAt + feel.healthDelay) return;
-            health = Mathf.Min(Full, health + Full * Game.I.clock.PlayerDelta / feel.healthTime);
+            if (Down || health >= Full || Time.time < hurtAt + feel.healthDelay * Slow) return;
+            health = Mathf.Min(Full, health + Full * Game.I.clock.PlayerDelta / (feel.healthTime * Slow));
         }
+
+        /// <summary>Auf höheren Stufen dauert die Erholung länger.</summary>
+        static float Slow => Game.I.mission != null ? Game.I.mission.Challenge.Recovery : 1f;
     }
 }

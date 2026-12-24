@@ -14,6 +14,9 @@ namespace CalmBreach
         public int rooms, floors, enemies, hostages;
         [Tooltip("Zusatzziele in wenigen Worten, etwa \"Beweise sichern\"")] public string[] goals = new string[0];
 
+        /// <summary>Auf höheren Stufen kommt Verstärkung dazu.</summary>
+        public int EnemiesAt(Difficulty level) => enemies + Challenge.Of(level).Extra(enemies);
+
         public Texture2D PictureOf(Daytime time, Weather weather)
         {
             int index = (int)time * 3 + (int)weather;
@@ -23,42 +26,70 @@ namespace CalmBreach
 
     public enum Difficulty { Gelassen, Fordernd, Meisterlich }
 
-    /// <summary>Was die Schwierigkeit an den Gegnern ändert. Grundlage bleiben die Regler in GameFeelConfig.</summary>
-    public readonly struct Challenge
+    /// <summary>Was die Schwierigkeit an den Gegnern ändert. Grundlage bleiben die Regler in GameFeelConfig, 1 bedeutet dort keine Änderung.</summary>
+    public sealed class Challenge
     {
-        /// <summary>Faktoren, 1 bedeutet keine Änderung.</summary>
-        public readonly float Notice, Reaction, Accuracy, Damage;
-        public readonly int ExtraShooters;
-        /// <summary>Wie oft Gegner die Stellung wechseln oder dorthin schießen, wo sie den Spieler zuletzt sahen. 0 = nie.</summary>
-        public readonly float Pressure;
+        /// <summary>Faktoren auf Bemerken, Reaktionszeit, Trefferchance und Schaden.</summary>
+        public float Notice = 1f, Reaction = 1f, Accuracy = 1f, Damage = 1f;
+        public int ExtraShooters;
+        /// <summary>Wie oft Gegner handeln, sobald sie den Spieler aus dem Blick verlieren. 0 = nie.</summary>
+        public float Pressure = 0.25f;
         /// <summary>Zuschlag auf die Nerven: Je mehr, desto seltener gibt jemand auf.</summary>
-        public readonly float Grit;
+        public float Grit;
         /// <summary>Wie oft in einem Einsatz jemand eine Geisel bedroht.</summary>
-        public readonly float Threat;
+        public float Threat = 0.2f;
 
-        Challenge(float notice, float reaction, float accuracy, float damage, int extraShooters, float pressure, float grit, float threat)
+        /// <summary>Zielt mit der Zeit besser, schießt auf Geräusche und nutzt das Nachladen des Spielers aus.</summary>
+        public bool Skilled;
+        /// <summary>Faktor auf die Reaktionszeit, wenn der Spieler dort wieder auftaucht, wo er schon war.</summary>
+        public float Recall = 1f;
+        /// <summary>Faktor auf Feuerpausen und die Zeit hinter der Deckung.</summary>
+        public float Pause = 1f;
+        public int LongerBursts;
+        /// <summary>Wie oft er nach einem Feuerstoß in Deckung geht.</summary>
+        public float Caution = 0.6f;
+        /// <summary>Wie oft er den Spieler umgeht, nachstößt oder zur Seite ausweicht.</summary>
+        public float Push;
+        /// <summary>Wie oft er eine Granate wirft, wie viele es im ganzen Einsatz sind und wie lange sie liegen bleiben.</summary>
+        public float Throw;
+        public int Grenades;
+        public float Fuse = 2.5f;
+        /// <summary>Tempo beim Suchen, wie viele zugleich suchen und wie weit ein Hilferuf reicht.</summary>
+        public float Pace = 1.6f;
+        public int Searchers;
+        public float Reach = 1f;
+        /// <summary>Faktor auf die Erholung des Spielers.</summary>
+        public float Recovery = 1f;
+        /// <summary>Zusätzliche Gegner als Anteil derer, die ohnehin da sind.</summary>
+        public float Backup;
+
+        public int Extra(int enemies) => Mathf.RoundToInt(enemies * Backup);
+
+        static readonly Challenge calm = new Challenge();
+        static readonly Challenge firm = new Challenge
         {
-            Notice = notice;
-            Reaction = reaction;
-            Accuracy = accuracy;
-            Damage = damage;
-            ExtraShooters = extraShooters;
-            Pressure = pressure;
-            Grit = grit;
-            Threat = threat;
-        }
+            Notice = 0.8f, Reaction = 0.75f, Accuracy = 1.4f, Damage = 1.4f, ExtraShooters = 1, Pressure = 0.65f, Grit = 0.25f, Threat = 0.4f,
+            Skilled = true, Recall = 0.7f, Pause = 0.62f, LongerBursts = 1, Caution = 0.5f, Push = 0.4f, Throw = 0.25f, Grenades = 2, Fuse = 2.4f,
+            Pace = 2.1f, Searchers = 2, Reach = 1.6f, Recovery = 1.35f, Backup = 0.15f
+        };
+        static readonly Challenge masterly = new Challenge
+        {
+            Notice = 0.5f, Reaction = 0.5f, Accuracy = 1.62f, Damage = 1.9f, ExtraShooters = 2, Pressure = 0.95f, Grit = 0.55f, Threat = 0.55f,
+            Skilled = true, Recall = 0.55f, Pause = 0.34f, LongerBursts = 2, Caution = 0.4f, Push = 0.75f, Throw = 0.55f, Grenades = 5, Fuse = 1.7f,
+            Pace = 2.6f, Searchers = 3, Reach = 2.4f, Recovery = 1.9f, Backup = 0.35f
+        };
 
         public static Challenge Of(Difficulty level) => level switch
         {
-            Difficulty.Fordernd => new Challenge(0.85f, 0.8f, 1.3f, 1.25f, 1, 0.55f, 0.15f, 0.4f),
-            Difficulty.Meisterlich => new Challenge(0.7f, 0.6f, 1.6f, 1.6f, 2, 0.85f, 0.3f, 0.55f),
-            _ => new Challenge(1f, 1f, 1f, 1f, 0, 0.25f, 0f, 0.2f)
+            Difficulty.Fordernd => firm,
+            Difficulty.Meisterlich => masterly,
+            _ => calm
         };
 
         public static string Describe(Difficulty level) => level switch
         {
-            Difficulty.Fordernd => "Gegner reagieren schneller, wechseln die Stellung und schießen auch durch dünne Wände.",
-            Difficulty.Meisterlich => "Kaum Bedenkzeit, harte Treffer, und bis zu vier schießen zugleich.",
+            Difficulty.Fordernd => "Mehr Gegner. Sie reagieren schneller, umgehen dich, schießen durch dünne Wände und werfen auch mal eine Granate.",
+            Difficulty.Meisterlich => "Ein Drittel mehr Gegner, die kaum danebenschießen. Sie halten Winkel, nehmen dich in die Zange und werfen Granaten, wenn du dich versteckst. Zwei Feuerstöße, und du liegst.",
             _ => "Gegner lassen dir Zeit zum Zielen, sehen aber nach, wenn sie etwas hören."
         };
     }

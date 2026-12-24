@@ -190,7 +190,7 @@ namespace CalmBreach.Tests
             foreach (var (enemy, seconds) in first) Debug.Log($"Lager: {enemy.name} aus {Vector3.Distance(enemy.Head, Look.cam.transform.position):0} m nach {seconds:0.0} s");
             Debug.Log($"Lager: {level}, erster Schuss nach {shot:0.0} s");
             Assert.Greater(shot, level == Difficulty.Gelassen ? 1.8f : 1f, "Zeit, in Deckung zu gehen");
-            Assert.LessOrEqual(first.Count(f => f.Value < 3f), 2, "Die Paletten am Eingang schirmen ab");
+            Assert.LessOrEqual(first.Count(f => f.Value < 3f), level == Difficulty.Gelassen ? 2 : 3, "Die Paletten am Eingang schirmen ab");
         }
 
         [UnityTest]

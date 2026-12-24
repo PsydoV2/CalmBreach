@@ -47,7 +47,7 @@ namespace CalmBreach.Tests
         {
             Stand(0f, 5f, new Vector3(-1.4f, 1.5f, 12f));
             yield return new WaitForSeconds(0.8f);
-            while (Arsenal.Switching || !Arsenal.Current.Gun.Ready) yield return null;
+            while (Arsenal.Switching || Arsenal.Current.Gun is Weapon { Ready: false }) yield return null;
         }
     }
 

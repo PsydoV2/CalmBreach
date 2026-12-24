@@ -116,6 +116,56 @@ namespace CalmBreach
             }
         }
 
+        // --- Verstärkung ----------------------------------------------------------------
+
+        /// <summary>Für Prüfungen: false lässt nur die Gegner der Karte zu.</summary>
+        public static bool Backup = true;
+        const float MostExtra = 0.4f;
+
+        readonly List<Enemy> reserve = new List<Enemy>();
+        bool reinforced;
+
+        /// <summary>Stellt die Verstärkung bereit, solange alle noch in ihrer Grundhaltung stehen. Aktiv wird sie erst, wenn die Stufe feststeht.</summary>
+        void Start()
+        {
+            if (Training || !Backup) return;
+            var models = enemies.Where(e => !e.evasive).OrderBy(_ => Random.value).ToArray();
+            for (int i = 0; i < Mathf.RoundToInt(enemies.Length * MostExtra) && models.Length > 0; i++)
+            {
+                var extra = Instantiate(models[i % models.Length], models[i % models.Length].transform.parent);
+                extra.name += " (Verstärkung)";
+                extra.gameObject.SetActive(false);
+                reserve.Add(extra);
+            }
+        }
+
+        /// <summary>Auf höheren Stufen stehen mehr Gegner im Haus, auf Plätzen, die sonst leer blieben.</summary>
+        void Reinforce()
+        {
+            reinforced = true;
+            int wanted = Mathf.Min(reserve.Count, Challenge.Extra(enemies.Length));
+            if (wanted <= 0) return;
+            var taken = enemies.Select(e => e.transform.position).ToList();
+            var free = new List<(Transform place, Enemy owner)>();
+            foreach (var enemy in enemies)
+                if (!enemy.evasive) foreach (var place in enemy.places) free.Add((place, enemy));
+            var all = enemies.ToList();
+            foreach (var (place, owner) in free.OrderBy(_ => Random.value))
+            {
+                if (all.Count >= enemies.Length + wanted) break;
+                if (taken.Any(t => Vector3.Distance(t, place.position) < 1.6f) || Vector3.Distance(place.position, Exit) < 9f) continue;
+                var extra = reserve[all.Count - enemies.Length];
+                extra.places = new[] { place };
+                extra.patrol = new Transform[0];
+                extra.covers = owner.covers;
+                extra.gameObject.SetActive(true);
+                sky.Equip(extra);
+                taken.Add(place.position);
+                all.Add(extra);
+            }
+            enemies = all.ToArray();
+        }
+
         void OnEnable() => health.Hurt += OnHurt;
         void OnDisable() => health.Hurt -= OnHurt;
 
@@ -124,6 +174,7 @@ namespace CalmBreach
         void Update()
         {
             if (Outcome != Outcome.Offen) return;
+            if (!reinforced && !Game.I.hud.MenuOpen) Reinforce();
             if (!started)
             {
                 // Hinter dem Ausrüstungsmenü steht die Zeit still.
@@ -200,6 +251,7 @@ namespace CalmBreach
                 if (enemy == source || !enemy.Alive || !enemy.isActiveAndEnabled) continue;
                 float distance = Vector3.Distance(enemy.Head, source.Head);
                 if (distance < 12f && Sight.Clear(enemy.Head, source.Head)) enemy.Hear(Eye, true);
+                else if (distance < 7f * Challenge.Reach && Mathf.Abs(enemy.Head.y - source.Head.y) < 2f) enemy.Hear(Challenge.Skilled ? Eye : source.Head, true, true);
                 else if (distance < 7f) enemy.Hear(source.Head, true, true);
             }
         }
@@ -236,12 +288,26 @@ namespace CalmBreach
         public bool MayAttack()
         {
             if (Time.time < nextAttack || enemies.Count(e => e.Attacking) >= Mathf.RoundToInt(Game.I.feel.enemyAttackers) + Challenge.ExtraShooters) return false;
-            nextAttack = Time.time + AttackGap;
+            nextAttack = Time.time + AttackGap * Challenge.Pause;
             return true;
         }
 
         /// <summary>Nie rennen alle auf einmal los. Auf höheren Stufen sind es mehr.</summary>
-        public bool MaySearch(Enemy asking) => enemies.Count(e => e != asking && e.Alive && e.isActiveAndEnabled && e.Searching) <= Challenge.ExtraShooters;
+        public bool MaySearch(Enemy asking) => enemies.Count(e => e != asking && e.Alive && e.isActiveAndEnabled && e.Searching) <= Challenge.Searchers;
+
+        /// <summary>Nur einzelne stoßen vor, die anderen halten ihre Winkel.</summary>
+        public bool MayAdvance(Enemy asking) => enemies.Count(e => e != asking && e.Alive && e.isActiveAndEnabled && e.Advancing) < Challenge.ExtraShooters;
+
+        const float ThrowGap = 11f;
+        float nextThrow;
+        int thrown;
+        /// <summary>Granaten sind knapp und fliegen nie kurz hintereinander.</summary>
+        public bool MayThrow => Time.time > nextThrow && thrown < Challenge.Grenades;
+        public void Thrown()
+        {
+            thrown++;
+            nextThrow = Time.time + ThrowGap;
+        }
 
         /// <summary>Höchstens einer je Einsatz bedroht eine Geisel, und meistens keiner.</summary>
         public bool MayThreaten => ThreatDice < Challenge.Threat;

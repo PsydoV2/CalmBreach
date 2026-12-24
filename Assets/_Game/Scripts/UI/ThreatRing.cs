@@ -33,6 +33,8 @@ namespace CalmBreach
             foreach (var (from, at) in hits) arcs.Add((Angle(from, eye), 1f - (Time.unscaledTime - at) / HurtTime, true));
             foreach (var enemy in mission.enemies)
                 if (enemy.Alive && enemy.Sees && enemy.Awareness > 0.05f) arcs.Add((Angle(enemy.Head, eye), enemy.Awareness, false));
+            foreach (var grenade in Grenade.Hostile)
+                if (Vector3.Distance(grenade.transform.position, eye.position) < 7f) arcs.Add((Angle(grenade.transform.position, eye), 1f, true));
             if (had || arcs.Count > 0) MarkDirtyRepaint();
         }
 

@@ -145,7 +145,7 @@ namespace CalmBreach
                 if (hidden) hideUntil = Mathf.Min(hideUntil, Time.time + 0.4f);
             }
             shotsLeft = 0;
-            readyAt = Mathf.Max(readyAt, Time.time + 0.5f);
+            readyAt = Mathf.Max(readyAt, Time.time + 0.5f * Mission.Challenge.Reaction);
         }
 
         /// <summary>
@@ -158,7 +158,10 @@ namespace CalmBreach
             if (Mood == Mood.Kampf)
             {
                 // Im Gefecht zählt nur der Spieler, nicht der Lärm der eigenen Leute.
-                if (!Sees && (point - Mission.Eye).sqrMagnitude < 4f) lastSeen = point;
+                if (Sees || (point - Mission.Eye).sqrMagnitude >= 4f) return;
+                lastSeen = point + Vector3.up * Mathf.Max(0f, Mission.Eye.y - 0.35f - point.y);
+                // Erfahrene schießen auf Schritte hinter der dünnen Wand.
+                if (Mission.Challenge.Skilled && Time.time > pressAgain) pressed = false;
                 return;
             }
             bool fresh = Mood == Mood.Ruhig, elsewhere = (point - heardAt).sqrMagnitude > 2f;
@@ -206,7 +209,7 @@ namespace CalmBreach
                 LetGo();
                 Sees = Searching = false;
                 shotsLeft = 0;
-                hidden = false;
+                hidden = advancing = false;
                 cover = null;
                 awareness = Mathf.Min(awareness, 0.4f);
                 readyAt = Time.time + Mission.ReactionTime;
@@ -242,10 +245,11 @@ namespace CalmBreach
             if (Sees)
             {
                 pressed = false;
+                if (Time.time > seenAt + 0.3f) sightBegan = Time.time;
                 if (Mood == Mood.Kampf && Time.time > seenAt + 1f)
                 {
-                    // Wieder aufgetaucht: Auch dann bleibt dem Spieler die volle Reaktionszeit.
-                    readyAt = Mathf.Max(readyAt, Time.time + Mission.ReactionTime);
+                    // Wieder aufgetaucht: Auf der ruhigsten Stufe bleibt die volle Reaktionszeit. Wer den Winkel hält, ist schneller.
+                    readyAt = Mathf.Max(readyAt, Time.time + Mathf.Max(0.22f, Mission.ReactionTime * Mission.Challenge.Recall));
                     gun.Announce();
                     voice.Say(Sounds.voiceNotice, 0.35f);
                 }
@@ -273,7 +277,9 @@ namespace CalmBreach
             readyAt = Time.time + Mission.ReactionTime;
             if (Sees && Vector3.Distance(at, Head) < 7f) surprisedAt = Time.time;
             pressed = false;
-            Searching = false;
+            Searching = advancing = false;
+            sightBegan = Time.time;
+            pressAgain = Time.time + 1f;
             giveUp = Random.Range(2.5f, 5f);
             body.Kneeling = Random.value < 0.35f;
             Stop();
@@ -364,11 +370,11 @@ namespace CalmBreach
             float length = 0f;
             var corners = path.corners;
             for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
-            if (length < 1f || length > 18f) return false;
+            if (length < 1f || length > 18f * Mathf.Min(1.6f, Mission.Challenge.Reach)) return false;
             if (!Searching) voice.Say(Sounds.voiceMove, 0.35f);
             Searching = true;
             searchUntil = Time.time + 15f;
-            agent.speed = 1.6f;
+            agent.speed = Mission.Challenge.Pace;
             agent.isStopped = false;
             agent.SetPath(path);
             return true;
@@ -474,7 +480,13 @@ namespace CalmBreach
                 return;
             }
             body.Aiming = 1f;
+            if (advancing)
+            {
+                KeepAdvancing();
+                return;
+            }
             Face(lastSeen);
+            if (body.Throwing) return;
 
             if (cover != null)
             {
@@ -494,23 +506,10 @@ namespace CalmBreach
             }
             if (!Sees && !pressed && Time.time > Mathf.Max(readyAt, seenAt + 0.9f))
             {
-                // Der Spieler ist verschwunden: durch die Wand halten oder einen anderen Winkel suchen.
-                pressed = true;
-                if (Random.value < Mission.Challenge.Pressure)
-                {
-                    if (Random.value < 0.5f && Vector3.Distance(Head, lastSeen) < 12f && Mathf.Abs(Head.y - lastSeen.y) < 1.8f && Mission.MayAttack()) Open();
-                    else Relocate();
-                }
+                PressOn();
+                if (advancing || body.Throwing) return;
             }
-            // Verloren: nicht ewig auf dieselbe Stelle zielen, sondern nachsehen
-            if (Time.time > Mathf.Max(seenAt + giveUp, readyAt + 1.2f))
-            {
-                Mood = Mood.Aufmerksam;
-                heardAt = lastSeen;
-                calmAt = Time.time + 25f;
-                listenUntil = nextSearch = sweepUntil = 0f;
-                awareness = 0.3f;
-            }
+            if (Time.time > Mathf.Max(seenAt + giveUp, readyAt + 1.2f)) LoseTrack();
         }
 
         const int Magazine = 4; // Feuerstöße, bis er nachladen muss
@@ -520,7 +519,7 @@ namespace CalmBreach
         {
             Stop();
             if (!Sees) voice.Say(Sounds.voiceFire, 0.5f);
-            shotsLeft = gun.burst;
+            shotsLeft = gun.burst + Mission.Challenge.LongerBursts;
             nextShot = Time.time;
         }
 
@@ -541,7 +540,7 @@ namespace CalmBreach
             if (Time.time < nextShot) return;
             nextShot = Time.time + gun.interval;
             var target = lastSeen;
-            if (Random.value > Mission.HitChance)
+            if (Random.value > Aim)
             {
                 // Vorbei heißt knapp vorbei, seitlich oder über den Kopf.
                 float side = Random.value < 0.5f ? -1f : 1f;
@@ -551,15 +550,20 @@ namespace CalmBreach
             body.Recoil();
             ShotsFired++;
             if (--shotsLeft > 0) return;
-            readyAt = Time.time + Random.Range(1.1f, 1.9f);
+            var skill = Mission.Challenge;
+            readyAt = Time.time + Random.Range(1.1f, 1.9f) * skill.Pause;
             if (--burstsLeft <= 0)
             {
                 burstsLeft = Magazine;
                 body.Reload();
                 readyAt = Mathf.Max(readyAt, Time.time + EnemyBody.ReloadTime + 0.25f);
             }
-            if (Random.value < 0.6f) cover = FindCover();
-            if (cover == null) return;
+            if (Random.value < skill.Caution) cover = FindCover();
+            if (cover == null)
+            {
+                if (Random.value < skill.Push) Sidestep();
+                return;
+            }
             hidden = false;
             hideUntil = Time.time + 3.5f;
             voice.Say(Sounds.voiceCover, 0.35f);
@@ -573,15 +577,17 @@ namespace CalmBreach
                 if (!Arrived && Time.time < hideUntil) return;
                 hidden = true;
                 Stop();
-                hideUntil = Time.time + Random.Range(1f, 2f);
+                hideUntil = Time.time + Random.Range(1f, 2f) * Mission.Challenge.Pause;
             }
             body.Hiding = true;
             // Hinter der Deckung entdeckt: gleich wieder hoch statt starr hocken zu bleiben
             if (Sees) hideUntil = Mathf.Min(hideUntil, Time.time + 0.5f);
+            // Der Spieler lädt nach: Das nutzt er aus.
+            if (Mission.Challenge.Skilled && Mission.player.arsenal.Current.Gun is Weapon { Reloading: true }) hideUntil = Mathf.Min(hideUntil, Time.time + 0.2f);
             if (Time.time < hideUntil) return;
             body.Hiding = false;
             cover = null;
-            readyAt = Time.time + 0.6f;
+            readyAt = Time.time + 0.6f * Mathf.Lerp(1f, Mission.Challenge.Pause, 0.7f);
         }
 
         /// <summary>Der nächste Platz, der gehockt vor dem Spieler schützt.</summary>

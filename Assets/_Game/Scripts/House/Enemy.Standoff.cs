@@ -146,6 +146,7 @@ namespace CalmBreach
             lastSeen = Mission.Eye;
             seenAt = Time.time;
             readyAt = Time.time + Mission.ReactionTime;
+            advancing = false;
         }
 
         void LetGo()

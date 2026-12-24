@@ -83,7 +83,7 @@ namespace CalmBreach
             Surrendered = true;
             yieldedAt = Time.time;
             kneelAt = Time.time + Random.Range(1.4f, 2f);
-            Sees = Searching = hidden = false;
+            Sees = Searching = hidden = advancing = false;
             shotsLeft = 0;
             awareness = Fear = 0f;
             cover = null;

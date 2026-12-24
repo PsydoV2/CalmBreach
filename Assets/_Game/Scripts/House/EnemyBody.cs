@@ -23,6 +23,12 @@ namespace CalmBreach
         // Die vordere Hand zum Magazin, an den Gürtel, zurück und wieder an den Vorderschaft: Anteil am Magazin, dann am Gürtel
         static readonly Curve ReloadHand = new Curve((0f, default), (0.16f, new Vector3(1f, 0f, 0f)), (0.24f, new Vector3(1f, 0f, 0f)), (0.44f, new Vector3(1f, 1f, 0f)), (0.52f, new Vector3(1f, 1f, 0f)), (0.74f, new Vector3(1f, 0f, 0f)), (0.82f, new Vector3(1f, 0f, 0f)), (1f, default));
 
+        public const float ThrowTime = 0.95f;
+        const float ReleaseAt = 0.52f;
+        // Die vordere Hand greift an den Gürtel, holt neben dem Kopf aus und wirft nach vorn. In Koordinaten der Brust, die nach -Z schaut
+        static readonly Vector3 Belt = new Vector3(0.2f, -0.02f, -0.12f);
+        static readonly Curve ThrowHand = new Curve((0f, Belt), (0.18f, Belt), (0.42f, new Vector3(0.36f, 0.62f, 0.2f)), (0.56f, new Vector3(0.2f, 0.66f, -0.5f)), (0.68f, new Vector3(0.12f, 0.2f, -0.5f)), (1f, new Vector3(0.12f, 0.2f, -0.45f)));
+
         public TargetDummy dummy;
         public Transform gun;
         [Tooltip("Magazin in der Waffe, verschwindet beim Nachladen kurz")] public GameObject magazine;
@@ -49,7 +55,8 @@ namespace CalmBreach
         // Laufrichtung, Tempo und dessen nachlaufender Mittelwert in eigenen Koordinaten (x rechts, z vorn)
         Vector3 heading = Vector3.forward, velocity, trailing;
         float shuffle, lastYaw, seed;
-        float reloadClock = ReloadTime;
+        float reloadClock = ReloadTime, throwClock = ThrowTime;
+        Action release;
 
         public bool Kneeling { get; set; }
         public bool Hiding { get; set; }
@@ -89,11 +96,20 @@ namespace CalmBreach
         }
         public bool Reloading => reloadClock < ReloadTime;
 
+        /// <summary>Wirft etwas mit der freien Hand. release wird aufgerufen, sobald es die Hand verlässt.</summary>
+        public void Throw(Action release)
+        {
+            this.release = release;
+            throwClock = 0f;
+        }
+        public bool Throwing => throwClock < ThrowTime;
+
         /// <summary>Lässt die Waffe los und hebt die Hände.</summary>
         public void GiveUp()
         {
             unarmed = true;
             reloadClock = ReloadTime;
+            throwClock = ThrowTime;
             magazine.SetActive(true);
             Kneeling = Hiding = false;
             Aiming = 0f;
@@ -175,6 +191,12 @@ namespace CalmBreach
 
         void StepReload(float dt)
         {
+            if (Throwing)
+            {
+                bool held = throwClock < ThrowTime * ReleaseAt;
+                throwClock += dt;
+                if (held && throwClock >= ThrowTime * ReleaseAt) release?.Invoke();
+            }
             if (!Reloading) return;
             float before = reloadClock / ReloadTime;
             reloadClock += dt;
@@ -239,6 +261,11 @@ namespace CalmBreach
             {
                 var way = ReloadHand.At(load);
                 support = Vector3.Lerp(Vector3.Lerp(support, magazine.transform.position - gun.up * 0.05f, way.x), chest.TransformPoint(new Vector3(0.2f, -0.02f, -0.12f)), way.y);
+            }
+            if (Throwing)
+            {
+                float swing = throwClock / ThrowTime;
+                support = Vector3.Lerp(support, chest.TransformPoint(ThrowHand.At(swing)), Curve.Window(0f, 0.12f, 0.72f, 1f, swing));
             }
             Reach(0, gun.TransformPoint(grip), 1f);
             Reach(1, support, 1f - stun);

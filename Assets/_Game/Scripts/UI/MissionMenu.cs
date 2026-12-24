@@ -13,7 +13,7 @@ namespace CalmBreach
         readonly Button[] cards;
         readonly List<(Button button, Func<Loadout, bool> on)> choices = new List<(Button, Func<Loadout, bool>)>();
         readonly VisualElement picture = Ui.Still("mission__picture"), facts = Ui.Still("mission__facts"), goals = Ui.Still("mission__goals"), bests = Ui.Still("mission__bests");
-        readonly Label[] ranks;
+        readonly Label[] ranks, kinds;
         readonly Label title = Ui.Text("", "title mission__title"), briefing = Ui.Text("", "text soft mission__briefing"), effect = Ui.Text("", "text soft small mission__effect"), air = Ui.Text("", "text soft small mission__effect");
         int chosen;
 
@@ -30,13 +30,14 @@ namespace CalmBreach
             var rail = Ui.Box("mission__rail").Holding(Ui.Text("Einsätze", "title"), list);
             cards = new Button[missions.Length];
             ranks = new Label[missions.Length];
+            kinds = new Label[missions.Length];
             for (int i = 0; i < missions.Length; i++)
             {
                 int index = i;
                 var mission = missions[i];
                 var card = Ui.Button("", "pick mission__card", () => Choose(index), s => s.uiTab);
                 card.name = "einsatz-" + i;
-                card.Holding(Ui.Icon(mission.picture, "mission__thumb"), Ui.Text(mission.displayName, "pick__name"), Ui.Text(Outline(mission), "pick__kind"), ranks[i] = Ui.Text("", "mission__rank"));
+                card.Holding(Ui.Icon(mission.picture, "mission__thumb"), Ui.Text(mission.displayName, "pick__name"), kinds[i] = Ui.Text("", "pick__kind"), ranks[i] = Ui.Text("", "mission__rank"));
                 list.Add(cards[i] = card);
             }
             var back = Ui.Button("Zurück zum Schießstand", "button", close, s => s.uiBack);
@@ -89,6 +90,7 @@ namespace CalmBreach
             for (int i = 0; i < cards.Length; i++)
             {
                 var top = records.TopRank(missions[i].scene);
+                kinds[i].text = Outline(missions[i], loadout.difficulty);
                 ranks[i].text = top.HasValue ? $"{top.Value.rank}, {top.Value.level}" : "";
                 ranks[i].style.display = top.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             }
@@ -107,7 +109,7 @@ namespace CalmBreach
             facts.Clear();
             Fact(mission.rooms, mission.rooms == 1 ? "Raum" : "Räume");
             Fact(mission.floors, mission.floors == 1 ? "Etage" : "Etagen");
-            Fact(mission.enemies, "Gegner");
+            Fact(mission.EnemiesAt(arsenal.Loadout.difficulty), "Gegner");
             if (mission.hostages > 0) Fact(mission.hostages, mission.hostages == 1 ? "Geisel" : "Geiseln");
             foreach (var (button, on) in choices) button.EnableInClassList("mission__level--on", on(loadout));
             effect.text = Challenge.Describe(loadout.difficulty);
@@ -115,10 +117,10 @@ namespace CalmBreach
         }
 
         /// <summary>Eckdaten in einer Zeile. Ohne Geiseln steht dort, worum es stattdessen geht.</summary>
-        static string Outline(MissionInfo mission)
+        static string Outline(MissionInfo mission, Difficulty level)
         {
             string people = mission.hostages > 0 ? mission.hostages == 1 ? "1 Geisel" : $"{mission.hostages} Geiseln" : mission.goals?.FirstOrDefault();
-            return $"{mission.rooms} {(mission.rooms == 1 ? "Raum" : "Räume")}, {mission.enemies} Gegner{(string.IsNullOrEmpty(people) ? "" : ", " + people)}";
+            return $"{mission.rooms} {(mission.rooms == 1 ? "Raum" : "Räume")}, {mission.EnemiesAt(level)} Gegner{(string.IsNullOrEmpty(people) ? "" : ", " + people)}";
         }
 
         void Best(string what, string value) => bests.Add(Ui.Still("mission__best").Holding(Ui.Text(what, "text soft small"), Ui.Text(value, "mission__best-value")));

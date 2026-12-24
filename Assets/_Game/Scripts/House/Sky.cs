@@ -69,8 +69,11 @@ namespace CalmBreach
             var game = Game.I;
             var loadout = game.mission.player.arsenal.Loadout ?? LoadoutStore.Load();
             Apply(loadout.time, loadout.weather);
-            foreach (var enemy in game.mission.enemies) enemy.gun.Carry(Darkness > 0.8f);
+            foreach (var enemy in game.mission.enemies) Equip(enemy);
         }
+
+        /// <summary>Nachts tragen sie Licht.</summary>
+        public void Equip(Enemy enemy) => enemy.gun.Carry(Darkness > 0.8f);
 
         void OnDestroy()
         {

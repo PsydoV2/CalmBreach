@@ -18,6 +18,8 @@ namespace CalmBreach.Tests
         protected virtual string Scene => Game.RangeScene;
         /// <summary>Spielt zum allerersten Mal.</summary>
         protected virtual bool Newcomer => false;
+        /// <summary>Mit der Verstärkung höherer Stufen.</summary>
+        protected virtual bool Reinforced => false;
         string savedFeel;
 
         [UnitySetUp]
@@ -35,6 +37,7 @@ namespace CalmBreach.Tests
             if (Newcomer) Tutorial.File.Delete();
             else Tutorial.Remember();
             Keys.PadUsed = false;
+            Mission.Backup = Reinforced;
             yield return SceneManager.LoadSceneAsync(Scene);
             yield return null;
             Find();
