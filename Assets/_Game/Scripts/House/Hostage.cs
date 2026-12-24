@@ -5,7 +5,7 @@ namespace CalmBreach
 {
     /// <summary>Gefesselte Geisel. Kniet, bis der Spieler sie losbindet, und steht dann auf.</summary>
     [DefaultExecutionOrder(5)]
-    public sealed class Hostage : MonoBehaviour
+    public sealed class Hostage : Usable
     {
         public const float UntieTime = 1.1f;
         const float RiseTime = 0.9f;
@@ -22,7 +22,10 @@ namespace CalmBreach
         float nextRustle;
 
         public bool Free { get; private set; }
-        public float Progress => untied / UntieTime;
+        public override bool Ready => !Free && dummy.Alive;
+        public override string UseHint => "Halten: Geisel befreien";
+        public override Vector3 UsePoint => dummy.head.position + Vector3.up * 0.1f;
+        public override float Progress => untied / UntieTime;
         public event Action<Hostage> Freed;
 
         void Start()
@@ -34,6 +37,8 @@ namespace CalmBreach
         }
 
         int IndexOf(Transform bone) => Array.FindIndex(dummy.bones, b => b.transform == bone);
+
+        public override void Use(float seconds) => Untie(seconds);
 
         public void Untie(float seconds)
         {

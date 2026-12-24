@@ -9,7 +9,7 @@ namespace CalmBreach
         readonly InputActionMap map = new InputActionMap("Spiel");
 
         public readonly InputAction Move, Look, Fire, Aim, Sprint, Jump, Reload, LeanLeft, LeanRight, Crouch, Prone, Sneak;
-        public readonly InputAction Primary, Secondary, Special, Wheel, Frag, Flash, Bash, Lamp, Goggles, Focus;
+        public readonly InputAction Primary, Secondary, Special, Wheel, Frag, Flash, Smoke, Peek, Bash, Lamp, Goggles, Focus;
         public readonly InputAction ResetTargets, Panel, Loadout, Missions, Pause;
 
         public GameInput()
@@ -36,6 +36,8 @@ namespace CalmBreach
             Wheel = map.AddAction("Wheel", InputActionType.PassThrough, "<Mouse>/scroll/y");
             Frag = map.AddAction("Frag", InputActionType.Button, "<Keyboard>/g");
             Flash = map.AddAction("Flash", InputActionType.Button, "<Keyboard>/v");
+            Smoke = map.AddAction("Smoke", InputActionType.Button, "<Keyboard>/h");
+            Peek = map.AddAction("Peek", InputActionType.Button, "<Keyboard>/z"); // Y auf deutschen Tastaturen
             Bash = map.AddAction("Bash", InputActionType.Button, "<Keyboard>/f");
             Lamp = map.AddAction("Lamp", InputActionType.Button, "<Keyboard>/l");
             Goggles = map.AddAction("Goggles", InputActionType.Button, "<Keyboard>/n");

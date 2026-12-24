@@ -52,6 +52,7 @@ namespace CalmBreach
             Line("Schwierigkeit", mission.Level.ToString());
             Line("Geiseln befreit", $"{free} von {all}");
             Line("Gegner ausgeschaltet", $"{mission.enemies.Length - mission.EnemiesLeft} von {mission.enemies.Length}");
+            foreach (var goal in mission.Objectives) Line(goal.Label, goal.Done ? "geschafft" : goal.Failed ? "verfehlt" : goal.Status);
             Line("Trefferquote", mission.Shots == 0 ? "keine Schüsse" : $"{Mathf.RoundToInt(mission.Accuracy * 100f)} %");
             Line("Kopftreffer", mission.Headshots.ToString());
             Line("Eingesteckt", mission.TimesHit == 0 ? "nichts" : mission.TimesHit == 1 ? "1 Treffer" : $"{mission.TimesHit} Treffer");

@@ -72,6 +72,31 @@ namespace CalmBreach
         public AudioClip explosionTail;
         public AudioClip flashbang;
         public AudioClip flashbangTail;
+        [Header("Festnehmen")]
+        [Tooltip("Gibt auf")] public AudioClip[] voiceSurrender;
+        [Tooltip("Bedroht eine Geisel")] public AudioClip[] voiceThreaten;
+        [Tooltip("Befreite Geisel, folgt")] public AudioClip[] voiceHostage;
+        [Tooltip("Waffe fällt auf den Boden")] public AudioClip[] gunDrop;
+        [Tooltip("Kabelbinder zuziehen")] public AudioClip zipTie;
+        [Header("Einsatzgerät")]
+        [Tooltip("Rauchgranate zündet")] public AudioClip smokePop;
+        [Tooltip("Rauch strömt aus, einmalig")] public AudioClip smokeHiss;
+        [Tooltip("Sprengladung andrücken")] public AudioClip chargePlace;
+        [Tooltip("Zünder scharf")] public AudioClip chargeArm;
+        [Tooltip("Türsprengung nah")] public AudioClip chargeBlast;
+        [Tooltip("Türsprengung Nachhall")] public AudioClip chargeTail;
+        [Tooltip("Türkamera durchschieben")] public AudioClip cameraIn;
+        [Tooltip("Türkamera zurückziehen")] public AudioClip cameraOut;
+        [Header("Ziele")]
+        [Tooltip("Beweis einstecken")] public AudioClip[] evidenceTake;
+        [Tooltip("Leises mechanisches Ticken, ein Schlag")] public AudioClip bombTick;
+        [Tooltip("Draht durchtrennen")] public AudioClip bombSnip;
+        [Tooltip("Entschärft")] public AudioClip bombSafe;
+        [Tooltip("Große Glaswand zerspringt")] public AudioClip[] glassPane;
+        [Header("Musik")]
+        [Tooltip("Schleife für Schießstand und Menüs")] public AudioClip musicRange;
+        [Tooltip("Ruhigere Schleife im Einsatz")] public AudioClip musicMission;
+        [Tooltip("Schleife für die Auswertung")] public AudioClip musicResult;
         [Header("Menü")]
         public AudioClip uiHover;
         public AudioClip uiClick;

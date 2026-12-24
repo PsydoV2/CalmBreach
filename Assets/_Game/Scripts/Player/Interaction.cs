@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Die Taste F: Tür leise öffnen, gehalten eintreten, Geiseln befreien, Einsatztafel lesen. Ohne etwas in Reichweite stößt der Schild zu.</summary>
+    /// <summary>Die Taste F: Tür leise öffnen, gehalten eintreten, Geiseln befreien und anderes benutzen (Usable), Einsatztafel lesen. Ohne etwas in Reichweite stößt der Schild zu.</summary>
     public sealed class Interaction : MonoBehaviour
     {
         const float Reach = 2f;
@@ -18,7 +18,7 @@ namespace CalmBreach
         [Tooltip("Bein, das beim Eintreten ins Bild kommt")] public Transform leg;
 
         Door door;
-        Hostage hostage;
+        Usable thing;
         MissionBoard board;
         Door kicked;
         bool wasHeld;
@@ -27,11 +27,13 @@ namespace CalmBreach
         float kickClock = 10f;
 
         public Door Door => door;
-        public Hostage Hostage => hostage;
+        /// <summary>Geisel, Beweis und Ähnliches, das gerade in Reichweite ist.</summary>
+        public Usable Thing => thing;
+        public Hostage Hostage => thing as Hostage;
         public MissionBoard Board => board;
-        /// <summary>Fortschritt beim Befreien, sonst 0.</summary>
-        public float Progress => hostage != null ? hostage.Progress : 0f;
-        public string Hint => hostage != null ? "Halten: Geisel befreien" : board != null ? "Einsatz wählen" : door == null ? null : door.Open ? "Tür schließen" : "Tür öffnen, halten: eintreten";
+        /// <summary>Fortschritt beim Halten, sonst 0.</summary>
+        public float Progress => thing != null ? thing.Progress : 0f;
+        public string Hint => thing != null ? thing.UseHint : board != null ? "Einsatz wählen" : door == null ? null : door.Open ? "Tür schließen" : "Tür öffnen, halten: eintreten";
 
         void Awake() => leg.gameObject.SetActive(false);
 
@@ -49,24 +51,24 @@ namespace CalmBreach
                     Ui.Sound(s => s.uiTab);
                     Game.I.hud.MissionsOpen = true;
                 }
-                else if (hostage == null && door == null)
+                else if (thing == null && door == null)
                 {
                     spent = true;
                     arsenal.Current.Bash();
                 }
-                else if (hostage == null && !door.Open && motor.Sprinting) Kick();
+                else if (thing == null && !door.Open && motor.Sprinting) Kick();
             }
             if (held && !spent)
             {
                 heldFor += Time.unscaledDeltaTime;
-                if (hostage != null)
+                if (thing != null)
                 {
-                    hostage.Untie(Game.I.clock.PlayerDelta);
-                    if (hostage.Free) spent = true;
+                    thing.Use(Game.I.clock.PlayerDelta);
+                    if (!thing.Ready) spent = true;
                 }
                 else if (door != null && !door.Open && heldFor >= HoldToKick) Kick();
             }
-            if (!held && wasHeld && !spent && door != null && hostage == null) door.Use(eye.forward);
+            if (!held && wasHeld && !spent && door != null && thing == null) door.Use(eye.forward);
             wasHeld = held;
         }
 
@@ -82,27 +84,30 @@ namespace CalmBreach
 
         void Find(bool held)
         {
-            // Beim Halten bleibt die Geisel ausgewählt, auch wenn der Blick kurz abschweift.
-            if (hostage != null && (hostage.Free || !hostage.dummy.Alive || !InReach(hostage, held ? -0.2f : 0.55f))) hostage = null;
-            var mission = Game.I.mission;
-            if (hostage == null && mission != null)
-                foreach (var candidate in mission.hostages)
-                    if (!candidate.Free && candidate.dummy.Alive && InReach(candidate, 0.55f)) hostage = candidate;
+            // Beim Halten bleibt die Auswahl, auch wenn der Blick kurz abschweift.
+            if (thing != null && (!thing.isActiveAndEnabled || !thing.Ready || !InReach(thing, held ? -0.2f : 0.55f, out _))) thing = null;
+            if (thing == null)
+            {
+                float best = 0f;
+                foreach (var candidate in Usable.All)
+                    if (candidate.Ready && InReach(candidate, 0.55f, out float facing) && facing > best) { thing = candidate; best = facing; }
+            }
 
             door = null;
             board = null;
-            if (hostage != null || !Physics.Raycast(eye.position, eye.forward, out var hit, BoardReach, Mask, QueryTriggerInteraction.Ignore)) return;
+            if (thing != null || !Physics.Raycast(eye.position, eye.forward, out var hit, BoardReach, Mask, QueryTriggerInteraction.Ignore)) return;
             board = hit.collider.GetComponentInParent<MissionBoard>();
             if (hit.distance > Reach) return;
             var found = hit.collider.GetComponentInParent<Door>();
             if (found != null && !found.Breached) door = found;
         }
 
-        bool InReach(Hostage candidate, float facing)
+        bool InReach(Usable candidate, float least, out float facing)
         {
-            var way = Vector3.ProjectOnPlane(candidate.transform.position - eye.position, Vector3.up);
+            var way = Vector3.ProjectOnPlane(candidate.UsePoint - eye.position, Vector3.up);
             var front = Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized;
-            return way.magnitude < Reach && Vector3.Dot(way.normalized, front) > facing && Sight.Clear(eye.position, candidate.dummy.head.position + Vector3.up * 0.1f);
+            facing = Vector3.Dot(way.normalized, front);
+            return way.magnitude < Reach && Mathf.Abs(candidate.UsePoint.y - eye.position.y) < Reach && facing > least && Sight.Clear(eye.position, candidate.UsePoint);
         }
 
         void Update()

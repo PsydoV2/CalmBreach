@@ -63,6 +63,10 @@ namespace CalmBreach
         public float Awareness => awareness;
         public bool Attacking => Alive && shotsLeft > 0;
         public bool Sees { get; private set; }
+        /// <summary>Hat die Waffe weggelegt und wartet auf die Festnahme.</summary>
+        public bool Surrendered { get; private set; }
+        /// <summary>Gefesselt, zählt als ausgeschaltet.</summary>
+        public bool Arrested { get; private set; }
         /// <summary>Ist unterwegs, um einem Geräusch nachzugehen.</summary>
         public bool Searching { get; private set; }
         /// <summary>Blickrichtung des Kopfes. Er schaut schon hin, bevor der Körper folgt.</summary>

@@ -32,6 +32,7 @@ namespace CalmBreach
         ThreatRing threats;
         VisualElement goals;
         Label enemiesLeft, hostagesFree;
+        Label[] objectives;
         ResultScreen result;
         VisualElement blind, goggles;
         LoadoutMenu loadout;
@@ -129,9 +130,11 @@ namespace CalmBreach
             hostagesFree = Ui.Text("", "goals__count");
             bool onMission = Game.I.mission != null;
             goals = Ui.Still("goals");
+            objectives = new Label[onMission ? Game.I.mission.Objectives.Length : 0];
             if (onMission) goals.Holding(
                 Ui.Still("goals__line").Holding(hostagesFree, Ui.Text("Geiseln", "text soft")),
                 Ui.Still("goals__line").Holding(enemiesLeft, Ui.Text("Gegner", "text soft")));
+            for (int i = 0; i < objectives.Length; i++) goals.Add(Ui.Still("goals__line").Holding(objectives[i] = Ui.Text("", "goals__count"), Ui.Text(Game.I.mission.Objectives[i].Label, "text soft")));
             tipsFade = new Fader(tips, 0.2f);
             goalsFade = new Fader(goals, 0.12f);
             focusFade = new Fader(focus);
@@ -294,6 +297,13 @@ namespace CalmBreach
                 shownHostages = hostages;
                 enemiesLeft.text = enemies.ToString();
                 hostagesFree.text = $"{hostages}/{mission.hostages.Length}";
+                goalsFade.Show(GoalTime);
+            }
+            for (int i = 0; i < objectives.Length; i++)
+            {
+                string status = mission.Objectives[i].Status;
+                if (objectives[i].text == status) continue;
+                objectives[i].text = status;
                 goalsFade.Show(GoalTime);
             }
             threats.Refresh(mission, player.look.cam.transform);

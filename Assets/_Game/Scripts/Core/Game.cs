@@ -21,7 +21,7 @@ namespace CalmBreach
 
         /// <summary>Hier beginnt das Spiel, von hier geht es in die Einsätze.</summary>
         public const string RangeScene = "Schiessstand";
-        public const string HouseScene = "Haus", HotelScene = "Hotel";
+        public const string HouseScene = "Haus", HotelScene = "Hotel", OfficeScene = "Buero", WarehouseScene = "Lagerhalle";
 
         void Awake()
         {

@@ -36,7 +36,7 @@ namespace CalmBreach.EditorTools
         {
             int count = 0;
             while (File.Exists($"{Folder}/{name}_{count}.wav")) count++;
-            if (count == 0) throw new FileNotFoundException("Keine Geräusche für " + name);
+            if (count == 0) Debug.LogWarning("Keine Geräusche für " + name);
             var clips = new AudioClip[count];
             for (int i = 0; i < count; i++) clips[i] = Clip($"{name}_{i}");
             return clips;

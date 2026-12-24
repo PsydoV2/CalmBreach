@@ -52,6 +52,8 @@ namespace CalmBreach
 
         public int EnemiesLeft => enemies.Count(e => e.Alive);
         public int HostagesFree => hostages.Count(h => h.Free);
+        /// <summary>Weitere Ziele, in jedem Einsatz andere.</summary>
+        public Objective[] Objectives { get; private set; } = new Objective[0];
         public int HostagesLost => hostages.Count(h => !h.dummy.Alive);
 
         public float Seconds { get; private set; }
@@ -84,6 +86,7 @@ namespace CalmBreach
 
         void Awake()
         {
+            Objectives = FindObjectsByType<Objective>().OrderBy(o => o.Label).ToArray();
             Doorways = FindObjectsByType<Door>().Select(d => new Doorway(d)).ToArray();
             if (hostageSpots == null || hostageSpots.Length < hostages.Length) return;
             var free = hostageSpots.ToList();
@@ -111,8 +114,8 @@ namespace CalmBreach
             }
             if (!Game.I.hud.MenuOpen) Seconds += Time.unscaledDeltaTime;
 
-            if (health.Down) End(Outcome.Abgebrochen);
-            else if (EnemiesLeft == 0 && hostages.All(h => h.Free || !h.dummy.Alive))
+            if (health.Down || Objectives.Any(o => o.Failed && o.Critical)) End(Outcome.Abgebrochen);
+            else if (EnemiesLeft == 0 && Objectives.All(o => o.Done || o.Failed) && hostages.All(h => h.Free || !h.dummy.Alive))
             {
                 if (float.IsPositiveInfinity(endAt)) endAt = Time.unscaledTime + EndDelay;
                 if (Time.unscaledTime >= endAt) End(Outcome.Geschafft);
