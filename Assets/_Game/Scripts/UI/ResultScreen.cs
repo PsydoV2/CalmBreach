@@ -45,6 +45,7 @@ namespace CalmBreach
             if (mission.ShotYielded > 0 || mission.Objectives.Any(o => o.Failed)) good = Mathf.Min(good, 2);
             var earned = good == 3 ? Rank.Meisterhaft : good == 2 ? Rank.Souverän : Rank.Solide;
             var gain = done ? Records.Note(mission.info.scene, mission.Level, earned, mission.Seconds, mission.Shots == 0 ? -1f : mission.Accuracy) : default;
+            var (worth, bonus) = Career.Credit(mission, earned, gain.First);
             rank.text = !done ? "Durchatmen" : gain.Rank ? $"{earned}, dein bester Rang bisher" : earned.ToString();
             remark.text = !done ? "Nichts verloren. Der nächste Versuch beginnt sofort."
                 : all == 0 ? good == 3 ? "Ruhig vorgegangen, sauber geschossen." : "Alles gesichert. Mit dem Fokus wird es noch ruhiger."
@@ -66,10 +67,14 @@ namespace CalmBreach
             Line("Gegner ausgeschaltet", $"{mission.enemies.Length - mission.EnemiesLeft} von {mission.enemies.Length}");
             Line("Festgenommen", arrests.ToString());
             foreach (var goal in mission.Objectives) Line(goal.Label, goal.Done ? "geschafft" : goal.Failed ? "verfehlt" : goal.Status);
+            if (mission.Traps.Count > 0) Line("Verdrahtete Türen", mission.TrapsDisarmed == 0 ? "keine entschärft" : $"{mission.TrapsDisarmed} entschärft");
             Line("Trefferquote", mission.Shots == 0 ? "keine Schüsse" : $"{Records.Percent(mission.Accuracy)} %", gain.Accuracy ? $"Neuer Bestwert, bisher {Records.Percent(gain.OldAccuracy)} %" : "");
             Line("Kopftreffer", mission.Headshots.ToString());
             Line("Eingesteckt", mission.TimesHit == 0 ? "nichts" : mission.TimesHit == 1 ? "1 Treffer" : $"{mission.TimesHit} Treffer");
             Line("Dauer", Records.Clock(mission.Seconds), gain.Time ? $"Neue Bestzeit, bisher {Records.Clock(gain.OldSeconds)}" : "");
+            if (bonus > 0) Line("Täglicher Einsatz", $"+{bonus}", "Regel gehalten");
+            Line("Punkte", $"+{worth}", Career.Reachable is string next ? $"Reicht für: {next}" : "");
+            Line("Zum Ausgeben", Career.Write(Career.Now.points));
             if (done) Line("Abschlüsse auf dieser Stufe", gain.Count.ToString(), gain.First ? "Zum ersten Mal geschafft" : "");
         }
 

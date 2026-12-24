@@ -11,15 +11,23 @@ namespace CalmBreach
         readonly MissionInfo[] missions;
         readonly Arsenal arsenal;
         readonly Button[] cards;
+        readonly List<Button> fixedByDay = new List<Button>();
         readonly List<(Button button, Func<Loadout, bool> on)> choices = new List<(Button, Func<Loadout, bool>)>();
         readonly VisualElement picture = Ui.Still("mission__picture"), facts = Ui.Still("mission__facts"), goals = Ui.Still("mission__goals"), bests = Ui.Still("mission__bests");
         readonly Label[] ranks, kinds;
         readonly Label title = Ui.Text("", "title mission__title"), briefing = Ui.Text("", "text soft mission__briefing"), effect = Ui.Text("", "text soft small mission__effect"), air = Ui.Text("", "text soft small mission__effect");
+        readonly Button dailyCard;
+        readonly Label dailyKind = Ui.Text("", "pick__kind"), dailyMark = Ui.Text("", "mission__rank");
+        readonly VisualElement dailyThumb = Ui.Still("mission__thumb");
+        Daily daily;
+        bool dailyChosen;
         int chosen;
 
-        public MissionInfo Chosen => missions[chosen];
+        public MissionInfo Chosen => dailyChosen ? daily.Mission : missions[chosen];
+        /// <summary>Der Einsatz des heutigen Tages.</summary>
+        public Daily Today => daily;
 
-        public MissionMenu(MissionInfo[] missions, Arsenal arsenal, Action<MissionInfo> start, Action loadout, Action close)
+        public MissionMenu(MissionInfo[] missions, Arsenal arsenal, Action<MissionInfo> start, Action<Daily> startDaily, Action loadout, Action close)
         {
             this.missions = missions;
             this.arsenal = arsenal;
@@ -28,6 +36,9 @@ namespace CalmBreach
 
             var list = new ScrollView(ScrollViewMode.Vertical).With("mission__list");
             var rail = Ui.Box("mission__rail").Holding(Ui.Text("Einsätze", "title"), list);
+            dailyCard = Ui.Button("", "pick mission__card", () => { dailyChosen = true; Refresh(); }, s => s.uiTab);
+            dailyCard.name = "einsatz-taeglich";
+            list.Add(dailyCard.Holding(dailyThumb, Ui.Text("Täglicher Einsatz", "pick__name"), dailyKind, dailyMark));
             cards = new Button[missions.Length];
             ranks = new Label[missions.Length];
             kinds = new Label[missions.Length];
@@ -47,7 +58,11 @@ namespace CalmBreach
             var level = Row<Difficulty>("Stufe", "stufe-", l => l.difficulty, (l, v) => l.difficulty = v);
             var time = Row<Daytime>("Tageszeit", "zeit-", l => l.time, (l, v) => l.time = v);
             var weather = Row<Weather>("Wetter", "wetter-", l => l.weather, (l, v) => l.weather = v);
-            var go = Ui.Button("Einsatz starten", "button button--main mission__start", () => start(Chosen), s => s.uiConfirm);
+            var go = Ui.Button("Einsatz starten", "button button--main mission__start", () =>
+            {
+                if (dailyChosen) startDaily(daily);
+                else start(Chosen);
+            }, s => s.uiConfirm);
             go.name = "starten";
             var gear = Ui.Button("Ausrüstung", "button mission__gear", loadout, s => s.uiTab);
             gear.name = "ausruestung";
@@ -70,6 +85,7 @@ namespace CalmBreach
                     Keep();
                 });
                 button.name = id + Convert.ToInt32(value);
+                if (id != "stufe-") fixedByDay.Add(button);
                 choices.Add((button, l => now(l).Equals(value)));
                 row.Add(button);
             }
@@ -80,12 +96,20 @@ namespace CalmBreach
         public void Refresh()
         {
             chosen = Math.Max(0, Array.FindIndex(missions, m => m.scene == arsenal.Loadout.mission));
+            if (daily == null || daily.Day != DateTime.Now.ToString("yyyy-MM-dd")) daily = Daily.Of(DateTime.Now, missions);
             var mission = Chosen;
-            for (int i = 0; i < cards.Length; i++) cards[i].EnableInClassList("pick--on", i == chosen);
+            for (int i = 0; i < cards.Length; i++) cards[i].EnableInClassList("pick--on", !dailyChosen && i == chosen);
+            dailyCard.EnableInClassList("pick--on", dailyChosen);
             var loadout = arsenal.Loadout;
-            picture.style.backgroundImage = mission.PictureOf(loadout.time, loadout.weather);
+            var time = dailyChosen ? daily.Time : loadout.time;
+            var weather = dailyChosen ? daily.Weather : loadout.weather;
+            foreach (var button in fixedByDay) button.SetEnabled(!dailyChosen);
+            dailyThumb.style.backgroundImage = daily.Mission.PictureOf(daily.Time, daily.Weather);
+            dailyKind.text = $"{daily.Mission.displayName}, {Daily.NameOf(daily.Rule)}";
+            dailyMark.text = Career.DailyDone(daily) ? "Heute geschafft" : $"+{Career.BonusOf(loadout.difficulty)} Punkte";
+            picture.style.backgroundImage = mission.PictureOf(time, weather);
             title.text = mission.displayName;
-            briefing.text = mission.briefing;
+            briefing.text = dailyChosen ? $"{Daily.NameOf(daily.Rule)}: {Daily.Describe(daily.Rule)}" : mission.briefing;
             var records = Records.File.Load();
             for (int i = 0; i < cards.Length; i++)
             {
@@ -111,9 +135,10 @@ namespace CalmBreach
             Fact(mission.floors, mission.floors == 1 ? "Etage" : "Etagen");
             Fact(mission.EnemiesAt(arsenal.Loadout.difficulty), "Gegner");
             if (mission.hostages > 0) Fact(mission.hostages, mission.hostages == 1 ? "Geisel" : "Geiseln");
-            foreach (var (button, on) in choices) button.EnableInClassList("mission__level--on", on(loadout));
+            var shown = dailyChosen ? new Loadout { difficulty = loadout.difficulty, time = time, weather = weather } : loadout;
+            foreach (var (button, on) in choices) button.EnableInClassList("mission__level--on", on(shown));
             effect.text = Challenge.Describe(loadout.difficulty);
-            air.text = Sky.Describe(loadout.time, loadout.weather) + (Sky.AtNight(loadout.time) && loadout.helmet != Helmet.Nachtsicht ? " Dein Helm hat keine Nachtsicht." : "");
+            air.text = Sky.Describe(time, weather) + (Sky.AtNight(time) && loadout.helmet != Helmet.Nachtsicht ? " Dein Helm hat keine Nachtsicht." : "");
         }
 
         /// <summary>Eckdaten in einer Zeile. Ohne Geiseln steht dort, worum es stattdessen geht.</summary>
@@ -129,6 +154,7 @@ namespace CalmBreach
 
         void Choose(int index)
         {
+            dailyChosen = false;
             arsenal.Loadout.mission = missions[index].scene;
             Keep();
         }

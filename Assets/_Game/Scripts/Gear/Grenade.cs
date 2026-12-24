@@ -24,6 +24,8 @@ namespace CalmBreach
         [Tooltip("Aus, solange ein Geschoss fliegt")] public Collider shape;
         /// <summary>Von einem Gegner geworfen: verletzt nur den Spieler.</summary>
         [System.NonSerialized] public bool hostile;
+        /// <summary>Sprengfalle: verletzt jeden, auch den Spieler.</summary>
+        [System.NonSerialized] public bool everyone;
 
         const float HostileReach = 5f, HostileHits = 6.5f; // so viele Treffer eines Gegners richtet sie aus nächster Nähe an
 
@@ -158,6 +160,9 @@ namespace CalmBreach
             if (Time.time >= explodeAt) Burst();
         }
 
+        /// <summary>Sofort hochgehen lassen.</summary>
+        public void Detonate() => Burst();
+
         void Burst()
         {
             explodeAt = float.PositiveInfinity;
@@ -192,8 +197,8 @@ namespace CalmBreach
 
             // Zuerst die Ziele: Eine Wand schützt noch, bevor sie aufreißt.
             var best = HitResult.None;
-            if (hostile) HurtPlayer(center);
-            else foreach (var (dummy, exposure) in DummiesInReach(center))
+            if (hostile || everyone) HurtPlayer(center);
+            if (!hostile) foreach (var (dummy, exposure) in DummiesInReach(center))
             {
                 var chest = dummy.chestBone;
                 var point = chest.body.worldCenterOfMass;
@@ -233,7 +238,7 @@ namespace CalmBreach
             game.sound.Blast(game.sounds.explosion, game.sounds.explosionTail, game.feel.volumeShot, game.feel.volumeShot * game.feel.volumeTail, center);
             float close = 1f - Mathf.Clamp01(Vector3.Distance(center, game.look.cam.transform.position) / 16f);
             game.look.Shake(0.9f * close);
-            if (!hostile) game.ReportHit(best);
+            if (!hostile && !everyone) game.ReportHit(best);
         }
 
         /// <summary>Feste Wände schützen, dünne nur halb. Der Schild hält auf, was von vorn kommt.</summary>
@@ -252,7 +257,7 @@ namespace CalmBreach
                 exposure = 0.35f;
             }
             if (mission.health.Shielded((chest - center).normalized)) exposure *= 0.2f;
-            mission.health.Hit(center, mission.Damage * HostileHits * Mathf.Pow(1f - distance / HostileReach, 0.7f) * exposure);
+            mission.health.Hit(center, mission.Damage * HostileHits * Mathf.Pow(1f - distance / HostileReach, 0.7f) * exposure * (everyone ? 0.75f : 1f));
         }
 
         void ExplodeFlash()

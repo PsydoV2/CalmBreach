@@ -85,14 +85,14 @@ namespace CalmBreach
 
         bool CanLoad(int which) => reserve[which] > 0 && Loaded(Kinds[which]) < Chambers / 3;
 
-        public void Refill()
+        public void Refill(bool empty = false)
         {
             for (int i = 0; i < Chambers; i++)
             {
-                loaded[i] = true;
+                loaded[i] = !empty;
                 spent[i] = false;
             }
-            for (int i = 0; i < 3; i++) reserve[i] = Spare;
+            for (int i = 0; i < 3; i++) reserve[i] = empty ? 0 : Spare;
             kind = at = 0;
             turn = turnSpeed = 0f;
             Rest();

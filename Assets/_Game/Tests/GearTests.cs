@@ -156,7 +156,7 @@ namespace CalmBreach.Tests
 
                     if (part.slot != AttachmentSlot.Visier) continue;
                     weapon.SetAim(true);
-                    yield return new WaitForSeconds(0.35f);
+                    yield return new WaitForSeconds(0.35f + weapon.Stats.aimTime);
                     var optic = weapon.view.fittings.First(f => f.data == part);
                     var local = eye.InverseTransformPoint(optic.sight.position);
                     Assert.Less(new Vector2(local.x, local.y).magnitude, 0.0015f, $"{weapon.label}: {part.name} mittig");
@@ -225,7 +225,7 @@ namespace CalmBreach.Tests
             Assert.IsFalse(hud.MenuOpen);
 
             foreach (var gun in Arsenal.primaries.Append(Arsenal.secondary))
-                foreach (var fitting in gun.view.fittings)
+                foreach (var fitting in gun.view.fittings.Where(f => f.data.slot != AttachmentSlot.Tarnung))
                     Assert.AreEqual(fitting.part != null, fitting.data.icon != null, "Symbol für " + fitting.data.name);
         }
 

@@ -90,6 +90,7 @@
 .arrival--on { opacity: 1; }
 .arrival__title { margin: 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
 .arrival__line { font-size: 22px; margin: 4px 0 18px 0; padding: 0; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.arrival__rule { color: var(--amber); }
 .arrival__skip { height: 44px; padding: 0 18px 0 12px; background-color: var(--ink-soft); border-radius: 8px; }
 .goals { position: absolute; left: 48px; top: 36px; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.6); }
 .goals__line { flex-direction: row; align-items: center; height: 26px; }
@@ -171,6 +172,8 @@
 .mission__label { width: 112px; }
 .mission__level { height: 42px; padding: 0; flex-grow: 1; flex-basis: 0; margin-right: 8px; }
 .mission__level--on, .mission__level--on:hover { border-color: var(--amber); background-color: rgba(245, 183, 59, 0.14); -unity-font-style: bold; }
+.mission__level:disabled { opacity: 0.45; }
+.mission__level--on:disabled { opacity: 0.9; }
 .mission__effect { margin: 6px 0 0 0; }
 .mission__gear { width: 170px; height: 60px; margin-right: 12px; }
 .mission__start { flex-grow: 1; height: 60px; font-size: 23px; margin-right: 8px; }
@@ -245,6 +248,7 @@
 .place--mündung { left: 3%; top: 176px; }
 .place--seite { left: 27%; top: 64px; }
 .place--griff { left: 23%; top: 640px; }
+.place--tarnung { left: 3%; top: 560px; }
 .place--magazin { left: 48%; top: 680px; }
 
 .options { position: absolute; left: 32px; right: 32px; bottom: 36px; padding: 20px 24px 22px 24px; background-color: var(--ink-panel); border-radius: 8px; }
@@ -258,6 +262,12 @@
     transition-property: background-color, border-color; transition-duration: 0.1s;
 }
 .option:hover { background-color: var(--fill-hover); border-color: var(--line-strong); }
+.option--locked .option__icon, .option--locked .option__none, .option--locked .option__name, .option--locked .gun__icon, .option--locked .gun__name { opacity: 0.45; }
+.option--offered { border-color: var(--cream); background-color: var(--fill-hover); }
+.option__price { position: absolute; right: 8px; top: 6px; font-size: 14px; -unity-font-style: bold; margin: 0; padding: 1px 7px 2px 7px; color: var(--amber); background-color: rgba(19, 25, 31, 0.85); border-radius: 4px; }
+.gun .option__price { top: 3px; }
+.points { flex-direction: row; align-items: center; margin: -18px 0 14px 2px; }
+.points__count { font-size: 20px; -unity-font-style: bold; color: var(--amber); margin: 0 8px 0 0; padding: 0; }
 .option--on { border-color: var(--amber); background-color: rgba(245, 183, 59, 0.08); }
 .option__icon { flex-grow: 1; margin-bottom: 6px; -unity-background-scale-mode: scale-to-fit; }
 .option__none { flex-grow: 1; margin-bottom: 6px; font-size: 34px; color: var(--line-strong); -unity-text-align: middle-center; }
@@ -271,7 +281,7 @@
 .option--last { margin-right: 0; }
 
 .gun {
-    height: 62px; margin: 0 0 8px 0; padding: 0 12px 0 14px; flex-direction: row; align-items: center; justify-content: space-between;
+    height: 50px; margin: 0 0 6px 0; padding: 0 12px 0 14px; flex-direction: row; align-items: center; justify-content: space-between;
     color: var(--cream); background-color: var(--fill); border-width: 1px; border-color: var(--line); border-radius: 5px;
 }
 .gun:hover { background-color: var(--fill-hover); border-color: var(--line-strong); }
@@ -279,7 +289,7 @@
 .gun__name { font-size: 18px; margin: 0; padding: 0; }
 .gun.option--on, .gun.option--on:hover { border-color: var(--amber); background-color: rgba(245, 183, 59, 0.08); }
 .option--on .gun__name { -unity-font-style: bold; }
-.gun__icon { width: 124px; height: 50px; -unity-background-scale-mode: scale-to-fit; }
+.gun__icon { width: 124px; height: 42px; -unity-background-scale-mode: scale-to-fit; }
 
 .preset, .preset:hover { height: 288px; padding: 14px 16px 16px 16px; background-color: var(--fill); border-color: var(--line); }
 .preset__name { margin: 0 0 8px 0; padding: 0; height: 38px; }

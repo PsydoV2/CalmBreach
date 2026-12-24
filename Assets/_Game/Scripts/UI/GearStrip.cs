@@ -33,7 +33,11 @@ namespace CalmBreach
             AddToClassList("gear");
 
             var row = Ui.Still("gear__slots");
-            for (int i = 0; i < icons.Length; i++) row.Add(icons[i] = Ui.Still("slot"));
+            for (int i = 0; i < icons.Length; i++)
+            {
+                row.Add(icons[i] = Ui.Still("slot"));
+                if (Arsenal.Barred(i)) icons[i].style.display = DisplayStyle.None;
+            }
             fragBox = Ui.Still("nade").Holding(Ui.Icon(arsenal.grenades.fragHudIcon, "nade__icon"), frags);
             flashBox = Ui.Still("nade").Holding(Ui.Icon(arsenal.grenades.flashHudIcon, "nade__icon"), flashes);
             smokeBox = Ui.Still("nade").Holding(Ui.Icon(arsenal.grenades.smokeHudIcon, "nade__icon"), smokes);

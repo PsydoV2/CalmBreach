@@ -411,7 +411,8 @@ namespace CalmBreach.Tests
                 var list = Root.Q<ScrollView>(className: "mission__list");
                 var view = list.contentViewport.worldBound;
                 var cards = Root.Query<Button>(className: "mission__card").ToList();
-                Assert.AreEqual(count, cards.Count);
+                Assert.AreEqual(count + 1, cards.Count, "alle Einsätze und der tägliche");
+                cards.RemoveAll(c => c.name == "einsatz-taeglich");
                 for (int i = 0; i < 4; i++)
                 {
                     Assert.GreaterOrEqual(cards[i].worldBound.height, 150f * view.width / 384f * 0.9f);

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    public enum AttachmentSlot { Visier, Mündung, Griff, Magazin, Seite }
+    public enum AttachmentSlot { Visier, Mündung, Griff, Magazin, Seite, Tarnung }
 
     /// <summary>Ein Anbauteil und seine Wirkung. 1 bedeutet keine Änderung.</summary>
     [CreateAssetMenu(menuName = "CalmBreach/Anbauteil", fileName = "Anbauteil")]
@@ -28,6 +28,7 @@ namespace CalmBreach
         [Tooltip("0 lässt das Magazin der Waffe")] [Min(0)] public int magazineSize;
         public bool suppressed;
         [Tooltip("Streukreis der Schrotkugeln, kleiner ist enger")] [Range(0.3f, 2f)] public float pelletSpread = 1f;
+        [Tooltip("Nur Tarnung: ersetzt den Lack. Leer lässt die Werksfarbe")] public Material camo;
     }
 
     /// <summary>Werte einer Waffe mit allen gewählten Anbauteilen.</summary>
@@ -71,7 +72,7 @@ namespace CalmBreach
     public enum Vest { Leicht, Standard, Schwer }
     public enum Helmet { Nachtsicht, Visier, Gehörschutz }
 
-    /// <summary>Anbauteile einer weiteren Primärwaffe.</summary>
+    /// <summary>Anbauteile einer weiteren Waffe.</summary>
     [System.Serializable]
     public sealed class WeaponParts
     {
@@ -83,11 +84,12 @@ namespace CalmBreach
     [System.Serializable]
     public class Gear
     {
-        const string Rifle = "Sturmgewehr";
+        const string Rifle = "Sturmgewehr", Pistol = "Pistole";
 
         public string primary = Rifle;
         public List<string> primaryParts = new List<string>();
         public List<WeaponParts> morePrimaries = new List<WeaponParts>();
+        public string secondary = Pistol;
         public List<string> secondaryParts = new List<string>();
         public GrenadeKit grenades = GrenadeKit.Gemischt;
         public SpecialKind special = SpecialKind.Türschrotflinte;
@@ -120,10 +122,11 @@ namespace CalmBreach
         /// <summary>Faktor auf die eigene Blendung.</summary>
         public float Dazzle => helmet == Helmet.Visier ? 0.4f : 1f;
 
-        /// <summary>Jede Primärwaffe merkt sich ihre eigenen Anbauteile.</summary>
+        /// <summary>Jede Waffe merkt sich ihre eigenen Anbauteile.</summary>
         public List<string> PartsOf(WeaponData data)
         {
             if (data.name == Rifle) return primaryParts;
+            if (data.name == Pistol) return secondaryParts;
             var entry = morePrimaries.Find(p => p.weapon == data.name);
             if (entry == null) morePrimaries.Add(entry = new WeaponParts { weapon = data.name });
             return entry.parts;
@@ -179,6 +182,9 @@ namespace CalmBreach
         public static string FileName = DefaultFile;
 
         static string FilePath => System.IO.Path.Combine(Application.persistentDataPath, FileName);
+
+        /// <summary>Es wurde schon einmal eine Ausrüstung gewählt.</summary>
+        public static bool Exists => System.IO.File.Exists(FilePath);
 
         public static Loadout Load()
         {

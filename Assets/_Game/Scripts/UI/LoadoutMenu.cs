@@ -59,6 +59,8 @@ namespace CalmBreach
         int tab;
         AttachmentSlot place = AttachmentSlot.Visier;
         int worn = 2; // Helm, Maske, Weste
+        readonly Label points = Ui.Text("", "points__count");
+        string offered; // angeklickt, aber noch nicht freigeschaltet
         Label info;
 
         public LoadoutMenu(Arsenal arsenal, Action done)
@@ -70,7 +72,7 @@ namespace CalmBreach
             callouts = new Callouts(this);
             Add(callouts);
 
-            var rail = Ui.Box("loadout__rail").Holding(Ui.Text("Ausrüstung", "title"));
+            var rail = Ui.Box("loadout__rail").Holding(Ui.Text("Ausrüstung", "title"), Ui.Still("points").Holding(points, Ui.Text("Punkte zum Freischalten", "text small soft")));
             for (int i = 0; i < picks.Length; i++)
             {
                 int index = i;
@@ -107,7 +109,11 @@ namespace CalmBreach
         /// <summary>Ein Namensfeld hat die Tastatur.</summary>
         public bool Typing => panel != null && panel.focusController.focusedElement is VisualElement at && (at is TextField || at.GetFirstAncestorOfType<TextField>() != null);
 
-        public void Open() => Show(tab);
+        public void Open()
+        {
+            offered = null;
+            Show(tab);
+        }
 
         public void Close()
         {
@@ -121,6 +127,7 @@ namespace CalmBreach
         void Show(int index)
         {
             if (index != tab) arsenal.hands.InspectSpin = 0f;
+            if (index != tab) offered = null;
             tab = index;
             RefreshPicks();
             places.Clear();
@@ -128,9 +135,10 @@ namespace CalmBreach
             side.Clear();
             callouts.Disconnect();
 
+            points.text = Career.Write(Career.Now.points);
             var loadout = arsenal.Loadout;
             if (tab == 0) ShowWeapon(arsenal.primary, loadout.PartsOf(arsenal.primary.data));
-            else if (tab == 1) ShowWeapon(arsenal.secondary, loadout.secondaryParts);
+            else if (tab == 1) ShowWeapon(arsenal.secondary, loadout.PartsOf(arsenal.secondary.data));
             else if (tab == 2)
             {
                 var hand = arsenal.grenades;
@@ -211,41 +219,90 @@ namespace CalmBreach
             var row = Ui.Box("options__row");
             foreach (var option in data.attachments.Where(a => a.slot == place))
             {
-                var button = Ui.Button("", "option", () => Change(() => Loadout.Choose(data, names, option)), s => s.uiEquip);
+                var button = Ui.Button("", "option", () => Take(Standard(data, option) ? "" : option.name, () => Loadout.Choose(data, names, option)), s => s.uiEquip);
                 button.name = "teil-" + option.name;
                 button.EnableInClassList("option--on", option == current);
                 button.Holding(option.icon != null ? Ui.Icon(option.icon, "option__icon") : Ui.Text("–", "option__none"), Ui.Text(option.displayName, "option__name"));
+                if (!Standard(data, option)) Lock(button, option.name);
                 button.RegisterCallback<PointerEnterEvent>(_ => Preview(option.description, WeaponStats.From(data, chosen.Select(p => p.slot == option.slot ? option : p))));
                 button.RegisterCallback<PointerLeaveEvent>(_ => Preview(current.description, weapon.Stats));
                 row.Add(button);
             }
             options.Holding(Ui.Text(place.ToString(), "heading"), info, row);
 
-            if (weapon == arsenal.primary) AddWeaponChoice();
-            else side.Add(Ui.Text(weapon.label, "heading"));
+            AddWeaponChoice(weapon);
             foreach (var stat in stats)
             {
                 stat.Base = weapon.Stats;
                 side.Add(stat);
             }
             side.Add(note);
-            Preview(current.description, weapon.Stats);
+            if (offered == null) Preview(current.description, weapon.Stats);
+            else if (data.attachments.FirstOrDefault(a => a.name == offered) is AttachmentData wish) Preview(Question(offered), WeaponStats.From(data, chosen.Select(p => p.slot == wish.slot ? wish : p)));
+            else if (Guns(weapon).FirstOrDefault(g => g.data.name == offered) is Weapon gun) Preview(Question(offered), StatsOf(gun));
         }
 
-        /// <summary>Oben rechts stehen die Primärwaffen zur Wahl. Beim Überfahren zeigen die Balken den Unterschied.</summary>
-        void AddWeaponChoice()
+        // --- Freischalten ------------------------------------------------------------
+
+        /// <summary>Gehört einem das Teil, wird es angelegt. Sonst fragt der erste Klick nach, der zweite schaltet frei.</summary>
+        void Take(string item, Action choose)
         {
-            side.Add(Ui.Text("Primärwaffe", "heading gun__title"));
-            foreach (var gun in arsenal.primaries)
+            bool asked = offered == item;
+            offered = null;
+            if (Career.Owns(item)) Change(choose);
+            else if (asked && Career.Buy(item))
             {
-                var button = Ui.Button("", "gun", () => Change(() => arsenal.Loadout.primary = gun.data.name), s => s.uiEquip);
+                Ui.Sound(s => s.uiConfirm);
+                Change(choose);
+            }
+            else
+            {
+                offered = item;
+                Show(tab);
+            }
+        }
+
+        /// <summary>Womit die Waffe geliefert wird, gehört immer dazu.</summary>
+        static bool Standard(WeaponData data, AttachmentData part) => data.attachments.First(a => a.slot == part.slot) == part;
+
+        static string Question(string item)
+        {
+            int lacking = Career.PriceOf(item) - Career.Now.points;
+            return lacking > 0 ? $"Dafür fehlen noch {Career.Write(lacking)} Punkte. Jeder Einsatz bringt welche." : $"Für {Career.Write(Career.PriceOf(item))} Punkte freischalten? Noch einmal klicken.";
+        }
+
+        void Lock(VisualElement button, string item)
+        {
+            if (Career.Owns(item)) return;
+            button.AddToClassList("option--locked");
+            button.EnableInClassList("option--offered", offered == item);
+            button.Add(Ui.Text(Career.Write(Career.PriceOf(item)), "option__price"));
+        }
+
+        Weapon[] Guns(Weapon weapon) => System.Array.IndexOf(arsenal.primaries, weapon) >= 0 ? arsenal.primaries : arsenal.secondaries;
+
+        WeaponStats StatsOf(Weapon gun) => WeaponStats.From(gun.data, Loadout.Resolve(gun.data, arsenal.Loadout.PartsOf(gun.data)));
+
+        /// <summary>Oben rechts stehen die Waffen dieses Platzes zur Wahl. Beim Überfahren zeigen die Balken den Unterschied.</summary>
+        void AddWeaponChoice(Weapon current)
+        {
+            bool main = tab == 0;
+            side.Add(Ui.Text(main ? "Primärwaffe" : "Zweitwaffe", "heading gun__title"));
+            foreach (var gun in Guns(current))
+            {
+                var button = Ui.Button("", "gun", () => Take(gun.data.name, () =>
+                {
+                    if (main) arsenal.Loadout.primary = gun.data.name;
+                    else arsenal.Loadout.secondary = gun.data.name;
+                }), s => s.uiEquip);
                 button.name = "waffe-" + gun.data.name;
-                button.EnableInClassList("option--on", gun == arsenal.primary);
+                button.EnableInClassList("option--on", gun == current);
                 button.Holding(Ui.Text(gun.label, "gun__name"), Ui.Icon(gun.icon, "gun__icon"));
-                var candidate = WeaponStats.From(gun.data, Loadout.Resolve(gun.data, arsenal.Loadout.PartsOf(gun.data)));
+                Lock(button, gun.data.name);
+                var candidate = StatsOf(gun);
                 string before = null;
                 button.RegisterCallback<PointerEnterEvent>(_ => { before = info.text; Preview(before, candidate); });
-                button.RegisterCallback<PointerLeaveEvent>(_ => Preview(before, arsenal.primary.Stats));
+                button.RegisterCallback<PointerLeaveEvent>(_ => Preview(before, current.Stats));
                 side.Add(button);
             }
         }
@@ -303,7 +360,7 @@ namespace CalmBreach
             for (int i = 0; i < Loadout.PresetCount; i++)
             {
                 var preset = loadout.PresetAt(i);
-                var title = new TextField { name = "name-" + i, value = preset.name, maxLength = 16, selectAllOnFocus = true }.With("preset__name");
+                var title = new TextField { name = "name-" + i, value = preset.name == $"Platz {i + 1}" ? Language.Of(preset.name) : preset.name, maxLength = 16, selectAllOnFocus = true }.With("preset__name");
                 title.RegisterValueChangedCallback(e =>
                 {
                     preset.name = e.newValue;
