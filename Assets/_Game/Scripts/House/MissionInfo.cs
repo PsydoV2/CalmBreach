@@ -57,6 +57,9 @@ namespace CalmBreach
         /// <summary>Tempo beim Suchen, wie viele zugleich suchen und wie weit ein Hilferuf reicht.</summary>
         public float Pace = 1.6f;
         public int Searchers;
+        /// <summary>Wie viele zugleich vorstoßen, während die anderen ihre Deckung halten, und wie schnell sie in Deckung rennen.</summary>
+        public int Rushers;
+        public float Dash = 2.6f;
         public float Reach = 1f;
         /// <summary>Faktor auf die Erholung des Spielers.</summary>
         public float Recovery = 1f;
@@ -68,15 +71,15 @@ namespace CalmBreach
         static readonly Challenge calm = new Challenge();
         static readonly Challenge firm = new Challenge
         {
-            Notice = 0.8f, Reaction = 0.75f, Accuracy = 1.4f, Damage = 1.4f, ExtraShooters = 1, Pressure = 0.65f, Grit = 0.25f, Threat = 0.4f,
-            Skilled = true, Recall = 0.7f, Pause = 0.62f, LongerBursts = 1, Caution = 0.5f, Push = 0.4f, Throw = 0.25f, Grenades = 2, Fuse = 2.4f,
-            Pace = 2.1f, Searchers = 2, Reach = 1.6f, Recovery = 1.35f, Backup = 0.15f
+            Notice = 0.8f, Reaction = 0.75f, Accuracy = 1.5f, Damage = 1.4f, ExtraShooters = 1, Pressure = 0.65f, Grit = 0.25f, Threat = 0.4f,
+            Skilled = true, Recall = 0.7f, Pause = 0.4f, LongerBursts = 1, Caution = 0.5f, Push = 0.3f, Rushers = 1, Dash = 3f, Throw = 0.25f, Grenades = 2, Fuse = 2.4f,
+            Pace = 2.1f, Searchers = 0, Reach = 1.6f, Recovery = 1.35f, Backup = 0.15f
         };
         static readonly Challenge masterly = new Challenge
         {
             Notice = 0.5f, Reaction = 0.5f, Accuracy = 1.62f, Damage = 1.9f, ExtraShooters = 2, Pressure = 0.95f, Grit = 0.55f, Threat = 0.55f,
-            Skilled = true, Recall = 0.55f, Pause = 0.34f, LongerBursts = 2, Caution = 0.4f, Push = 0.75f, Throw = 0.55f, Grenades = 5, Fuse = 1.7f,
-            Pace = 2.6f, Searchers = 3, Reach = 2.4f, Recovery = 1.9f, Backup = 0.35f
+            Skilled = true, Recall = 0.55f, Pause = 0.24f, LongerBursts = 2, Caution = 0.4f, Push = 0.6f, Rushers = 1, Dash = 3.6f, Throw = 0.55f, Grenades = 5, Fuse = 1.7f,
+            Pace = 2.6f, Searchers = 0, Reach = 2.4f, Recovery = 1.9f, Backup = 0.35f
         };
 
         public static Challenge Of(Difficulty level) => level switch
@@ -88,8 +91,8 @@ namespace CalmBreach
 
         public static string Describe(Difficulty level) => level switch
         {
-            Difficulty.Fordernd => "Mehr Gegner. Sie reagieren schneller, umgehen dich, schießen durch dünne Wände und werfen auch mal eine Granate.",
-            Difficulty.Meisterlich => "Ein Drittel mehr Gegner, die kaum danebenschießen. Sie halten Winkel, nehmen dich in die Zange und werfen Granaten, wenn du dich versteckst. Zwei Feuerstöße, und du liegst.",
+            Difficulty.Fordernd => "Mehr Gegner. Fällt ein Schuss, gehen sie in Deckung und feuern von dort zurück. Granaten treiben sie heraus.",
+            Difficulty.Meisterlich => "Ein Drittel mehr Gegner, die kaum danebenschießen. Sie halten ihre Deckung, während einer dich umgeht, und werfen Granaten. Nimm selbst genug mit.",
             _ => "Gegner lassen dir Zeit zum Zielen, sehen aber nach, wenn sie etwas hören."
         };
     }

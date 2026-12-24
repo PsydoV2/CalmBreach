@@ -250,8 +250,14 @@ namespace CalmBreach
             {
                 if (enemy == source || !enemy.Alive || !enemy.isActiveAndEnabled) continue;
                 float distance = Vector3.Distance(enemy.Head, source.Head);
+                if (Challenge.Skilled)
+                {
+                    // Ein Zuruf braucht einen Moment, bis er ankommt und verstanden ist.
+                    bool sees = distance < 12f && Sight.Clear(enemy.Head, source.Head);
+                    if (sees || distance < 7f * Challenge.Reach && Mathf.Abs(enemy.Head.y - source.Head.y) < 2f) enemy.Tell(Eye, 0.3f + distance * 0.09f + UnityEngine.Random.Range(0f, 0.7f));
+                    continue;
+                }
                 if (distance < 12f && Sight.Clear(enemy.Head, source.Head)) enemy.Hear(Eye, true);
-                else if (distance < 7f * Challenge.Reach && Mathf.Abs(enemy.Head.y - source.Head.y) < 2f) enemy.Hear(Challenge.Skilled ? Eye : source.Head, true, true);
                 else if (distance < 7f) enemy.Hear(source.Head, true, true);
             }
         }
@@ -276,6 +282,8 @@ namespace CalmBreach
         public void Warn(Vector3 point)
         {
             if (Quiet) return;
+            foreach (var enemy in enemies)
+                if (enemy.isActiveAndEnabled && Vector3.Distance(enemy.transform.position, point) < 5.5f && Sight.Open(enemy.Head, point + Vector3.up * 0.25f)) enemy.Dread(point);
             var witness = Witness(point + Vector3.up * 0.3f, 8f, null);
             if (witness != null) witness.Voice.Say(Game.I.sounds.voiceGrenade);
         }
@@ -296,7 +304,7 @@ namespace CalmBreach
         public bool MaySearch(Enemy asking) => enemies.Count(e => e != asking && e.Alive && e.isActiveAndEnabled && e.Searching) <= Challenge.Searchers;
 
         /// <summary>Nur einzelne stoßen vor, die anderen halten ihre Winkel.</summary>
-        public bool MayAdvance(Enemy asking) => enemies.Count(e => e != asking && e.Alive && e.isActiveAndEnabled && e.Advancing) < Challenge.ExtraShooters;
+        public bool MayAdvance(Enemy asking) => enemies.Count(e => e != asking && e.Alive && e.isActiveAndEnabled && e.Advancing) < Challenge.Rushers;
 
         const float ThrowGap = 11f;
         float nextThrow;
@@ -327,6 +335,21 @@ namespace CalmBreach
             }
             return null;
         }
+
+        /// <summary>Abstand zum nächsten Kameraden oder dessen Deckung.</summary>
+        public float Crowd(Vector3 at, Enemy asking)
+        {
+            float nearest = 100f;
+            foreach (var enemy in enemies)
+            {
+                if (enemy == asking || !enemy.Alive || !enemy.isActiveAndEnabled) continue;
+                nearest = Mathf.Min(nearest, Vector3.Distance(at, enemy.Spot != null ? enemy.Spot.Position : enemy.transform.position));
+            }
+            return nearest;
+        }
+
+        /// <summary>Hält noch jemand die Stellung? Nur dann darf einer vorstoßen, außer er ist der Letzte.</summary>
+        public bool Holding(Enemy asking) => Fighting < 2 || enemies.Any(e => e != asking && e.Alive && !e.Surrendered && e.isActiveAndEnabled && e.InCover && Vector3.Distance(e.transform.position, asking.transform.position) < 14f);
 
         public bool Taken(Transform place, Enemy asking) => enemies.Any(e => e != asking && e.Alive && e.Cover == place);
 

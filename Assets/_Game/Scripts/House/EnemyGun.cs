@@ -44,7 +44,8 @@ namespace CalmBreach
         /// <summary>Durchladen als Ankündigung: Der Spieler hört, dass ihn jemand bemerkt hat.</summary>
         public void Announce() => Game.I.sound.Play(data.boltBack, Game.I.feel.volumeMechanics * 1.4f, 0.04f, transform.position, 1f);
 
-        public void Fire(Vector3 target)
+        /// <summary>from: Ausgangspunkt der Kugel, falls der Lauf gerade in einer Ecke steckt.</summary>
+        public void Fire(Vector3 target, Vector3? origin = null)
         {
             var game = Game.I;
             var from = muzzle.position;
@@ -57,6 +58,11 @@ namespace CalmBreach
             game.Noise(from, 25f);
             // Vom Lauf aus könnte die Kugel hinter einer nahen Deckung starten, deshalb etwas zurückgesetzt.
             var start = from - direction * 0.3f;
+            if (origin.HasValue)
+            {
+                start = origin.Value;
+                direction = (target - start).normalized;
+            }
             var end = Travel(start, direction);
             Smashable.Shoot(start, end, direction, data.damage, data.impactFactor);
             game.fx.Tracer(from, end);

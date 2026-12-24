@@ -175,7 +175,7 @@ namespace CalmBreach.Tests
             Feel.enemyDamage = 0f;
             // Aufrecht mitten in der Tür, ohne Deckung: der schlimmste Fall
             Place(0f, 0.7f, new Vector3(0f, 1.5f, 12f));
-            var first = new Dictionary<Enemy, float>();
+            Dictionary<Enemy, float> first = new Dictionary<Enemy, float>(), opened = new Dictionary<Enemy, float>();
             var fired = Mission.enemies.ToDictionary(e => e, e => e.ShotsFired);
             float at = Time.time, shot = float.PositiveInfinity;
             while (Time.time < at + 8f)
@@ -184,13 +184,16 @@ namespace CalmBreach.Tests
                 foreach (var enemy in Mission.enemies)
                 {
                     if (enemy.Mood == Mood.Kampf && !first.ContainsKey(enemy)) first[enemy] = Time.time - at;
+                    if (enemy.ShotsFired > fired[enemy] && !opened.ContainsKey(enemy)) opened[enemy] = Time.time - at;
                     if (enemy.ShotsFired > fired[enemy]) shot = Mathf.Min(shot, Time.time - at);
                 }
             }
             foreach (var (enemy, seconds) in first) Debug.Log($"Lager: {enemy.name} aus {Vector3.Distance(enemy.Head, Look.cam.transform.position):0} m nach {seconds:0.0} s");
-            Debug.Log($"Lager: {level}, erster Schuss nach {shot:0.0} s");
+            Debug.Log($"Lager: {level}, erster Schuss nach {shot:0.0} s, in den ersten 3 s schießen {opened.Count(f => f.Value < 3f)}, gewarnt sind da {first.Count(f => f.Value < 3f)}");
             Assert.Greater(shot, level == Difficulty.Gelassen ? 1.8f : 1f, "Zeit, in Deckung zu gehen");
-            Assert.LessOrEqual(first.Count(f => f.Value < 3f), level == Difficulty.Gelassen ? 2 : 3, "Die Paletten am Eingang schirmen ab");
+            if (level == Difficulty.Gelassen) Assert.LessOrEqual(first.Count(f => f.Value < 3f), 2);
+            // Auf den höheren Stufen gehen Gewarnte in Deckung. Gefährlich ist, wer wirklich schießt.
+            Assert.LessOrEqual(opened.Count(f => f.Value < 3f), level == Difficulty.Gelassen ? 2 : 3, "Die Paletten am Eingang schirmen ab");
         }
 
         [UnityTest]

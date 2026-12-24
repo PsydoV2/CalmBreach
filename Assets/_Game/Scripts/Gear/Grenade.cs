@@ -25,10 +25,22 @@ namespace CalmBreach
         /// <summary>Feindliche Granaten, die gleich hochgehen.</summary>
         public static IReadOnlyList<Grenade> Hostile => thrown;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Forget() => thrown.Clear();
+        static readonly List<Grenade> live = new List<Grenade>();
+        /// <summary>Eigene Splitter- und Blendgranaten, vor denen Gegner davonlaufen.</summary>
+        public static IReadOnlyList<Grenade> Live => live;
 
-        void OnDisable() => thrown.Remove(this);
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Forget()
+        {
+            thrown.Clear();
+            live.Clear();
+        }
+
+        void OnDisable()
+        {
+            thrown.Remove(this);
+            live.Remove(this);
+        }
 
         float explodeAt = float.PositiveInfinity;
         float nextSound;
@@ -40,6 +52,7 @@ namespace CalmBreach
             body.angularVelocity = Random.insideUnitSphere * 14f;
             explodeAt = Time.time + fuse;
             if (hostile) thrown.Add(this);
+            else if (kind != GrenadeKind.Rauch) live.Add(this);
         }
 
         void OnCollisionEnter(Collision collision)
@@ -47,7 +60,7 @@ namespace CalmBreach
             float speed = collision.relativeVelocity.magnitude;
             if (speed < 0.8f || Time.time < nextSound) return;
             nextSound = Time.time + 0.08f;
-            if (!noticed && !hostile && Game.I.mission != null) Game.I.mission.Warn(transform.position);
+            if (!noticed && !hostile && kind != GrenadeKind.Rauch && Game.I.mission != null) Game.I.mission.Warn(transform.position);
             noticed = true;
             Game.I.sound.Play(Game.I.sounds.grenadeBounce, Game.I.feel.volumeMechanics * Mathf.Clamp01(speed / 7f), 0.08f, transform.position);
         }

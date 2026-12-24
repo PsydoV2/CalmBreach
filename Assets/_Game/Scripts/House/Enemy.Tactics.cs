@@ -33,6 +33,7 @@ namespace CalmBreach
                 var pace = Mission.player.motor.Velocity;
                 pace.y = 0f;
                 chance *= Mathf.Lerp(1f, 0.55f, Mathf.InverseLerp(9f, 26f, distance)) * Mathf.Lerp(1f, 0.72f, Mathf.InverseLerp(2f, 4.5f, pace.magnitude));
+                if (duty == Duty.Weg) chance *= 0.65f;
                 return Mathf.Clamp01(chance * (Sees ? Mathf.Lerp(0.8f, 1.2f, (Time.time - sightBegan) / 1.2f) : 0.65f));
             }
         }
@@ -62,7 +63,7 @@ namespace CalmBreach
             var best = Vector3.zero;
             for (int i = 0; i < 14; i++)
             {
-                var wish = lastSeen + Vector3.down * 1.2f + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(1.5f, 6f);
+                var wish = lastSeen + Vector3.down * 1.2f + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * (Smart ? Random.Range(3.5f, 8f) : Random.Range(1.5f, 6f));
                 if (!NavMesh.SamplePosition(wish, out var spot, 1f, agent.areaMask) || !agent.CalculatePath(spot.position, path) || path.status != NavMeshPathStatus.PathComplete) continue;
                 float length = 0f;
                 var corners = path.corners;
@@ -94,9 +95,13 @@ namespace CalmBreach
                 return;
             }
             Face(Sight.Clear(Head, lastSeen) ? lastSeen : Ahead());
-            if (Walking && Time.time < advanceUntil) return;
+            // Dicht dran und noch nichts zu sehen: nicht blind weiter, sondern den Winkel halten.
+            bool near = Smart && Vector3.Distance(Head, lastSeen) < 3.2f;
+            if (Walking && !near && Time.time < advanceUntil) return;
             advancing = false;
-            LoseTrack();
+            Stop();
+            if (Smart) pressAgain = Time.time + Random.Range(5f, 9f);
+            else LoseTrack();
         }
 
         /// <summary>Verloren: nicht ewig auf dieselbe Stelle zielen, sondern nachsehen.</summary>
@@ -141,6 +146,7 @@ namespace CalmBreach
             throwAt = floor.point + Vector3.up * 0.15f;
             if (!FreeArc(Hand, Pitch(Hand, throwAt))) return false;
             Mission.Thrown();
+            body.Hiding = false;
             Stop();
             readyAt = Mathf.Max(readyAt, Time.time + EnemyBody.ThrowTime + 0.2f);
             voice.Insist(Sounds.voiceGrenade);

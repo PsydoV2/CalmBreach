@@ -143,6 +143,8 @@ namespace CalmBreach
                 lastSeen = Mission.Eye;
                 seenAt = Time.time;
                 if (hidden) hideUntil = Mathf.Min(hideUntil, Time.time + 0.4f);
+                // Getroffen: weg vom Fenster
+                if (duty == Duty.Heraus) Hide(Random.Range(0.8f, 1.6f));
             }
             shotsLeft = 0;
             readyAt = Mathf.Max(readyAt, Time.time + 0.5f * Mission.Challenge.Reaction);
@@ -155,6 +157,11 @@ namespace CalmBreach
         public void Hear(Vector3 point, bool loud, bool silent = false)
         {
             if (!Alive || Surrendered) return;
+            if (Smart && loud && Vector3.Distance(point, Head) < LocateRange && Mathf.Abs(Mission.Eye.y - Head.y) < 2.2f && (point - Mission.Eye).sqrMagnitude < 9f && !shy)
+            {
+                Locate(point);
+                return;
+            }
             if (Mood == Mood.Kampf)
             {
                 // Im Gefecht zählt nur der Spieler, nicht der Lärm der eigenen Leute.
@@ -169,6 +176,14 @@ namespace CalmBreach
             Mood = Mood.Aufmerksam;
             heardAt = point;
             calmAt = Mathf.Max(calmAt, Time.time + (loud ? 25f : 10f));
+            if (Smart && loud)
+            {
+                // Lärm der eigenen Leute: wachsam bleiben, aber nicht hinrennen
+                if (!Searching) Stop();
+                danger = point;
+                holdUntil = Mathf.Max(holdUntil, Time.time + Random.Range(5f, 9f));
+                return;
+            }
             if (loud && Time.time > nextMove && Random.value < Mission.Challenge.Pressure)
             {
                 Relocate();
@@ -210,6 +225,9 @@ namespace CalmBreach
                 Sees = Searching = false;
                 shotsLeft = 0;
                 hidden = advancing = false;
+                fleeUntil = 0f;
+                fleeAt = float.PositiveInfinity;
+                Leave();
                 cover = null;
                 awareness = Mathf.Min(awareness, 0.4f);
                 readyAt = Time.time + Mission.ReactionTime;
@@ -217,6 +235,7 @@ namespace CalmBreach
             }
 
             voice.Update();
+            HearTold();
             Look();
             LookForFallen();
             OpenDoors();
@@ -281,8 +300,12 @@ namespace CalmBreach
             sightBegan = Time.time;
             pressAgain = Time.time + 1f;
             giveUp = Random.Range(2.5f, 5f);
-            body.Kneeling = Random.value < 0.35f;
+            body.Kneeling = !(Smart && Sees) && Random.value < 0.35f; // kniend stünde ihm womöglich ein Möbel im Weg
             Stop();
+            Leave();
+            danger = at;
+            // Steht der Spieler direkt vor ihm, schießt er erst und geht dann in Deckung.
+            if (Smart && Sees) nextSearchAt = readyAt + 0.7f;
             gun.Announce();
             voice.Say(Sounds.voiceNotice);
             Mission.Alarm(this);
@@ -329,6 +352,7 @@ namespace CalmBreach
         /// <summary>Etwas war zu hören: hinsehen, hingehen, sich umsehen.</summary>
         void Listen()
         {
+            if (Hold()) return;
             if (Time.time < listenUntil)
             {
                 Face(heardAt);
@@ -440,7 +464,9 @@ namespace CalmBreach
             {
                 if (found.Contains(friend)) continue;
                 var at = friend.dummy.chest.position + Vector3.up * 0.25f;
-                if (Vector3.Distance(at, Head) > 11f || OffGaze(at - Head) > CalmView) continue;
+                // Wer ihm direkt vor die Füße fällt, den bemerkt er auch ohne hinzusehen.
+                bool beside = Vector3.ProjectOnPlane(at - Head, Vector3.up).magnitude < 1.6f;
+                if (Vector3.Distance(at, Head) > 11f || !beside && OffGaze(at - Head) > CalmView) continue;
                 // Beine oder Kopf, die hinter einem Möbel hervorschauen, genügen.
                 if (!Sight.Clear(Head, at) && !Sight.Clear(Head, friend.dummy.pelvis.position + Vector3.up * 0.25f) && !Sight.Clear(Head, friend.dummy.head.position + Vector3.up * 0.2f)) continue;
                 found.Add(friend);
@@ -479,6 +505,11 @@ namespace CalmBreach
                 Evade();
                 return;
             }
+            if (Smart && (!advancing || Time.time > fleeAt))
+            {
+                Defend();
+                return;
+            }
             body.Aiming = 1f;
             if (advancing)
             {
@@ -515,9 +546,9 @@ namespace CalmBreach
         const int Magazine = 4; // Feuerstöße, bis er nachladen muss
         int burstsLeft = Magazine;
 
-        void Open()
+        void Open(bool stand = true)
         {
-            Stop();
+            if (stand) Stop();
             if (!Sees) voice.Say(Sounds.voiceFire, 0.5f);
             shotsLeft = gun.burst + Mission.Challenge.LongerBursts;
             nextShot = Time.time;
@@ -546,10 +577,17 @@ namespace CalmBreach
                 float side = Random.value < 0.5f ? -1f : 1f;
                 target += transform.right * (side * Random.Range(0.5f, 1.1f)) + Vector3.up * Random.Range(-0.1f, 0.6f);
             }
-            gun.Fire(target);
+            // Um die Ecke gelehnt steckt der Lauf manchmal noch im Rahmen, obwohl er freie Sicht hat.
+            bool caught = Smart && !Sight.Open(gun.muzzle.position - gun.muzzle.forward * 0.2f, lastSeen) && Sight.Open(Head, lastSeen);
+            gun.Fire(target, caught ? Head + (target - Head).normalized * 0.25f : (Vector3?)null);
             body.Recoil();
             ShotsFired++;
             if (--shotsLeft > 0) return;
+            if (Smart)
+            {
+                BurstDone();
+                return;
+            }
             var skill = Mission.Challenge;
             readyAt = Time.time + Random.Range(1.1f, 1.9f) * skill.Pause;
             if (--burstsLeft <= 0)

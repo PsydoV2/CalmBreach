@@ -55,11 +55,15 @@ namespace CalmBreach
         // Laufrichtung, Tempo und dessen nachlaufender Mittelwert in eigenen Koordinaten (x rechts, z vorn)
         Vector3 heading = Vector3.forward, velocity, trailing;
         float shuffle, lastYaw, seed;
+        float tilt, tiltSpeed;
         float reloadClock = ReloadTime, throwClock = ThrowTime;
         Action release;
 
         public bool Kneeling { get; set; }
         public bool Hiding { get; set; }
+        /// <summary>Lehnt sich zur Seite: -1 links, 1 rechts.</summary>
+        public float Tilt { get; set; }
+        public float TiltNow => tilt;
         /// <summary>0 = Waffe gesenkt, 1 = im Anschlag.</summary>
         public float Aiming { get; set; }
         public Vector3 AimPoint { get; set; }
@@ -112,6 +116,7 @@ namespace CalmBreach
             throwClock = ThrowTime;
             magazine.SetActive(true);
             Kneeling = Hiding = false;
+            Tilt = 0f;
             Aiming = 0f;
             Captive = null;
         }
@@ -138,6 +143,7 @@ namespace CalmBreach
             Glide(1, Offering, 0.24f);
             Glide(2, Captive != null, 0.2f);
             StepReload(dt);
+            tilt = Mathf.SmoothDamp(tilt, Tilt, ref tiltSpeed, 0.11f, Mathf.Infinity, dt);
 
             var moved = transform.position - lastPosition;
             lastPosition = transform.position;
@@ -177,7 +183,7 @@ namespace CalmBreach
             float rest = (1f - pace) * free, time = Time.time * 0.55f + seed;
             var lag = Vector3.ClampMagnitude(velocity - trailing, 2f);
             dummy.Pose[chestIndex] = Quaternion.Euler(joints[4] - 5f * aim - 4f * walk * heading.z - 5f * lag.z + Mathf.Sin(time * 1.7f) * 0.8f * rest,
-                Mathf.Sin(phase) * 4f * walk * Mathf.Abs(heading.z) + Mathf.Sin(time) * 2.2f * rest * (1f - 0.7f * aim), 4.5f * lag.x + Mathf.Sin(time * 0.8f + 1f) * 1.4f * rest);
+                Mathf.Sin(phase) * 4f * walk * Mathf.Abs(heading.z) + Mathf.Sin(time) * 2.2f * rest * (1f - 0.7f * aim), 4.5f * lag.x + Mathf.Sin(time * 0.8f + 1f) * 1.4f * rest + 24f * tilt);
             dummy.Drop = joints[5] + 0.022f * walk * (1f - Mathf.Cos(phase * 2f));
         }
 

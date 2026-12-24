@@ -170,12 +170,19 @@ namespace CalmBreach.Tests
             friend.Post(new Vector3(-3f, 0f, 6.3f), 0f);
             friend.patrol = new Transform[0];
             enemy.enabled = false;
+            // Die Physik muss den neuen Platz erst kennen, sonst fällt er am alten um.
+            Physics.SyncTransforms();
+            for (int i = 0; i < 3; i++) yield return new WaitForFixedUpdate();
             Fell(friend.dummy, Vector3.left); // in den Raum, sonst rutscht er manchmal in den Flur
             yield return new WaitForSeconds(1.5f);
             Assert.AreEqual(Mood.Ruhig, enemy.Mood, "hat es nicht gesehen");
             enemy.enabled = true;
             enemy.Post(enemy.transform.position, 90f);
-            yield return Until(() => enemy.Mood == Mood.Aufmerksam, 3f, $"findet ihn und ist gewarnt, er liegt bei {friend.dummy.chest.position}, Blick aus {enemy.Head} nach {enemy.Gaze}");
+            float end = Time.time + 3f;
+            while (enemy.Mood != Mood.Aufmerksam && Time.time < end) yield return null;
+            var body = friend.dummy;
+            string Seen(Vector3 at) => $"{at} {Vector3.Angle(enemy.Gaze, Vector3.ProjectOnPlane(at - enemy.Head, Vector3.up)):0}° frei {Sight.Clear(enemy.Head, at + Vector3.up * 0.22f)}";
+            Assert.AreEqual(Mood.Aufmerksam, enemy.Mood, $"findet ihn und ist gewarnt. Brust {Seen(body.chest.position)}, Becken {Seen(body.pelvis.position)}, Kopf {Seen(body.head.position)}, Blick aus {enemy.Head} nach {enemy.Gaze}, gemeldet {Mission.Down.Contains(friend)}");
         }
     }
 }

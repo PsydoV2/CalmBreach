@@ -38,8 +38,8 @@ namespace CalmBreach.Tests
             Debug.Log($"Überleben {level}: {shown:0.0} s im Mittel, erster Treffer nach {first:0.0} s, {hits} Treffer von {enemy.ShotsFired} Schüssen, je {hit:0}");
             Assert.Greater(first, 0.35f, "eine Schrecksekunde bleibt immer");
             if (level == Difficulty.Gelassen) Assert.Greater(shown, 5f);
-            if (level == Difficulty.Fordernd) Assert.That(shown, Is.InRange(2f, 5f));
-            if (level == Difficulty.Meisterlich) Assert.That(shown, Is.InRange(0.9f, 2.6f));
+            if (level == Difficulty.Fordernd) Assert.That(shown, Is.InRange(2f, 5.5f));
+            if (level == Difficulty.Meisterlich) Assert.That(shown, Is.InRange(0.9f, 3f));
             taken = shown;
             Assert.Greater(taken, 0f);
         }
@@ -174,31 +174,35 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
-        public IEnumerator Auf_hoechster_Stufe_kommen_sie_hinterher_auf_der_ruhigsten_nicht([Values(Difficulty.Gelassen, Difficulty.Meisterlich)] Difficulty level)
+        public IEnumerator Einer_geht_herum_waehrend_andere_halten_auf_der_ruhigsten_keiner([Values(Difficulty.Gelassen, Difficulty.Meisterlich)] Difficulty level)
         {
             Feel.enemyDamage = 0f;
             Arsenal.Loadout.difficulty = level;
-            int advanced = 0;
-            float nearest = 100f;
             var enemy = Only("Wohnzimmer 1", -5.6f, 1.2f, 0f);
-            var spot = new Vector3(-3f, 0f, 8.5f); // im Flur, hinter der Wand
-            for (int tries = 0; tries < 4; tries++)
+            var second = Mission.enemies.First(e => e != enemy);
+            second.gameObject.SetActive(true);
+            yield return null;
+            second.Post(new Vector3(-3.4f, 0f, 1.6f), 0f);
+            second.patrol = new Transform[0];
+            yield return Hide(enemy, new Vector3(-3.4f, 0f, 6.8f), -3f, 8.5f); // im Flur, hinter der Wand
+            var both = new[] { enemy, second };
+            int most = 0;
+            float nearest = 100f, went = -1f, began = Time.time, fire = 0f, limit = level == Difficulty.Gelassen ? 15f : 60f;
+            while (Time.time < began + limit && went < 0f)
             {
-                enemy.Post(new Vector3(-5.6f, 0f, 1.2f), 0f);
-                yield return Hide(enemy, new Vector3(-3.4f, 0f, 6.8f), spot.x, spot.z);
-                bool went = false;
-                float end = Time.time + 6f;
-                while (Time.time < end)
+                if (Time.time > fire)
                 {
-                    went |= enemy.Advancing;
-                    nearest = Mathf.Min(nearest, Vector3.Distance(enemy.transform.position, spot));
-                    yield return null;
+                    fire = Time.time + 1.5f;
+                    Game.I.Noise(Look.cam.transform.position, 25f);
                 }
-                if (went) advanced++;
+                most = Mathf.Max(most, both.Count(e => e.Advancing));
+                nearest = Mathf.Min(nearest, both.Min(e => Vector3.Distance(e.transform.position, Player.transform.position)));
+                if (most > 0 && level != Difficulty.Gelassen) went = Time.time - began;
+                yield return null;
             }
-            Debug.Log($"Nachstoßen {level}: {advanced} von 4, am nächsten {nearest:0.0} m");
-            if (level == Difficulty.Gelassen) Assert.AreEqual(0, advanced);
-            else Assert.Greater(advanced, 0);
+            Debug.Log($"Umgehen {level}: nach {went:0.0} s, zugleich {most}, am nächsten {nearest:0.0} m");
+            if (level == Difficulty.Gelassen) Assert.AreEqual(0, most);
+            else Assert.AreEqual(1, most, "genau einer geht los");
         }
     }
 

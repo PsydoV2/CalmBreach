@@ -45,6 +45,7 @@ namespace CalmBreach
                 hostage.Captor = this;
                 patience = 0f;
                 cover = null;
+                Leave();
                 Walk(gripSpot, 2.3f);
                 grippedAt = Time.time + 6f; // bis dahin muss er da sein
                 return true;
