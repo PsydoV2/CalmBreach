@@ -75,10 +75,14 @@ namespace CalmBreach.EditorTools
             BuildHostagePrefab("Geisel Weiß", linen, tileDark, teal, Palette.Lit("Haar hell", Palette.Hex("C79A55"), 0.1f));
             BuildHostagePrefab("Geisel Senf", Palette.Lit("Hemd Senf", Palette.Hex("D8A740"), 0.05f), Palette.Lit("Hemd Senf dunkel", Palette.Hex("A97F2C"), 0.05f), navy, black);
             BuildHostagePrefab("Geisel Flieder", Palette.Lit("Hemd Flieder", Palette.Hex("A79AC4"), 0.05f), Palette.Lit("Hemd Flieder dunkel", Palette.Hex("7F739C"), 0.05f), leather, Palette.Lit("Haar grau", Palette.Hex("B9B4AC"), 0.1f));
+            WarehouseMaterials();
+            BuildHostagePrefab("Geisel Warnweste", amber, Palette.Lit("Hemd Senf dunkel", Palette.Hex("A97F2C"), 0.05f), navy, leather);
+            BuildHostagePrefab("Geisel Blaumann", Palette.Lit("Blaumann", Palette.Hex("4E6E96"), 0.05f), Palette.Lit("Blaumann dunkel", Palette.Hex("3B5475"), 0.05f), Palette.Lit("Blaumann dunkel", Palette.Hex("3B5475"), 0.05f), black);
 
             BuildHouse();
             BuildHotel();
             BuildOffice();
+            BuildWarehouse();
         }
 
         static void BuildHouse()
@@ -110,7 +114,7 @@ namespace CalmBreach.EditorTools
 
         // --- Einsätze ----------------------------------------------------------
 
-        static readonly string[] Pictures = { "Wohnhaus", "Hotel", "Buero" };
+        static readonly string[] Pictures = { "Wohnhaus", "Hotel", "Buero", "Lagerhalle" };
 
         static IEnumerable<(Daytime time, Weather weather)> Skies =>
             from time in (Daytime[])System.Enum.GetValues(typeof(Daytime)) from weather in (Weather[])System.Enum.GetValues(typeof(Weather)) select (time, weather);
@@ -134,7 +138,8 @@ namespace CalmBreach.EditorTools
         {
             Describe("Einsatz Wohnhaus", "Wohnhaus am Waldrand", Game.HouseScene, "Wohnhaus", "Acht Räume auf einer Ebene, dazwischen dünne Wände und viele Türen. Die beiden Bewohner werden im Schlafzimmer und im Büro festgehalten."),
             Describe("Einsatz Hotel", "Hotel Abendrot", Game.HotelScene, "Hotel", "Zwei Etagen, lange Flure, zwei Treppenhäuser. Wo die Gäste festgehalten werden, weiß niemand, und einige Bewacher tragen Schutzwesten."),
-            Describe("Einsatz Büro", "Kontor Lindenhof", Game.OfficeScene, "Buero", "Zwei Etagen voller Glaswände: Man sieht weit und wird weit gesehen. Ein Schuss, und aus der Wand wird ein Weg. Irgendwo zwischen den Schreibtischen liegen die Beweise, der Chef sitzt oben.")
+            Describe("Einsatz Büro", "Kontor Lindenhof", Game.OfficeScene, "Buero", "Zwei Etagen voller Glaswände: Man sieht weit und wird weit gesehen. Ein Schuss, und aus der Wand wird ein Weg. Irgendwo zwischen den Schreibtischen liegen die Beweise, der Chef sitzt oben."),
+            Describe("Einsatz Lagerhalle", "Lagerhalle am Hafen", Game.WarehouseScene, "Lagerhalle", "Eine weite Halle mit Hochregalen, Rampe und Laufsteg. Zwei Arbeiter werden festgehalten, und irgendwo tickt eine Bombe. Von Kiste zu Kiste kommst du ungesehen voran.")
         };
 
         static MissionInfo Describe(string asset, string title, string scene, string picture, string briefing)

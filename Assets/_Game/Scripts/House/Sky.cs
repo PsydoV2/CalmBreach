@@ -23,6 +23,7 @@ namespace CalmBreach
         [Tooltip("Je Eintrag der Ersatz für die Nacht")] public Material[] dimmed;
         [Tooltip("Innenraum, hier ist der Dunst dünner")] public Bounds inside;
         [Tooltip("Fällt nur rund ums Haus")] public ParticleSystem[] rain;
+        [Tooltip("Sichtbare Lichtbahnen, nur in der Lagerhalle")] public SunShafts shafts;
 
         struct Air
         {
@@ -84,6 +85,7 @@ namespace CalmBreach
             RenderSettings.skybox = null;
             DestroyImmediate(sky);
             mood.profile = null;
+            if (shafts != null) shafts.Clear();
             foreach (var system in rain) system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
@@ -175,6 +177,7 @@ namespace CalmBreach
                 if (weather == Weather.Regen) system.Play();
                 else system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
+            if (shafts != null) shafts.Show(sun, weather);
             indoors = -1f;
             Update();
         }

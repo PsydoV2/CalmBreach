@@ -9,6 +9,7 @@ namespace CalmBreach
         [Tooltip("0 = bleibt zerbrochen")] public float returnDelay = 8f;
         [Tooltip("Scheibe: Kugeln und Blicke gehen hindurch")] public bool glass;
         [Tooltip("Glaswand im Haus: spiegelt nicht, auch Ahnungslose sehen hindurch")] public bool clear;
+        [Tooltip("Pappe und Latten: bricht dumpf statt klirrend")] public bool dull;
 
         Renderer[] visuals;
         Collider[] shapes;
@@ -33,7 +34,7 @@ namespace CalmBreach
             var center = visuals[0].bounds.center;
             Game.I.fx.Shards(center, hit.Direction, shardColor, glass ? 40 : 16);
             Game.I.fx.Dust(center, -hit.Direction, 4);
-            Game.I.sound.Play(Game.I.sounds.shatter, Game.I.feel.volumeFeedback, 0.12f, center);
+            Game.I.sound.Play(dull ? Game.I.sounds.impactWood : Game.I.sounds.shatter, Game.I.feel.volumeFeedback, 0.12f, center);
             SetVisible(false);
             if (returnDelay > 0f) returnAt = Time.time + returnDelay;
             Game.I.Noise(center, glass ? 12f : 7f);

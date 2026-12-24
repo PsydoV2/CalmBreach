@@ -29,6 +29,8 @@ namespace CalmBreach
         public Insertion insertion;
         [Tooltip("Mehr Plätze als Geiseln: Jeder Anlauf verteilt sie neu")] public Transform[] hostageSpots;
 
+        [Tooltip("Weite Halle: So viel länger dauert das Bemerken an der Grenze der Sichtweite. 0 = kein Unterschied")] public float farEase;
+
         const float TakeOverTime = 9f;
 
         float endAt = float.PositiveInfinity, calmSince = float.PositiveInfinity;
@@ -50,7 +52,7 @@ namespace CalmBreach
         /// <summary>Der Spieler leuchtet mit seiner Waffe und ist deshalb auch im Dunkeln gut zu sehen.</summary>
         public bool Shining => player.arsenal.Current.Gun is Weapon gun && gun.view.Shining;
         /// <summary>Faktor auf die Zeit bis zum Bemerken. Geduckt, schleichend, im Dunkeln und im Nebel fällt man später auf.</summary>
-        public float Hidden(float distance) => sky.Concealment(distance, Shining) * (player.motor.Stance == Stance.Stehend ? 1f : player.motor.Stance == Stance.Geduckt ? 1.35f : 1.8f) * (player.motor.Sneaking ? 1.25f : 1f);
+        public float Hidden(float distance) => sky.Concealment(distance, Shining) * (player.motor.Stance == Stance.Stehend ? 1f : player.motor.Stance == Stance.Geduckt ? 1.35f : 1.8f) * (player.motor.Sneaking ? 1.25f : 1f) * (1f + farEase * Mathf.Clamp01((distance - 7f) / 15f));
 
         public int EnemiesLeft => enemies.Count(e => e.Alive && !e.Arrested);
         /// <summary>Wer noch kämpfen könnte. Aufgegebene zählen nicht mehr dazu.</summary>
