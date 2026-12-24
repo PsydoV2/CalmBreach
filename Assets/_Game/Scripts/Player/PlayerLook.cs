@@ -8,7 +8,7 @@ namespace CalmBreach
     {
         public const float DegreesPerCount = 0.06f;
         const float HeadRadius = 0.16f;
-        const float DipFrequency = 2.4f, PullFrequency = 2.2f, RollFrequency = 5.5f;
+        const float DipFrequency = 2.4f, PullFrequency = 2.2f, RollFrequency = 5.5f, PunchFrequency = 2.1f;
 
         public Transform body;
         public Camera cam;
@@ -28,7 +28,7 @@ namespace CalmBreach
         float tilt, tiltSpeed;
         float wide, wideSpeed;
         float zoom, zoomSpeed;
-        Spring dip, pull, roll;
+        Spring dip, pull, roll, punch;
         Vector3 bob;
         float bobRoll;
         Vector3 eyeRest;
@@ -81,7 +81,7 @@ namespace CalmBreach
             yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
             pitch = Mathf.Asin(dir.normalized.y) * Mathf.Rad2Deg;
             recoilTarget = recoilCurrent = climb = pending = Vector2.zero;
-            roll = default;
+            roll = punch = default;
             ApplyRotation(Vector3.zero);
         }
 
@@ -103,6 +103,18 @@ namespace CalmBreach
             roll.Hit(Vector3.forward * (Mathf.Clamp(-side * 0.8f + Random.Range(-0.35f, 0.35f) * force, -2.5f, 2.5f)), RollFrequency);
             Shake(Game.I.feel.shakePerShot * force);
         }
+
+        /// <summary>Ein Treffer stößt den Kopf in Flugrichtung der Kugel. Danach federt der Blick genau dorthin zurück, wo er war.</summary>
+        public void Punch(Vector3 way, float force)
+        {
+            var local = body.InverseTransformDirection(way);
+            float angle = Game.I.feel.hurtPunch * force;
+            punch.Hit(new Vector3(local.z * 0.8f, local.x * 0.5f, -local.x * 1.1f) * angle, PunchFrequency);
+            dip.Push(Vector3.down * (0.03f * force), DipFrequency);
+        }
+
+        /// <summary>Auslenkung des Blicks durch Treffer in Grad.</summary>
+        public Vector3 Punched => punch.Value;
 
         public void Shake(float amount) => trauma = Mathf.Clamp01(trauma + amount);
 
@@ -135,6 +147,7 @@ namespace CalmBreach
             recoilTarget *= Mathf.Exp(-feel.recoilRecovery * recoverFactor * dt);
             recoilCurrent = Vector2.Lerp(recoilCurrent, recoilTarget, settle);
             roll.Step(RollFrequency, 0.5f, dt);
+            punch.Step(PunchFrequency, 0.62f, dt);
 
             trauma = Mathf.Max(0f, trauma - feel.shakeFalloff * trauma * dt - 0.05f * dt);
             float t = Time.time * feel.shakeFrequency;
@@ -186,7 +199,7 @@ namespace CalmBreach
         void ApplyRotation(Vector3 shake)
         {
             body.rotation = Quaternion.Euler(0f, yaw, 0f);
-            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x, recoilCurrent.y + shake.y, shake.z + roll.Value.z + tilt + bobRoll - lean * Game.I.feel.leanAngle);
+            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x + punch.Value.x, recoilCurrent.y + shake.y + punch.Value.y, shake.z + punch.Value.z + roll.Value.z + tilt + bobRoll - lean * Game.I.feel.leanAngle);
         }
 
         static float Noise(float seed, float t) => Mathf.PerlinNoise(seed, t) * 2f - 1f;

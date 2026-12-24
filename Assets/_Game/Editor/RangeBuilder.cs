@@ -989,6 +989,8 @@ namespace CalmBreach.EditorTools
             game.hud.look = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Game/UI/Oberflaeche.uss");
             game.hud.menuBlur = BuildMenuBlur(root.transform);
             game.hud.focusLook = BuildFocusLook(root.transform);
+            game.hud.hurtLook = BuildHurtLook(root.transform);
+            game.hud.bloodColor = Palette.Blood * 0.8f;
             game.hud.textColor = Palette.Cream;
             game.hud.accentColor = Palette.Amber;
 
@@ -1033,6 +1035,32 @@ namespace CalmBreach.EditorTools
             var volume = Empty(parent, "Fokusbild").gameObject.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 5f;
+            volume.weight = 0f;
+            volume.sharedProfile = profile;
+            return volume;
+        }
+
+        /// <summary>Nach einem eigenen Treffer: kurz unscharf, blass und am Rand dunkler. Kein Rot.</summary>
+        static Volume BuildHurtLook(Transform parent)
+        {
+            const string path = "Assets/_Game/Art/Treffer.asset";
+            AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            Override<Vignette>(profile, v => { v.color.Override(Palette.Hex("0E0A08")); v.intensity.Override(0.46f); v.smoothness.Override(0.6f); });
+            Override<ColorAdjustments>(profile, c => { c.saturation.Override(-52f); c.contrast.Override(14f); c.postExposure.Override(-0.18f); });
+            Override<ChromaticAberration>(profile, c => c.intensity.Override(0.55f));
+            Override<LensDistortion>(profile, l => l.intensity.Override(-0.12f));
+            Override<DepthOfField>(profile, d =>
+            {
+                d.mode.Override(DepthOfFieldMode.Gaussian);
+                d.gaussianStart.Override(0.6f);
+                d.gaussianEnd.Override(5f);
+                d.gaussianMaxRadius.Override(1.1f);
+            });
+            var volume = Empty(parent, "Trefferbild").gameObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 6f;
             volume.weight = 0f;
             volume.sharedProfile = profile;
             return volume;

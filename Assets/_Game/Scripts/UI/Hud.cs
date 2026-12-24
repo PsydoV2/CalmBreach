@@ -14,6 +14,8 @@ namespace CalmBreach
         public StyleSheet look;
         [Tooltip("Macht den Hintergrund im Menü unscharf")] public Volume menuBlur;
         [Tooltip("Bildwirkung der Zeitlupe")] public Volume focusLook;
+        [Tooltip("Bildwirkung nach eigenen Treffern")] public Volume hurtLook;
+        [Tooltip("Farbe der Spritzer am Visier")] public Color bloodColor = new Color(0.4f, 0.03f, 0.04f);
         [Header("Farben")]
         public Color textColor = Color.white;
         public Color accentColor = Color.yellow;
@@ -32,6 +34,8 @@ namespace CalmBreach
         ThinBar focus, health;
         VisualElement edge;
         ThreatRing threats;
+        VisorSpatter spatter;
+        float hurtWeight, hurtSpeed;
         VisualElement goals;
         Label enemiesLeft, hostagesFree;
         Label[] objectives;
@@ -173,6 +177,7 @@ namespace CalmBreach
             if (!(onMission && Game.I.mission.Training)) tipsFade.Show(TipTime);
             edge = Ui.Still("screen");
             edge.style.backgroundImage = EdgeTexture();
+            spatter = new VisorSpatter { color = bloodColor };
             playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt);
             overview = onMission ? new Overview(Game.I.mission) : null;
             if (onMission) playing.Add(overview);
@@ -190,11 +195,15 @@ namespace CalmBreach
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, result);
+            root.Holding(edge, spatter, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, result);
             foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, result }) Ui.Open(screen, false);
             menuFocus = new MenuFocus(root);
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
-            if (player.health != null) player.health.Hurt += threats.AddHit;
+            if (player.health != null)
+            {
+                player.health.Hurt += threats.AddHit;
+                player.health.Hurt += Spatter;
+            }
         }
 
         void OnDisable()
@@ -202,10 +211,21 @@ namespace CalmBreach
             settings?.Close();
             overview?.Release();
             lesson?.Release();
-            if (player != null && player.health != null) player.health.Hurt -= threats.AddHit;
+            if (player != null && player.health != null)
+            {
+                player.health.Hurt -= threats.AddHit;
+                player.health.Hurt -= Spatter;
+            }
             if (edgeTexture != null) Destroy(edgeTexture);
             if (lensTexture != null) Destroy(lensTexture);
         }
+
+        /// <summary>Spritzer am Visier, die gerade zu sehen sind.</summary>
+        public int VisorDrops => spatter.Drops;
+        /// <summary>Stärke der Bildwirkung nach einem Treffer, 0 bis 1.</summary>
+        public float HurtLook => hurtLook != null ? hurtLook.weight : 0f;
+
+        void Spatter(Vector3 from) => spatter.Splash(player.look.cam.transform, from, player.health.Shock * Game.I.feel.hurtSpatter * Mathf.Min(1f, Game.I.feel.bloodAmount));
 
         Texture2D edgeTexture, lensTexture;
 
@@ -380,6 +400,11 @@ namespace CalmBreach
             float fit = player.health != null ? player.health.Value : 1f;
             health.Set(fit);
             if (fit < 0.995f) healthFade.Show(0.6f);
+            // Kurz unscharf und blass, danach bleibt nur ein Hauch, solange er angeschlagen ist. Nichts blinkt.
+            float shock = player.health != null ? Mathf.Max(player.health.Shock, 0.3f * Mathf.InverseLerp(0.5f, 0.1f, fit)) : 0f;
+            hurtWeight = Mathf.SmoothDamp(hurtWeight, shock, ref hurtSpeed, shock > hurtWeight ? 0.03f : 0.16f, Mathf.Infinity, dt + 1e-6f);
+            if (hurtLook != null) hurtLook.weight = hurtWeight < 0.01f ? 0f : hurtWeight * Game.I.feel.hurtLook;
+            spatter.Refresh(clock.PlayerDelta);
             float dark = (1f - fit) * 0.85f;
             edge.style.opacity = Mathf.MoveTowards(edge.resolvedStyle.opacity, dark, dt * 1.5f);
 

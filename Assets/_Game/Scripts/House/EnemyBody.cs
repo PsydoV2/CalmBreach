@@ -58,6 +58,30 @@ namespace CalmBreach
         float tilt, tiltSpeed;
         float reloadClock = ReloadTime, throwClock = ThrowTime;
         Action release;
+        // Schmerz nach einem Treffer und ein verletztes Bein (rechts, links)
+        float painClock = 1f, painTime = 1f;
+        Transform soreLeg;
+        readonly float[] limp = new float[2];
+
+        /// <summary>Krümmt sich gerade unter einem Treffer, 0 bis 1.</summary>
+        public float Pain => Curve.Window(0f, 0.14f, 0.45f, 1f, painClock / painTime);
+        /// <summary>1 = gesund, mit verletztem Bein langsamer.</summary>
+        public float Stride => 1f - 0.22f * Mathf.Max(limp[0], limp[1]);
+        public bool Limping => Mathf.Max(limp[0], limp[1]) > 0f;
+
+        /// <summary>Getroffen: krümmt sich, fasst an die Wunde und humpelt danach, wenn es ein Bein war.</summary>
+        public void Suffer(float seconds)
+        {
+            painClock = 0f;
+            painTime = Mathf.Max(0.3f, seconds);
+            soreLeg = null;
+            for (int i = 0; i < legs.Length; i++)
+            {
+                if (legs[i] != dummy.WoundBone) continue;
+                limp[i % 2] = 1f;
+                soreLeg = legs[i % 2];
+            }
+        }
 
         public bool Kneeling { get; set; }
         public bool Hiding { get; set; }
@@ -78,6 +102,8 @@ namespace CalmBreach
         public float AimBlend => aim;
         /// <summary>Waagerechte Blickrichtung des Kopfes. Der Knochen selbst wird jedes Bild kurz auf seine Grundhaltung gesetzt.</summary>
         public Vector3 Gaze { get; private set; }
+        /// <summary>Vordere Hand im letzten Bild. Wie der Kopf stehen auch die Arme zwischendurch kurz in Grundhaltung.</summary>
+        public Vector3 FrontHand { get; private set; }
 
         void Start()
         {
@@ -143,6 +169,7 @@ namespace CalmBreach
             Glide(1, Offering, 0.24f);
             Glide(2, Captive != null, 0.2f);
             StepReload(dt);
+            painClock = Mathf.Min(painTime, painClock + dt);
             tilt = Mathf.SmoothDamp(tilt, Tilt, ref tiltSpeed, 0.11f, Mathf.Infinity, dt);
 
             var moved = transform.position - lastPosition;
@@ -169,22 +196,28 @@ namespace CalmBreach
             joints[0] += 54f * foot;
             joints[1] -= 26f * foot;
             joints[4] -= 7f * foot + 9f * ways[1];
+            float pain = Pain, buckle = soreLeg != null ? pain : 0f, sink = 0.13f * buckle, favour = 0f;
             float free = 1f - Mathf.Max(k, s, ways[0]), walk = pace * free, step = shuffle * free;
             for (int side = 0; side < 2; side++)
             {
                 float swing = phase + side * Mathf.PI;
                 // Die Beine schwingen dorthin, wohin er wirklich geht: vor, zurück oder zur Seite.
                 float reach = Mathf.Sin(swing), lift = Mathf.Max(0f, Mathf.Cos(swing));
-                float hip = joints[side * 2] + reach * 30f * walk * heading.z + lift * (13f * walk * (1f - Mathf.Abs(heading.z)) + 17f * step);
+                // Das verletzte Bein bleibt angewinkelt, macht kurze Schritte und knickt unter dem Gewicht ein.
+                float sore = limp[side] * free, stance = Mathf.Max(0f, -Mathf.Cos(swing)) * sore * walk;
+                reach *= 1f - 0.45f * sore;
+                sink += 0.055f * stance;
+                favour += (side == 0 ? 8f : -8f) * stance;
+                float hip = joints[side * 2] + (13f * pain + 24f * buckle + 7f * sore) * free + reach * 30f * walk * heading.z + lift * (13f * walk * (1f - Mathf.Abs(heading.z)) + 17f * step);
                 dummy.Pose[legIndex[side]] = Quaternion.Euler(0f, 0f, -reach * 17f * walk * heading.x) * Quaternion.Euler(hip, 0f, 0f);
-                dummy.Pose[legIndex[side + 2]] = Quaternion.Euler(joints[side * 2 + 1] - lift * (48f * walk + 34f * step), 0f, 0f);
+                dummy.Pose[legIndex[side + 2]] = Quaternion.Euler(joints[side * 2 + 1] - (26f * pain + 48f * buckle + 14f * sore) * free - lift * (48f * walk + 34f * step), 0f, 0f);
             }
             // Stehend verlagert er langsam das Gewicht, beim Anlaufen und Bremsen geht der Oberkörper mit.
             float rest = (1f - pace) * free, time = Time.time * 0.55f + seed;
             var lag = Vector3.ClampMagnitude(velocity - trailing, 2f);
-            dummy.Pose[chestIndex] = Quaternion.Euler(joints[4] - 5f * aim - 4f * walk * heading.z - 5f * lag.z + Mathf.Sin(time * 1.7f) * 0.8f * rest,
-                Mathf.Sin(phase) * 4f * walk * Mathf.Abs(heading.z) + Mathf.Sin(time) * 2.2f * rest * (1f - 0.7f * aim), 4.5f * lag.x + Mathf.Sin(time * 0.8f + 1f) * 1.4f * rest + 24f * tilt);
-            dummy.Drop = joints[5] + 0.022f * walk * (1f - Mathf.Cos(phase * 2f));
+            dummy.Pose[chestIndex] = Quaternion.Euler(joints[4] - 17f * pain - 12f * buckle - 5f * aim - 4f * walk * heading.z - 5f * lag.z + Mathf.Sin(time * 1.7f) * 0.8f * rest,
+                Mathf.Sin(phase) * 4f * walk * Mathf.Abs(heading.z) + Mathf.Sin(time) * 2.2f * rest * (1f - 0.7f * aim), 4.5f * lag.x + Mathf.Sin(time * 0.8f + 1f) * 1.4f * rest + 24f * tilt + favour);
+            dummy.Drop = joints[5] + (sink + 0.05f * pain) * free + 0.022f * walk * (1f - Mathf.Cos(phase * 2f));
         }
 
         void Lean(Vector3 world, float dt)
@@ -273,8 +306,12 @@ namespace CalmBreach
                 float swing = throwClock / ThrowTime;
                 support = Vector3.Lerp(support, chest.TransformPoint(ThrowHand.At(swing)), Curve.Window(0f, 0.12f, 0.72f, 1f, swing));
             }
+            // Die vordere Hand fasst an die Wunde, die andere hält die Waffe.
+            if (!hugs && !Reloading && !Throwing && painClock < painTime && dummy.WoundBone != null && dummy.WoundBone != dummy.arms[1] && dummy.WoundBone != dummy.arms[3])
+                support = Vector3.Lerp(support, soreLeg != null ? soreLeg.TransformPoint(0f, -0.1f, -0.1f) : dummy.WoundPoint + forward * 0.03f, Pain);
             Reach(0, gun.TransformPoint(grip), 1f);
             Reach(1, support, 1f - stun);
+            FrontHand = dummy.arms[3].TransformPoint(0f, -0.3f, 0f);
             // Gibt er auf, gehen die Hände genau von hier aus nach oben.
             for (int side = 0; side < 2; side++) hands[side] = chest.InverseTransformPoint(dummy.arms[side + 2].TransformPoint(0f, -0.3f, 0f));
         }

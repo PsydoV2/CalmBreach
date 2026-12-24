@@ -44,6 +44,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f6db9c9a158e71488a69ade3e0ac250, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CalmBreach::CalmBreach.FxDirector
+  splashMeshes:
+  - {fileID: 4300000, guid: aad1bf0478d4ddf4b80b538d961551a6, type: 2}
+  - {fileID: 4300000, guid: e984867393b564242b434a638ba215f1, type: 2}
+  - {fileID: 4300000, guid: c94c681f2df2c164ebcf43f52e5ca5c8, type: 2}
+  - {fileID: 4300000, guid: c8f4af3304106a04f9e58c9acf4966e3, type: 2}
+  puddleMeshes:
+  - {fileID: 4300000, guid: 807733c8a88bb504e8e6e0633a05c56b, type: 2}
+  - {fileID: 4300000, guid: 91c7ec49918eecd40a2e6f584717cfdc, type: 2}
+  - {fileID: 4300000, guid: 2ead7d57836d1de41b07cdec40699114, type: 2}
+  runMesh: {fileID: 4300000, guid: ee1ac41f3accc2a43bab4e08f8a766e7, type: 2}
   puffMesh: {fileID: 4300000, guid: c2f5c3e162224c94a95ec73b836fe137, type: 2}
   shardMesh: {fileID: 4300000, guid: 9773422bbc34d9b4c9667d1e709706aa, type: 2}
   sparkMesh: {fileID: 4300000, guid: 06ee6bb0deff20343a25920c4ed7509d, type: 2}
@@ -54,18 +64,18 @@ MonoBehaviour:
   scorchPrefab: {fileID: 6817431440070029874, guid: ac3ad378e103d624f98d74c4801fda37, type: 3}
   scorchSize: 0.6
   splatMeshes:
-  - {fileID: 4300000, guid: 8c0d23e5f15cdca488554b9b013afd84, type: 2}
-  - {fileID: 4300000, guid: 16e9a397d906aba4c9d5c559aa18efee, type: 2}
-  - {fileID: 4300000, guid: 824be98bcdda6f640a962939db4562e5, type: 2}
-  - {fileID: 4300000, guid: 59097592daff453419c34d1d400ab138, type: 2}
-  - {fileID: 4300000, guid: 682320dfdf0b5dc45bc882e4c018586e, type: 2}
+  - {fileID: 4300000, guid: 27f899ff35f17dc4ba5a783117e4272a, type: 2}
+  - {fileID: 4300000, guid: 9719769d4f05f5a4695490c52ca84f68, type: 2}
+  - {fileID: 4300000, guid: a3b355e64b6f9a74a888a101d1106f6c, type: 2}
+  - {fileID: 4300000, guid: 8d62ec63d12636548b42f879719348d0, type: 2}
+  - {fileID: 4300000, guid: 96dd4ad35c52a664baebcd2a022672dc, type: 2}
   dropMesh: {fileID: 4300000, guid: b3f8b3b5d0b2cd1469a4bd962860528b, type: 2}
   tracerPrefab: {fileID: 7307123655696733220, guid: 6228ad6012a084c4a970fb7f6de46229, type: 3}
   casingPrefab: {fileID: 377534735716505087, guid: c7adc8864bbcbda47b16a943252c7bd4, type: 3}
   rawWood: {fileID: 2100000, guid: dd9b160c390572a47b2b243751a20384, type: 2}
   dustColor: {r: 0.92156863, g: 0.8509804, b: 0.7372549, a: 1}
   smokeColor: {r: 0.8117647, g: 0.7764706, b: 0.7294118, a: 1}
-  bloodColor: {r: 0.5568628, g: 0.05882353, b: 0.078431375, a: 1}
+  bloodColor: {r: 0.49411765, g: 0.039215688, b: 0.050980393, a: 1}
   sparkColor: {r: 4, g: 3.0431373, b: 1.4117647, a: 4}
   dustCloud: {fileID: 1021521216521696910, guid: ad678e72077045743bef617b5def0aa2, type: 3}
 --- !u!1 &1585079883376223232
@@ -105,6 +115,7 @@ Transform:
   - {fileID: 5212668813888609975}
   - {fileID: 5386361700244413170}
   - {fileID: 2047073240525734768}
+  - {fileID: 2115871404930952382}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6939004708390426089
@@ -391,6 +402,58 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &5502628140075341012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2115871404930952382}
+  - component: {fileID: 4553967071932770090}
+  m_Layer: 0
+  m_Name: Trefferbild
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2115871404930952382
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5502628140075341012}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5042887306989687158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4553967071932770090
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5502628140075341012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 6
+  blendDistance: 0
+  weight: 0
+  sharedProfile: {fileID: 11400000, guid: 81dd9c050cf56cc45a1a5d2f333d41a0, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!1 &6395834483716162669
 GameObject:
   m_ObjectHideFlags: 0
@@ -532,6 +595,8 @@ MonoBehaviour:
   look: {fileID: 7433441132597879392, guid: 1c2b7351e37e81f42adc1b8510fc2354, type: 3}
   menuBlur: {fileID: 5244485636792748651}
   focusLook: {fileID: 6323153844074276580}
+  hurtLook: {fileID: 4553967071932770090}
+  bloodColor: {r: 0.39529413, g: 0.03137255, b: 0.040784314, a: 0.8}
   textColor: {r: 0.9647059, g: 0.9019608, b: 0.78431374, a: 1}
   accentColor: {r: 0.9607843, g: 0.7176471, b: 0.23137255, a: 1}
   hurtColor: {r: 0.96, g: 0.45, b: 0.32, a: 1}

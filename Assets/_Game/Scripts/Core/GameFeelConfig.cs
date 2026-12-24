@@ -117,6 +117,10 @@ namespace CalmBreach
         [Feel("Gehör", 0f, 2f, "0 = Gegner hören nichts")] public float enemyHearing = 1f;
 
         [Header("Gesundheit")]
+        [Feel("Treffer: Stoß im Blick (Grad)", 0f, 15f, "Der Kopf schlägt vom Schützen weg")] public float hurtPunch = 7f;
+        [Feel("Treffer: Bildwirkung", 0f, 1f, "Kurz unscharf und blass")] public float hurtLook = 0.85f;
+        [Feel("Treffer: Spritzer am Visier", 0f, 2f, "0 = aus. Verblassen von selbst")] public float hurtSpatter = 1f;
+        [Feel("Treffer: dumpfes Gehör", 0f, 1f)] public float hurtMuffle = 0.45f;
         [Feel("Pause bis zur Erholung (s)", 0f, 10f)] public float healthDelay = 3f;
         [Feel("Erholung (s)", 0.5f, 15f, "Von fast nichts bis voll")] public float healthTime = 4f;
 

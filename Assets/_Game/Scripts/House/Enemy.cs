@@ -147,7 +147,9 @@ namespace CalmBreach
                 if (duty == Duty.Heraus) Hide(Random.Range(0.8f, 1.6f));
             }
             shotsLeft = 0;
-            readyAt = Mathf.Max(readyAt, Time.time + 0.5f * Mission.Challenge.Reaction);
+            float pause = 0.5f * Mission.Challenge.Reaction;
+            readyAt = Mathf.Max(readyAt, Time.time + pause);
+            body.Suffer(pause + 0.45f);
         }
 
         /// <summary>
@@ -398,7 +400,7 @@ namespace CalmBreach
             if (!Searching) voice.Say(Sounds.voiceMove, 0.35f);
             Searching = true;
             searchUntil = Time.time + 15f;
-            agent.speed = Mission.Challenge.Pace;
+            agent.speed = Mission.Challenge.Pace * body.Stride;
             agent.isStopped = false;
             agent.SetPath(path);
             return true;
@@ -650,7 +652,7 @@ namespace CalmBreach
         void Walk(Vector3 to, float speed)
         {
             if (!agent.isOnNavMesh) return;
-            agent.speed = speed;
+            agent.speed = speed * body.Stride;
             agent.isStopped = false;
             agent.SetDestination(to);
         }
