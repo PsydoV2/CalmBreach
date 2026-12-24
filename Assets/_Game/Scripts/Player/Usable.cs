@@ -21,6 +21,8 @@ namespace CalmBreach
         public abstract string UseHint { get; }
         /// <summary>Hierhin muss man schauen. Von hier zum Auge muss freie Sicht sein.</summary>
         public abstract Vector3 UsePoint { get; }
+        /// <summary>So genau muss man hinschauen, 1 ist genau darauf.</summary>
+        public virtual float Facing => 0.55f;
         /// <summary>0 bis 1.</summary>
         public abstract float Progress { get; }
         /// <summary>Wird bei gehaltener Taste jedes Bild aufgerufen.</summary>

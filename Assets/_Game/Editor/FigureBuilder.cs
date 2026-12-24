@@ -24,11 +24,15 @@ namespace CalmBreach.EditorTools
             return figure.GetComponent<TargetDummy>();
         }
 
+        /// <summary>Zielperson: Bordeauxrote Jacke, kein Hut, keine Weste. Schon von Weitem kein Bewacher.</summary>
+        static Enemy BuildTargetPersonPrefab() => BuildEnemyPrefab("Gegner Zielperson", false, false, true);
+
         /// <summary>armored = Helm und schwere Weste. Hält auf die Brust einen Treffer mehr aus, ein Kopftreffer genügt weiter.</summary>
-        static Enemy BuildEnemyPrefab(string label, bool rifle, bool armored = false)
+        static Enemy BuildEnemyPrefab(string label, bool rifle, bool armored = false, bool person = false)
         {
             var root = new GameObject(label);
-            var dummy = Mount(root, Figure("Figur", jacket, jacketDark, trousers, coral, armored ? new[] { "Zielmarke", "Holster", "Pistolengriff", "Mütze", "Mützenbund", "Weste vorn", "Weste hinten", "Funkgerät", "Antenne" } : rifle ? new[] { "Zielmarke", "Holster", "Pistolengriff" } : new[] { "Zielmarke", "Rucksack", "Magazintasche", "Lasche" }));
+            var wine = Palette.Lit("Jacke Zielperson", Palette.Hex("7B2F45"), 0.1f);
+            var dummy = Mount(root, person ? Figure("Figur", wine, Palette.Lit("Jacke Zielperson dunkel", Palette.Hex("54202F"), 0.1f), black, Palette.Lit("Haar grau", Palette.Hex("B9B4AC"), 0.1f), Civil) : Figure("Figur", jacket, jacketDark, trousers, coral, armored ? new[] { "Zielmarke", "Holster", "Pistolengriff", "Mütze", "Mützenbund", "Weste vorn", "Weste hinten", "Funkgerät", "Antenne" } : rifle ? new[] { "Zielmarke", "Holster", "Pistolengriff" } : new[] { "Zielmarke", "Rucksack", "Magazintasche", "Lasche" }));
 
             if (armored)
             {
@@ -54,7 +58,17 @@ namespace CalmBreach.EditorTools
             agent.angularSpeed = 0f;
             agent.stoppingDistance = 0.05f;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            agent.areaMask = NavMesh.AllAreas & ~(1 << NavMeshHolder.Outside);
             agent.enabled = false;
+
+            // Kabelbinder an den Handgelenken, erst nach der Festnahme zu sehen
+            var ties = BonesOf(dummy, "Unterarm links", "Unterarm rechts").Select(arm =>
+            {
+                var tie = Empty(arm, "Kabelbinder");
+                Part(tie, "Band", MeshFactory.Box(new Vector3(0.104f, 0.02f, 0.112f), 0.007f), cream, new Vector3(0f, -0.248f, 0f));
+                Part(tie, "Schloss", MeshFactory.Box(new Vector3(0.026f, 0.03f, 0.02f), 0.005f), cream, new Vector3(0f, -0.248f, 0.06f));
+                return tie.gameObject;
+            }).ToArray();
 
             var weapon = rifle ? BuildEnemyRifle(root.transform) : BuildEnemyPistol(root.transform);
             var body = root.AddComponent<EnemyBody>();
@@ -63,12 +77,16 @@ namespace CalmBreach.EditorTools
             body.supportGrip = rifle ? new Vector3(0f, -0.01f, 0.3f) : new Vector3(0.025f, -0.075f, 0.015f);
             body.hold = rifle ? new Vector3(-0.13f, 0.4f, -0.27f) : new Vector3(-0.04f, 0.43f, -0.46f);
             body.legs = BonesOf(dummy, "Oberschenkel links", "Oberschenkel rechts", "Unterschenkel links", "Unterschenkel rechts");
+            body.oneHanded = !rifle;
+            body.ties = ties;
 
             var enemy = root.AddComponent<Enemy>();
             enemy.dummy = dummy;
             enemy.body = body;
             enemy.gun = weapon;
             enemy.agent = agent;
+            enemy.evasive = person;
+            root.AddComponent<Arrest>().enemy = enemy;
             enemy.places = enemy.patrol = enemy.covers = new Transform[0];
 
             MeshMerger.Merge(root, label);
@@ -156,6 +174,19 @@ namespace CalmBreach.EditorTools
             var hostage = root.AddComponent<Hostage>();
             hostage.dummy = dummy;
             hostage.legs = BonesOf(dummy, "Oberschenkel links", "Oberschenkel rechts", "Unterschenkel links", "Unterschenkel rechts");
+
+            var agent = root.AddComponent<NavMeshAgent>();
+            agent.radius = 0.25f;
+            agent.height = 1.8f;
+            agent.acceleration = 9f;
+            agent.angularSpeed = 0f;
+            agent.stoppingDistance = 0.08f;
+            agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            agent.enabled = false;
+            var escort = root.AddComponent<Escort>();
+            escort.hostage = hostage;
+            escort.agent = agent;
+            hostage.escort = escort;
 
             // Seile um Brust und Oberarme: Gefesselte sind auf den ersten Blick keine Gegner.
             var ropes = Empty(dummy.chest, "Fesseln");

@@ -148,6 +148,9 @@ namespace CalmBreach
             if (Alive) stunnedUntil = Mathf.Max(stunnedUntil, Time.time + seconds);
         }
 
+        /// <summary>Wieder bei Sinnen, die Haltung blendet weich zurück.</summary>
+        public void Recover() => stunnedUntil = 0f;
+
         public void OnBoneCollision(Collision collision)
         {
             if (Alive || Time.time < nextThud || collision.relativeVelocity.sqrMagnitude < 4f) return;

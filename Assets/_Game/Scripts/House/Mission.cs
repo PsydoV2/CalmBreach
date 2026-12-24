@@ -29,7 +29,9 @@ namespace CalmBreach
         public Insertion insertion;
         [Tooltip("Mehr Plätze als Geiseln: Jeder Anlauf verteilt sie neu")] public Transform[] hostageSpots;
 
-        float endAt = float.PositiveInfinity;
+        const float TakeOverTime = 9f;
+
+        float endAt = float.PositiveInfinity, calmSince = float.PositiveInfinity;
         float nextAttack;
         bool started;
 
@@ -50,7 +52,16 @@ namespace CalmBreach
         /// <summary>Faktor auf die Zeit bis zum Bemerken. Geduckt, schleichend, im Dunkeln und im Nebel fällt man später auf.</summary>
         public float Hidden(float distance) => sky.Concealment(distance, Shining) * (player.motor.Stance == Stance.Stehend ? 1f : player.motor.Stance == Stance.Geduckt ? 1.35f : 1.8f) * (player.motor.Sneaking ? 1.25f : 1f);
 
-        public int EnemiesLeft => enemies.Count(e => e.Alive);
+        public int EnemiesLeft => enemies.Count(e => e.Alive && !e.Arrested);
+        /// <summary>Wer noch kämpfen könnte. Aufgegebene zählen nicht mehr dazu.</summary>
+        public int Fighting => enemies.Count(e => e.Alive && !e.Surrendered);
+        public int Arrests => enemies.Count(e => e.Alive && e.Arrested);
+        /// <summary>Erschossen, nachdem sie aufgegeben hatten.</summary>
+        public int ShotYielded { get; private set; }
+        /// <summary>Lebende, die draußen sind. Nach dem Einsatz auch alle, die dann in Ruhe hinausgehen.</summary>
+        public int HostagesSafe => hostages.Count(h => h.Free && h.dummy.Alive && (h.escort.Safe || Outcome == Outcome.Geschafft));
+        /// <summary>Startplatz am Fahrzeug, hierhin kommen die Geiseln.</summary>
+        public Vector3 Exit { get; private set; }
         public int HostagesFree => hostages.Count(h => h.Free);
         /// <summary>Weitere Ziele, in jedem Einsatz andere.</summary>
         public Objective[] Objectives { get; private set; } = new Objective[0];
@@ -86,6 +97,8 @@ namespace CalmBreach
 
         void Awake()
         {
+            Exit = player.transform.position;
+            ThreatDice = Random.value;
             Objectives = FindObjectsByType<Objective>().OrderBy(o => o.Label).ToArray();
             Doorways = FindObjectsByType<Door>().Select(d => new Doorway(d)).ToArray();
             if (hostageSpots == null || hostageSpots.Length < hostages.Length) return;
@@ -115,12 +128,24 @@ namespace CalmBreach
             if (!Game.I.hud.MenuOpen) Seconds += Time.unscaledDeltaTime;
 
             if (health.Down || Objectives.Any(o => o.Failed && o.Critical)) End(Outcome.Abgebrochen);
-            else if (EnemiesLeft == 0 && Objectives.All(o => o.Done || o.Failed) && hostages.All(h => h.Free || !h.dummy.Alive))
+            else if (AllSettled)
             {
+                // Wer nur noch kniet und wartet, den übernehmen nach einer ruhigen Weile die Kollegen.
+                if (float.IsPositiveInfinity(calmSince)) calmSince = Time.time;
+                if (EnemiesLeft > 0)
+                {
+                    if (Time.time < calmSince + TakeOverTime) return;
+                    foreach (var enemy in enemies)
+                        if (enemy.Surrendered && !enemy.Arrested) enemy.Arrest();
+                }
                 if (float.IsPositiveInfinity(endAt)) endAt = Time.unscaledTime + EndDelay;
                 if (Time.unscaledTime >= endAt) End(Outcome.Geschafft);
             }
         }
+
+        /// <summary>Niemand kämpft mehr, alle Lebenden sind frei und damit auf dem Weg nach draußen, jedes Ziel ist entschieden.</summary>
+        bool AllSettled => Fighting == 0 && hostages.All(h => h.Free || !h.dummy.Alive)
+            && Objectives.All(o => o.Done || o.Failed || o is ArrestTarget { person: { Surrendered: true } });
 
         void End(Outcome outcome)
         {
@@ -132,7 +157,11 @@ namespace CalmBreach
         public void CountShot(HitResult result)
         {
             Shots++;
-            if (result == HitResult.None) return;
+            if (result == HitResult.None)
+            {
+                foreach (var enemy in enemies) enemy.Startle();
+                return;
+            }
             Hits++;
             if (result == HitResult.Head || result == HitResult.HeadKill) Headshots++;
         }
@@ -152,6 +181,9 @@ namespace CalmBreach
                 if (distance > radius * 0.6f && Physics.Linecast(point + Vector3.up * 0.1f, enemy.Head, WallMask, QueryTriggerInteraction.Ignore)) continue;
                 enemy.Hear(point, radius > 10f);
             }
+            if (radius < 20f) return;
+            foreach (var hostage in hostages)
+                if (Vector3.Distance(hostage.transform.position, point) < radius) hostage.escort.Duck();
         }
 
         /// <summary>Wer in Sichtweite steht, weiß sofort Bescheid. Nebenan hört man den Ruf und sieht nach.</summary>
@@ -172,6 +204,7 @@ namespace CalmBreach
         /// <summary>Wer es sieht, ist gewarnt. Der Nächste ruft nach Hilfe.</summary>
         public void Fallen(Enemy fallen)
         {
+            if (fallen.Surrendered) ShotYielded++;
             down.Add(fallen);
             foreach (var enemy in enemies)
                 if (enemy != fallen && enemy.Alive && enemy.isActiveAndEnabled && Vector3.Distance(enemy.Head, fallen.Head) < 11f && Sight.Clear(enemy.Head, fallen.Head)) enemy.Hear(fallen.Head, true, true);
@@ -188,7 +221,7 @@ namespace CalmBreach
         }
 
         Enemy Witness(Vector3 point, float reach, Enemy except) => enemies
-            .Where(e => e != except && e.Alive && e.isActiveAndEnabled && !e.dummy.Stunned && Vector3.Distance(e.Head, point) < reach && Sight.Clear(e.Head, point))
+            .Where(e => e != except && e.Alive && !e.Surrendered && e.isActiveAndEnabled && !e.dummy.Stunned && Vector3.Distance(e.Head, point) < reach && Sight.Clear(e.Head, point))
             .OrderBy(e => Vector3.Distance(e.Head, point)).FirstOrDefault();
 
         /// <summary>Nur wenige schießen gleichzeitig, und nie zwei im selben Moment los.</summary>
@@ -201,6 +234,25 @@ namespace CalmBreach
 
         /// <summary>Nie rennen alle auf einmal los. Auf höheren Stufen sind es mehr.</summary>
         public bool MaySearch(Enemy asking) => enemies.Count(e => e != asking && e.Alive && e.isActiveAndEnabled && e.Searching) <= Challenge.ExtraShooters;
+
+        /// <summary>Höchstens einer je Einsatz bedroht eine Geisel, und meistens keiner.</summary>
+        public bool MayThreaten => ThreatDice < Challenge.Threat;
+        /// <summary>0 bis 1, zu Beginn gewürfelt. Danach 2: kein weiteres Mal.</summary>
+        public float ThreatDice { get; set; }
+
+        /// <summary>Geschlossene Tür direkt vor jemandem, der in diese Richtung geht.</summary>
+        public Door ShutAhead(Vector3 at, Vector3 way)
+        {
+            foreach (var doorway in Doorways)
+            {
+                if (doorway.Door.Open) continue;
+                var to = doorway.Center - at;
+                if (Mathf.Abs(to.y - 1f) > 1.2f) continue;
+                to.y = 0f;
+                if (to.magnitude < 1.15f && Vector3.Dot(way, to.normalized) > 0.3f) return doorway.Door;
+            }
+            return null;
+        }
 
         public bool Taken(Transform place, Enemy asking) => enemies.Any(e => e != asking && e.Alive && e.Cover == place);
 

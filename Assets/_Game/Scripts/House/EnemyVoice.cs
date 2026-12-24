@@ -28,6 +28,7 @@ namespace CalmBreach
         public bool Say(AudioClip[] lines, float chance = 1f)
         {
             var mission = Game.I.mission;
+            if (lines == null || lines.Length == 0) return false;
             if (!owner.Alive || Time.time < next || Time.time < mission.VoicesFreeAt || Random.value > chance) return false;
             Speak(lines[Random.Range(0, lines.Length)], 1f);
             next = Time.time + OwnGap;
@@ -40,6 +41,16 @@ namespace CalmBreach
         {
             later = lines;
             laterAt = Time.time + delay;
+        }
+
+        /// <summary>Wichtiger Ruf: bricht den eigenen Satz ab und wartet nur, bis kein anderer mehr redet.</summary>
+        public void Insist(AudioClip[] lines)
+        {
+            float free = Game.I.mission.VoicesFreeAt;
+            if (Speaking) Game.I.mission.VoicesFreeAt = free = Time.time;
+            Hush();
+            next = 0f;
+            if (!Say(lines)) SayLater(lines, Mathf.Clamp(free - Time.time, 0f, 2.5f) + 0.05f);
         }
 
         /// <summary>Schmerzlaut, geht immer vor.</summary>

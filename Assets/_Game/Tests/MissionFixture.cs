@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.TestTools;
 
 namespace CalmBreach.Tests
 {
@@ -13,6 +14,14 @@ namespace CalmBreach.Tests
         protected static Mission Mission => Game.I.mission;
         protected static GameFeelConfig Feel => Game.I.feel;
         protected PlayerHealth Health => Player.health;
+
+        /// <summary>Geiselnahmen gibt es nur in Tests, die sie wollen.</summary>
+        [UnitySetUp]
+        public IEnumerator NoThreat()
+        {
+            if (Game.I.mission != null) Mission.ThreatDice = 1f;
+            yield break;
+        }
 
         protected void Stand(float x, float z, Vector3 lookAt, float floor = 0f)
         {

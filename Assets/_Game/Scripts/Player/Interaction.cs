@@ -85,12 +85,12 @@ namespace CalmBreach
         void Find(bool held)
         {
             // Beim Halten bleibt die Auswahl, auch wenn der Blick kurz abschweift.
-            if (thing != null && (!thing.isActiveAndEnabled || !thing.Ready || !InReach(thing, held ? -0.2f : 0.55f, out _))) thing = null;
+            if (thing != null && (!thing.isActiveAndEnabled || !thing.Ready || !InReach(thing, held ? -0.2f : thing.Facing, out _))) thing = null;
             if (thing == null)
             {
                 float best = 0f;
                 foreach (var candidate in Usable.All)
-                    if (candidate.Ready && InReach(candidate, 0.55f, out float facing) && facing > best) { thing = candidate; best = facing; }
+                    if (candidate.Ready && InReach(candidate, candidate.Facing, out float facing) && facing > best) { thing = candidate; best = facing; }
             }
 
             door = null;

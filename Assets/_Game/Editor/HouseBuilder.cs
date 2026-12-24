@@ -70,6 +70,7 @@ namespace CalmBreach.EditorTools
             BuildEnemyPrefab("Gegner Gewehr", true);
             BuildEnemyPrefab("Gegner Pistole", false);
             BuildEnemyPrefab("Gegner Gepanzert", true, true);
+            BuildTargetPersonPrefab();
             BuildHostagePrefab("Geisel Petrol", Palette.Lit("Hemd Petrol", Palette.Hex("4FA39A"), 0.05f), Palette.Lit("Hemd Petrol dunkel", Palette.Hex("3C7F78"), 0.05f), navy, leather);
             BuildHostagePrefab("Geisel Weiß", linen, tileDark, teal, Palette.Lit("Haar hell", Palette.Hex("C79A55"), 0.1f));
             BuildHostagePrefab("Geisel Senf", Palette.Lit("Hemd Senf", Palette.Hex("D8A740"), 0.05f), Palette.Lit("Hemd Senf dunkel", Palette.Hex("A97F2C"), 0.05f), navy, black);
@@ -159,6 +160,7 @@ namespace CalmBreach.EditorTools
             var player = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}/Spieler.prefab"))).GetComponent<PlayerController>();
             player.transform.position = start;
             player.targetGroups = new TargetGroup[0];
+            OpenGrounds(start, inside);
 
             var game = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(GamePrefab))).GetComponent<Game>();
             game.look = player.look;
@@ -674,6 +676,17 @@ namespace CalmBreach.EditorTools
 
         // --- Wegenetz und Raumklang ------------------------------------------------
 
+        static NavMeshBuildSettings HouseAgent()
+        {
+            var settings = NavMesh.GetSettingsByID(0);
+            settings.agentRadius = 0.28f;
+            settings.agentHeight = 1.8f;
+            settings.agentClimb = 0.12f;
+            settings.overrideVoxelSize = true;
+            settings.voxelSize = 0.07f;
+            return settings;
+        }
+
         static void BuildNavigation(string asset, Bounds inside, params Transform[] roots)
         {
             Physics.SyncTransforms();
@@ -686,18 +699,30 @@ namespace CalmBreach.EditorTools
                 NavMeshBuilder.CollectSources(root, ~(1 << Layers.Target), NavMeshCollectGeometry.PhysicsColliders, 0, ignored, found);
                 sources.AddRange(found);
             }
-            var settings = NavMesh.GetSettingsByID(0);
-            settings.agentRadius = 0.28f;
-            settings.agentHeight = 1.8f;
-            settings.agentClimb = 0.12f;
-            settings.overrideVoxelSize = true;
-            settings.voxelSize = 0.07f;
             var bounds = new Bounds(inside.center, inside.size + new Vector3(1f, 0.4f, 1f));
-            var data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
+            var data = NavMeshBuilder.BuildNavMeshData(HouseAgent(), sources, bounds, Vector3.zero, Quaternion.identity);
             string path = $"{Data}/{asset}.asset";
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(data, path);
             Empty(null, "Wegenetz").gameObject.AddComponent<NavMeshHolder>().data = data;
+        }
+
+        /// <summary>Erweitert das fertige Wegenetz bis zum Startplatz, damit befreite Geiseln hinausfinden. Draußen ist ein eigener Bereich, den Gegner meiden.</summary>
+        static void OpenGrounds(Vector3 start, Bounds inside)
+        {
+            Physics.SyncTransforms();
+            var holder = Object.FindAnyObjectByType<NavMeshHolder>();
+            var ignored = Object.FindObjectsByType<Door>().Select(d => new NavMeshBuildMarkup { root = d.transform, ignoreFromBuild = true }).ToList();
+            var bounds = new Bounds(inside.center, inside.size + new Vector3(1f, 0.4f, 1f));
+            bounds.Encapsulate(start + new Vector3(0f, -0.2f, -3.2f));
+            var sources = new List<NavMeshBuildSource>();
+            NavMeshBuilder.CollectSources(bounds, ~((1 << Layers.Target) | (1 << Layers.Player) | (1 << Layers.Debris)), NavMeshCollectGeometry.PhysicsColliders, 0, ignored, sources);
+            var outer = Rect.MinMaxRect(bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z);
+            var walls = Rect.MinMaxRect(inside.min.x, inside.min.z, inside.max.x, inside.max.z);
+            foreach (var area in Around(outer, walls))
+                sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, size = new Vector3(area.width, 12f, area.height), transform = Matrix4x4.Translate(new Vector3(area.center.x, 0f, area.center.y)), area = NavMeshHolder.Outside });
+            NavMeshBuilder.UpdateNavMeshData(holder.data, HouseAgent(), sources, bounds);
+            EditorUtility.SetDirty(holder.data);
         }
 
         /// <summary>Kleine, möblierte Räume: kurzer, dichter Nachhall.</summary>

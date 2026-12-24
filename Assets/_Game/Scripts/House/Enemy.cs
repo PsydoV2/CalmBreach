@@ -9,9 +9,10 @@ namespace CalmBreach
     /// <summary>
     /// Gegner mit eigenem Posten. In Ruhe behält er Türen und offene Seiten im Auge, statt eine Wand anzustarren. Geräusche verfolgt er
     /// mit dem Blick, geht nachsehen und öffnet dabei Türen. Er kündigt sich an und schießt frühestens nach der eingestellten
-    /// Reaktionszeit. Zwischen den Salven geht er in Deckung, und wen er verliert, den sucht er.
+    /// Reaktionszeit. Zwischen den Salven geht er in Deckung, und wen er verliert, den sucht er. Aufgeben steht in Enemy.Surrender.cs,
+    /// die Geiselnahme in Enemy.Standoff.cs.
     /// </summary>
-    public sealed class Enemy : MonoBehaviour
+    public sealed partial class Enemy : MonoBehaviour
     {
         const float ViewRange = 24f;
         const float CalmView = 72f, WaryView = 92f, FightView = 110f;
@@ -102,6 +103,7 @@ namespace CalmBreach
             agent.updateRotation = false;
             Post(place.position, place.eulerAngles.y);
             waitUntil = Time.time + Random.Range(1f, 4f);
+            RollNerve();
         }
 
         /// <summary>Stellt den Gegner auf einen Platz, von dem aus er in diese Richtung wacht.</summary>
@@ -122,13 +124,18 @@ namespace CalmBreach
             shotsLeft = 0;
             agent.enabled = false;
             voice.Cry(Sounds.voiceDeath);
+            LetGo();
             Mission.Fallen(this);
+            if (Surrendered) return;
             gun.Drop(dummy.chestBone.body.linearVelocity * 0.6f + Vector3.up * 1.2f);
         }
 
         void OnHurt(TargetDummy _)
         {
             voice.Cry(Sounds.voiceHurt);
+            if (Surrendered) return;
+            hurtAt = Time.time;
+            BreakStandoff();
             if (Mood != Mood.Kampf) Engage(Mission.Eye);
             else
             {
@@ -147,7 +154,7 @@ namespace CalmBreach
         /// </summary>
         public void Hear(Vector3 point, bool loud, bool silent = false)
         {
-            if (!Alive) return;
+            if (!Alive || Surrendered) return;
             if (Mood == Mood.Kampf)
             {
                 // Im Gefecht zählt nur der Spieler, nicht der Lärm der eigenen Leute.
@@ -177,15 +184,26 @@ namespace CalmBreach
         void Update()
         {
             if (!Alive) return;
+            if (Surrendered)
+            {
+                Yielding();
+                return;
+            }
             if (Mission.Quiet)
             {
                 Stop();
                 Sees = Searching = false;
                 return;
             }
+            if (LosesNerve())
+            {
+                Surrender();
+                return;
+            }
             if (dummy.Stunned)
             {
                 Stop();
+                LetGo();
                 Sees = Searching = false;
                 shotsLeft = 0;
                 hidden = false;
@@ -247,6 +265,7 @@ namespace CalmBreach
             lastSeen = at;
             seenAt = Time.time;
             readyAt = Time.time + Mission.ReactionTime;
+            if (Sees && Vector3.Distance(at, Head) < 7f) surprisedAt = Time.time;
             pressed = false;
             Searching = false;
             giveUp = Random.Range(2.5f, 5f);
@@ -330,8 +349,9 @@ namespace CalmBreach
         bool Search()
         {
             nextSearch = Time.time + 1.5f;
+            if (shy) return false;
             if (!agent.isOnNavMesh || !Mission.MaySearch(this)) return false;
-            if (!NavMesh.SamplePosition(heardAt + Vector3.down, out var spot, 1.8f, NavMesh.AllAreas)) return false;
+            if (!NavMesh.SamplePosition(heardAt + Vector3.down, out var spot, 1.8f, agent.areaMask)) return false;
             path ??= new NavMeshPath();
             if (!agent.CalculatePath(spot.position, path) || path.status != NavMeshPathStatus.PathComplete) return false;
             float length = 0f;
@@ -425,24 +445,27 @@ namespace CalmBreach
             if (Time.time < doorCheck || !Walking) return;
             doorCheck = Time.time + 0.08f;
             var way = Vector3.ProjectOnPlane(agent.steeringTarget - transform.position, Vector3.up).normalized;
-            foreach (var doorway in Mission.Doorways)
-            {
-                if (doorway.Door.Open) continue;
-                var to = doorway.Center - transform.position;
-                if (Mathf.Abs(to.y - 1f) > 1.2f) continue;
-                to.y = 0f;
-                if (to.magnitude > 1.15f || Vector3.Dot(way, to.normalized) < 0.3f) continue;
-                doorway.Door.Use(way, true);
-                pauseUntil = Time.time + 0.55f;
-                agent.isStopped = true;
-                return;
-            }
+            var door = Mission.ShutAhead(transform.position, way);
+            if (door == null) return;
+            door.Use(way, true);
+            pauseUntil = Time.time + 0.55f;
+            agent.isStopped = true;
         }
 
         // --- Kampf -----------------------------------------------------------------
 
         void Fight()
         {
+            if (Threatening || TryThreaten())
+            {
+                Threaten();
+                return;
+            }
+            if (shy)
+            {
+                Evade();
+                return;
+            }
             body.Aiming = 1f;
             Face(lastSeen);
 

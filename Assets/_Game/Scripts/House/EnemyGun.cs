@@ -18,6 +18,7 @@ namespace CalmBreach
         [Min(0.03f)] public float interval = 0.13f;
 
         float flashUntil;
+        bool dropped;
 
         void Awake()
         {
@@ -102,9 +103,18 @@ namespace CalmBreach
             return origin;
         }
 
-        /// <summary>Fällt dem Getroffenen aus der Hand.</summary>
+        void OnCollisionEnter(Collision collision)
+        {
+            float speed = collision.relativeVelocity.magnitude;
+            if (!dropped || speed < 1f) return;
+            dropped = speed > 3f; // Ein zweiter, leiser Aufprall gehört dazu, mehr nicht.
+            Game.I.sound.Play(Game.I.sounds.gunDrop, Game.I.feel.volumeMechanics * Mathf.Clamp01(speed / 4f), 0.06f, transform.position);
+        }
+
+        /// <summary>Fällt aus der Hand.</summary>
         public void Drop(Vector3 velocity)
         {
+            dropped = true;
             flash.SetActive(false);
             transform.SetParent(null, true);
             shape.enabled = true;

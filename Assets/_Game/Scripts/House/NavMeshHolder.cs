@@ -7,6 +7,9 @@ namespace CalmBreach
     [DefaultExecutionOrder(-300)]
     public sealed class NavMeshHolder : MonoBehaviour
     {
+        /// <summary>Bereich im Wegenetz vor dem Gebäude. Nur befreite Geiseln betreten ihn, Gegner bleiben drinnen.</summary>
+        public const int Outside = 3;
+
         public NavMeshData data;
         NavMeshDataInstance instance;
 

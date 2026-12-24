@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CalmBreach
 {
     /// <summary>
-    /// Körperhaltung eines Gegners: Gehen, Knien, Hocken, Zielen. Beine und Rumpf laufen über die Haltung der Zielpuppe,
+    /// Körperhaltung eines Gegners: Gehen, Knien, Hocken, Zielen, eine Geisel festhalten, Aufgeben. Beine und Rumpf laufen über die Haltung der Zielpuppe,
     /// die Arme greifen danach an die Waffe. Die Puppe schaut entlang -Z, dieser Körper entlang +Z.
     /// </summary>
     [DefaultExecutionOrder(5)]
@@ -14,6 +14,10 @@ namespace CalmBreach
         static readonly float[] Stand = { 3f, -5f, 3f, -5f, 0f, 0f };
         static readonly float[] Knee = { 6f, -96f, 84f, -84f, -6f, 0.36f };
         static readonly float[] Squat = { 74f, -148f, 82f, -150f, -30f, 0.62f };
+        static readonly float[] Yield = { 4f, -93f, 4f, -93f, -5f, 0.42f }; // auf beiden Knien
+
+        // Hände nach dem Aufgeben in Koordinaten der Brust, für die andere Seite gespiegelt
+        static readonly Vector3 HandUp = new Vector3(0.37f, 0.7f, -0.13f), HandAside = new Vector3(0.52f, 0.12f, 0.02f), HandBack = new Vector3(0.045f, -0.03f, 0.2f);
 
         public TargetDummy dummy;
         public Transform gun;
@@ -21,6 +25,8 @@ namespace CalmBreach
         [Tooltip("Waffenhand, in Koordinaten der Waffe")] public Vector3 grip = new Vector3(0f, -0.07f, 0f);
         [Tooltip("Platz der Waffe im Anschlag, in Koordinaten der Brust")] public Vector3 hold = new Vector3(-0.13f, 0.4f, -0.27f);
         [Tooltip("Oberschenkel rechts, links, Unterschenkel rechts, links")] public Transform[] legs;
+        [Tooltip("Einhändige Waffe: kann damit eine Geisel festhalten")] public bool oneHanded;
+        [Tooltip("Kabelbinder an den Handgelenken")] public GameObject[] ties;
 
         readonly int[] legIndex = new int[4];
         readonly float[] joints = new float[6];
@@ -29,12 +35,26 @@ namespace CalmBreach
         Vector3 lookAt;
         bool hasLook;
         Vector3 lastPosition;
+        readonly Vector3[] hands = new Vector3[2], handSpeed = new Vector3[2];
+        // Weich geführt: auf den Knien, Hände auf dem Rücken, Geisel im Griff
+        readonly float[] ways = new float[3], waySpeed = new float[3];
+        bool unarmed;
+        TargetDummy hugged;
+        Vector2 glance, glanceSpeed;
 
         public bool Kneeling { get; set; }
         public bool Hiding { get; set; }
         /// <summary>0 = Waffe gesenkt, 1 = im Anschlag.</summary>
         public float Aiming { get; set; }
         public Vector3 AimPoint { get; set; }
+        /// <summary>Hat aufgegeben und kniet mit beiden Beinen.</summary>
+        public bool OnKnees { get; set; }
+        /// <summary>Hält die Hände auf den Rücken, um gefesselt zu werden.</summary>
+        public bool Offering { get; set; }
+        /// <summary>Kniet hinter dieser Geisel, ein Arm um sie, die Pistole an ihr.</summary>
+        public TargetDummy Captive { get; set; }
+        /// <summary>0 = steht, 1 = kniet nach dem Aufgeben.</summary>
+        public float KneesBlend => ways[0];
         public float AimBlend => aim;
         /// <summary>Waagerechte Blickrichtung des Kopfes. Der Knochen selbst wird jedes Bild kurz auf seine Grundhaltung gesetzt.</summary>
         public Vector3 Gaze { get; private set; }
@@ -44,11 +64,30 @@ namespace CalmBreach
             for (int i = 0; i < 4; i++) legIndex[i] = IndexOf(legs[i]);
             chestIndex = IndexOf(dummy.chest);
             lastPosition = transform.position;
+            foreach (var tie in ties) tie.SetActive(false);
         }
 
         int IndexOf(Transform bone) => Array.FindIndex(dummy.bones, b => b.transform == bone);
 
         public void Recoil() => kick = 1f;
+
+        /// <summary>Lässt die Waffe los und hebt die Hände.</summary>
+        public void GiveUp()
+        {
+            unarmed = true;
+            Kneeling = Hiding = false;
+            Aiming = 0f;
+            Captive = null;
+        }
+
+        /// <summary>Kniet mit gefesselten Händen.</summary>
+        public void Bind()
+        {
+            OnKnees = Offering = true;
+            foreach (var tie in ties) tie.SetActive(true);
+        }
+
+        void Glide(int way, bool on, float time) => ways[way] = Mathf.SmoothDamp(ways[way], on ? 1f : 0f, ref waySpeed[way], time, Mathf.Infinity, Time.deltaTime);
 
         void Update()
         {
@@ -59,6 +98,10 @@ namespace CalmBreach
             squat = Mathf.MoveTowards(squat, Hiding ? 1f : 0f, dt / 0.3f);
             aim = Mathf.MoveTowards(aim, Aiming, dt / 0.3f);
             kick = Mathf.MoveTowards(kick, 0f, dt / 0.12f);
+            Glide(0, OnKnees, 0.3f);
+            Glide(1, Offering, 0.24f);
+            Glide(2, Captive != null, 0.2f);
+
 
             var moved = transform.position - lastPosition;
             lastPosition = transform.position;
@@ -72,8 +115,13 @@ namespace CalmBreach
                 Game.I.sound.Play(PlayerMotor.StepSound(transform.position), Game.I.feel.volumeMechanics * Mathf.Lerp(0.35f, 0.8f, pace), 0.06f, transform.position, 0.7f);
 
             float k = Mathf.SmoothStep(0f, 1f, kneel), s = Mathf.SmoothStep(0f, 1f, squat);
-            for (int i = 0; i < 6; i++) joints[i] = Mathf.Lerp(Mathf.Lerp(Stand[i], Knee[i], k), Squat[i], s);
-            float walk = pace * (1f - Mathf.Max(k, s));
+            for (int i = 0; i < 6; i++) joints[i] = Mathf.Lerp(Mathf.Lerp(Mathf.Lerp(Stand[i], Knee[i], k), Squat[i], s), Yield[i], ways[0]);
+            // Erst ein Knie, dann das andere
+            float foot = Mathf.Sin(Mathf.Clamp01(ways[0]) * Mathf.PI);
+            joints[0] += 54f * foot;
+            joints[1] -= 26f * foot;
+            joints[4] -= 7f * foot + 9f * ways[1];
+            float walk = pace * (1f - Mathf.Max(k, s, ways[0]));
             for (int side = 0; side < 2; side++)
             {
                 float swing = phase + side * Mathf.PI;
@@ -97,8 +145,15 @@ namespace CalmBreach
             var forward = transform.forward;
             var headWay = lookAt - (dummy.head.position + Vector3.up * 0.15f);
             var gaze = Vector3.RotateTowards(forward, headWay.normalized, 65f * Mathf.Deg2Rad, 0f);
+            if (unarmed) gaze = Turned(headWay);
             Gaze = Vector3.ProjectOnPlane(gaze, Vector3.up).normalized;
             dummy.head.rotation = Quaternion.Slerp(Quaternion.LookRotation(-gaze, Vector3.up), dummy.head.rotation, stun);
+
+            if (unarmed)
+            {
+                EmptyHands();
+                return;
+            }
 
             // Waffe: gesenkt schräg vor dem Bauch, im Anschlag an der Schulter
             float up = Mathf.SmoothStep(0f, 1f, aim) * (1f - stun);
@@ -108,10 +163,51 @@ namespace CalmBreach
             var lowered = transform.rotation * Quaternion.Euler(38f, -28f, 0f) * Vector3.forward;
             var direction = Vector3.Slerp(lowered, aimed, up);
             var position = Vector3.Lerp(low, shoulder, up) - direction * (0.05f * kick);
+            float hug = ways[2] * (1f - stun);
+            if (Captive != null) hugged = Captive;
+            bool hugs = hug > 0.01f && hugged != null;
+            if (hugs)
+            {
+                // Pistole seitlich an der Geisel, der andere Arm liegt um sie
+                var temple = hugged.head.position + Vector3.up * 0.14f;
+                var beside = temple + transform.right * 0.26f - Vector3.up * 0.2f + forward * 0.06f; // unter seinem Gesicht, das bleibt frei
+                position = Vector3.Lerp(position, beside, hug);
+                direction = Vector3.Slerp(direction, (temple - beside).normalized, hug);
+            }
             gun.SetPositionAndRotation(position, Quaternion.LookRotation(direction, Vector3.up) * Quaternion.Euler(-5f * kick, 0f, 0f));
 
+            var support = gun.TransformPoint(supportGrip);
+            if (hugs) support = Vector3.Lerp(support, hugged.chest.TransformPoint(new Vector3(0.1f, 0.3f, -0.17f)), hug);
             Reach(0, gun.TransformPoint(grip), 1f);
-            Reach(1, gun.TransformPoint(supportGrip), 1f - stun);
+            Reach(1, support, 1f - stun);
+            // Gibt er auf, gehen die Hände genau von hier aus nach oben.
+            for (int side = 0; side < 2; side++) hands[side] = chest.InverseTransformPoint(dummy.arms[side + 2].TransformPoint(0f, -0.3f, 0f));
+        }
+
+        /// <summary>Kniend dreht sich nur der Kopf. Steht der Spieler im Rücken, schaut er über die Schulter statt schräg zu Boden.</summary>
+        Vector3 Turned(Vector3 way)
+        {
+            float flat = Mathf.Max(0.3f, new Vector2(way.x, way.z).magnitude);
+            float yaw = Mathf.DeltaAngle(transform.eulerAngles.y, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg), pitch = -Mathf.Atan2(way.y, flat) * Mathf.Rad2Deg;
+            // Genau dahinter gibt es keine richtige Seite, dort blickt er wieder nach vorn.
+            yaw = Mathf.Clamp(yaw, -62f, 62f) * Mathf.InverseLerp(175f, 140f, Mathf.Abs(yaw));
+            glance.x = Mathf.SmoothDampAngle(glance.x, yaw, ref glanceSpeed.x, 0.2f);
+            glance.y = Mathf.SmoothDampAngle(glance.y, Mathf.Clamp(pitch, -30f, 28f), ref glanceSpeed.y, 0.2f);
+            return transform.rotation * Quaternion.Euler(glance.y, glance.x, 0f) * Vector3.forward;
+        }
+
+        /// <summary>Leere Hände: erst nach oben, beim Festnehmen in weitem Bogen auf den Rücken.</summary>
+        void EmptyHands()
+        {
+            float back = Mathf.Clamp01(ways[1]);
+            for (int side = 0; side < 2; side++)
+            {
+                var mirror = new Vector3(side == 0 ? -1f : 1f, 1f, 1f);
+                var up = HandUp + Vector3.up * (0.012f * Mathf.Sin(Time.time * 1.7f + side) - 0.05f * ways[0]);
+                var target = Vector3.Lerp(Vector3.Lerp(up, HandAside, back), Vector3.Lerp(HandAside, HandBack, back), back);
+                hands[side] = Vector3.SmoothDamp(hands[side], Vector3.Scale(target, mirror), ref handSpeed[side], 0.13f);
+                Reach(side, dummy.chest.TransformPoint(hands[side]), 1f);
+            }
         }
 
         /// <summary>Führt eine Hand an einen Punkt. Der Ellbogen zeigt nach unten außen.</summary>
