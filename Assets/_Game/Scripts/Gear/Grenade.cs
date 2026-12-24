@@ -129,7 +129,7 @@ namespace CalmBreach
                 float exposure = 1f;
                 if (Physics.Linecast(center, point, out var cover, SolidMask, QueryTriggerInteraction.Ignore))
                 {
-                    bool thin = cover.collider.TryGetComponent<PerforatedPanel>(out _) || cover.collider.TryGetComponent<Penetrable>(out _);
+                    bool thin = cover.collider.TryGetComponent<PerforatedPanel>(out _) || cover.collider.TryGetComponent<Penetrable>(out _) || cover.collider.TryGetComponent<Breakable>(out _);
                     if (!thin && Blocked(center, dummy.head.position)) continue;
                     exposure = thin ? 0.45f : 0.7f;
                 }
@@ -140,6 +140,7 @@ namespace CalmBreach
 
         static bool Blocked(Vector3 from, Vector3 to) =>
             Physics.Linecast(from, to, out var hit, SolidMask, QueryTriggerInteraction.Ignore)
-            && !(hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && panel.IsOpen(hit.point));
+            && !(hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && panel.IsOpen(hit.point))
+            && !(hit.collider.TryGetComponent<Breakable>(out var pane) && pane.glass);
     }
 }

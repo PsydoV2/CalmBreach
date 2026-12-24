@@ -8,19 +8,28 @@ namespace CalmBreach
         public Color shardColor = Color.white;
         [Tooltip("0 = bleibt zerbrochen")] public float returnDelay = 8f;
         [Tooltip("Scheibe: Kugeln und Blicke gehen hindurch")] public bool glass;
+        [Tooltip("Glaswand im Haus: spiegelt nicht, auch Ahnungslose sehen hindurch")] public bool clear;
 
         Renderer[] visuals;
         Collider[] shapes;
+        GlassWall wall;
         float returnAt = float.PositiveInfinity;
 
         void Awake()
         {
             visuals = GetComponentsInChildren<Renderer>();
             shapes = GetComponentsInChildren<Collider>();
+            wall = GetComponent<GlassWall>();
         }
 
         public HitResult TakeHit(in HitInfo hit)
         {
+            if (wall != null)
+            {
+                wall.Shatter(hit);
+                SetVisible(false);
+                return HitResult.None;
+            }
             var center = visuals[0].bounds.center;
             Game.I.fx.Shards(center, hit.Direction, shardColor, glass ? 40 : 16);
             Game.I.fx.Dust(center, -hit.Direction, 4);

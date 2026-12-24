@@ -15,7 +15,7 @@ namespace CalmBreach.EditorTools
     {
         public const string ScenePath = "Assets/_Game/Scenes/Schiessstand.unity";
         /// <summary>Der Schießstand steht vorn, denn die erste Szene startet mit dem Spiel.</summary>
-        public static readonly string[] Scenes = { ScenePath, HousePath, HotelPath };
+        public static readonly string[] Scenes = { ScenePath, HousePath, HotelPath, OfficePath };
         const string GamePrefab = "Assets/_Game/Prefabs/Spiel.prefab";
         const string Data = "Assets/_Game/Data";
         const string Prefabs = "Assets/_Game/Prefabs";
@@ -650,11 +650,18 @@ namespace CalmBreach.EditorTools
             Part(board, "Schild", MeshFactory.Box(new Vector3(0.9f, 0.16f, 0.03f), 0.01f), teal, new Vector3(0f, 2.07f, 0.02f));
             Part(board, "Schildstreifen", MeshFactory.Box(new Vector3(0.62f, 0.035f, 0.01f), 0.003f), amber, new Vector3(0f, 2.07f, 0.038f));
 
-            for (int i = 0; i < Pictures.Length; i++)
+            // Bis zwei Fotos hängen groß nebeneinander, danach kleiner in zwei Reihen. Ein einzelnes in der letzten Reihe hängt mittig.
+            int count = Pictures.Length;
+            bool two = count > 2;
+            var pins = new Vector3[count];
+            for (int i = 0; i < count; i++)
             {
-                float side = i == 0 ? 1f : -1f, tilt = side * 3f;
-                var photo = Empty(board, "Foto", new Vector3(side * 0.5f, 1.52f, 0.032f));
+                bool alone = i == count - 1 && i % 2 == 0;
+                float side = alone ? 0f : i % 2 == 0 ? 1f : -1f, tilt = alone ? -2f : side * (i < 2 ? 3f : -2.5f);
+                var photo = Empty(board, "Foto", new Vector3(side * 0.5f, two ? 1.7f - i / 2 * 0.47f : 1.52f, 0.032f));
                 photo.localEulerAngles = new Vector3(0f, 180f, tilt);
+                photo.localScale = Vector3.one * (two ? 0.78f : 1f);
+                pins[i] = photo.localPosition + new Vector3(0f, 0.25f * photo.localScale.x, 0.018f);
                 Part(photo, "Papier", MeshFactory.Box(new Vector3(0.88f, 0.55f, 0.008f), 0.002f), cream, Vector3.zero);
                 Quad(photo, Pictures[i], new Vector3(0f, 0.015f, -0.006f), new Vector2(0.8f, 0.45f));
                 Part(photo, "Nadel", MeshFactory.Ball(0.018f), coral, new Vector3(0f, 0.25f, -0.012f));
@@ -662,12 +669,21 @@ namespace CalmBreach.EditorTools
             var notes = new[] { amber, cream, teal, cream, coral };
             for (int i = 0; i < 5; i++)
             {
-                var note = Empty(board, "Notiz", new Vector3(-0.82f + i * 0.41f, 0.93f + i % 2 * 0.05f, 0.03f));
+                // Bei drei Fotos ist neben dem unteren Platz, bei vieren nur darunter.
+                var at = !two ? new Vector2(-0.82f + i * 0.41f, 0.93f + i % 2 * 0.05f)
+                    : count == 3 ? new[] { new Vector2(-0.8f, 1.27f), new Vector2(-0.55f, 1.0f), new Vector2(0.82f, 1.25f), new Vector2(0.56f, 1.03f), new Vector2(-0.86f, 0.93f) }[i]
+                    : new Vector2(-0.8f + i * 0.4f, 0.865f + i % 2 * 0.02f);
+                var note = Empty(board, "Notiz", new Vector3(at.x, at.y, 0.03f));
                 note.localEulerAngles = new Vector3(0f, 0f, i * 23f % 11f - 5f);
+                if (two) note.localScale = new Vector3(count == 3 ? 0.9f : 0.75f, count == 3 ? 0.9f : 0.75f, 1f);
                 Part(note, "Zettel", MeshFactory.Box(new Vector3(0.24f, 0.2f, 0.006f), 0.002f), notes[i], Vector3.zero);
                 for (int line = 0; line < 3; line++) Part(note, "Zeile", MeshFactory.Box(new Vector3(0.16f - line * 0.03f, 0.012f, 0.004f), 0.001f), navy, new Vector3(-0.01f, 0.05f - line * 0.045f, 0.004f));
             }
-            Part(board, "Faden", MeshFactory.Box(new Vector3(1f, 0.006f, 0.004f), 0.001f), coral, new Vector3(0f, 1.77f, 0.05f));
+            for (int i = 1; i < count; i++)
+            {
+                var along = pins[i] - pins[i - 1];
+                Part(board, "Faden", MeshFactory.Box(new Vector3(1f, 0.006f, 0.004f), 0.001f), coral, (pins[i] + pins[i - 1]) * 0.5f, new Vector3(0f, 0f, Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg)).transform.localScale = new Vector3(along.magnitude, 1f, 1f);
+            }
             board.gameObject.AddComponent<MissionBoard>();
         }
 

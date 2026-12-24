@@ -78,6 +78,7 @@ namespace CalmBreach.EditorTools
 
             BuildHouse();
             BuildHotel();
+            BuildOffice();
         }
 
         static void BuildHouse()
@@ -109,7 +110,7 @@ namespace CalmBreach.EditorTools
 
         // --- Einsätze ----------------------------------------------------------
 
-        static readonly string[] Pictures = { "Wohnhaus", "Hotel" };
+        static readonly string[] Pictures = { "Wohnhaus", "Hotel", "Buero" };
 
         static IEnumerable<(Daytime time, Weather weather)> Skies =>
             from time in (Daytime[])System.Enum.GetValues(typeof(Daytime)) from weather in (Weather[])System.Enum.GetValues(typeof(Weather)) select (time, weather);
@@ -132,7 +133,8 @@ namespace CalmBreach.EditorTools
         static MissionInfo[] MissionAssets() => new[]
         {
             Describe("Einsatz Wohnhaus", "Wohnhaus am Waldrand", Game.HouseScene, "Wohnhaus", "Acht Räume auf einer Ebene, dazwischen dünne Wände und viele Türen. Die beiden Bewohner werden im Schlafzimmer und im Büro festgehalten."),
-            Describe("Einsatz Hotel", "Hotel Abendrot", Game.HotelScene, "Hotel", "Zwei Etagen, lange Flure, zwei Treppenhäuser. Wo die Gäste festgehalten werden, weiß niemand, und einige Bewacher tragen Schutzwesten.")
+            Describe("Einsatz Hotel", "Hotel Abendrot", Game.HotelScene, "Hotel", "Zwei Etagen, lange Flure, zwei Treppenhäuser. Wo die Gäste festgehalten werden, weiß niemand, und einige Bewacher tragen Schutzwesten."),
+            Describe("Einsatz Büro", "Kontor Lindenhof", Game.OfficeScene, "Buero", "Zwei Etagen voller Glaswände: Man sieht weit und wird weit gesehen. Ein Schuss, und aus der Wand wird ein Weg. Irgendwo zwischen den Schreibtischen liegen die Beweise, der Chef sitzt oben.")
         };
 
         static MissionInfo Describe(string asset, string title, string scene, string picture, string briefing)
@@ -695,6 +697,8 @@ namespace CalmBreach.EditorTools
             {
                 // Türflügel zählen nicht als Hindernis, zerbrechliche Deko auch nicht.
                 var ignored = root.GetComponentsInChildren<Door>().Select(d => new NavMeshBuildMarkup { root = d.transform, ignoreFromBuild = true }).ToList();
+                // Glaswände sperren den Weg nur, solange sie stehen. Das übernimmt ihr eigenes Hindernis.
+                ignored.AddRange(root.GetComponentsInChildren<GlassWall>().Select(g => new NavMeshBuildMarkup { root = g.transform, ignoreFromBuild = true }));
                 var found = new List<NavMeshBuildSource>();
                 NavMeshBuilder.CollectSources(root, ~(1 << Layers.Target), NavMeshCollectGeometry.PhysicsColliders, 0, ignored, found);
                 sources.AddRange(found);

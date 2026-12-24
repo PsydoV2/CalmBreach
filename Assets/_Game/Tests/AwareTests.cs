@@ -59,11 +59,11 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
-        public IEnumerator Am_Landepunkt_hat_man_seine_Ruhe([Values("Haus", "Hotel")] string where)
+        public IEnumerator Am_Landepunkt_hat_man_seine_Ruhe([Values("Haus", "Hotel", "Buero")] string where)
         {
-            if (where == "Hotel")
+            if (where != Game.HouseScene)
             {
-                yield return SceneManager.LoadSceneAsync(Game.HotelScene);
+                yield return SceneManager.LoadSceneAsync(where);
                 yield return null;
                 Find();
                 yield return new WaitForSeconds(0.4f);

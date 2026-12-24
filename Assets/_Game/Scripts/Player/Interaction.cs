@@ -107,7 +107,7 @@ namespace CalmBreach
             var way = Vector3.ProjectOnPlane(candidate.UsePoint - eye.position, Vector3.up);
             var front = Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized;
             facing = Vector3.Dot(way.normalized, front);
-            return way.magnitude < Reach && Mathf.Abs(candidate.UsePoint.y - eye.position.y) < Reach && facing > least && Sight.Clear(eye.position, candidate.UsePoint);
+            return way.magnitude < Reach && Mathf.Abs(candidate.UsePoint.y - eye.position.y) < Reach && facing > least && Sight.Reachable(eye.position, candidate.UsePoint);
         }
 
         void Update()

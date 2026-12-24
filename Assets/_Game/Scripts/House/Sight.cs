@@ -7,7 +7,15 @@ namespace CalmBreach
     {
         const int Mask = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
 
-        public static bool Clear(Vector3 from, Vector3 to, bool glassToo = true)
+        /// <summary>glassToo: auch durch spiegelnde Fenster. Glaswände im Haus sind immer durchsichtig.</summary>
+        public static bool Clear(Vector3 from, Vector3 to, bool glassToo = true) => Open(from, to, glassToo ? Panes.Alle : Panes.Innen);
+
+        /// <summary>Wie Clear, aber keine Scheibe dazwischen: Was dahinter liegt, kann man nicht greifen.</summary>
+        public static bool Reachable(Vector3 from, Vector3 to) => Open(from, to, Panes.Keine);
+
+        enum Panes { Keine, Innen, Alle }
+
+        static bool Open(Vector3 from, Vector3 to, Panes panes)
         {
             var way = to - from;
             float left = way.magnitude;
@@ -15,7 +23,7 @@ namespace CalmBreach
             for (int i = 0; i < 6; i++)
             {
                 if (!Physics.Raycast(from, direction, out var hit, left, Mask, QueryTriggerInteraction.Ignore)) return true;
-                if (!SeeThrough(hit, glassToo)) return false;
+                if (!SeeThrough(hit, panes)) return false;
                 from = hit.point + direction * 0.05f;
                 left -= hit.distance + 0.05f;
                 if (left <= 0f) return true;
@@ -24,13 +32,23 @@ namespace CalmBreach
         }
 
         /// <summary>Wie weit der Blick in diese Richtung reicht, höchstens max.</summary>
-        public static float Reach(Vector3 from, Vector3 direction, float max) =>
-            Physics.Raycast(from, direction, out var hit, max, Mask, QueryTriggerInteraction.Ignore) ? hit.distance : max;
+        public static float Reach(Vector3 from, Vector3 direction, float max)
+        {
+            float gone = 0f;
+            for (int i = 0; i < 4 && gone < max; i++)
+            {
+                if (!Physics.Raycast(from + direction * gone, direction, out var hit, max - gone, Mask, QueryTriggerInteraction.Ignore)) return max;
+                gone += hit.distance;
+                if (!hit.collider.TryGetComponent<Breakable>(out _) || !SeeThrough(hit, Panes.Innen)) return gone;
+                gone += 0.05f;
+            }
+            return Mathf.Min(gone, max);
+        }
 
-        static bool SeeThrough(in RaycastHit hit, bool glassToo)
+        static bool SeeThrough(in RaycastHit hit, Panes panes)
         {
             if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel)) return panel.IsOpen(hit.point);
-            return glassToo && hit.collider.TryGetComponent<Breakable>(out var pane) && pane.glass;
+            return panes != Panes.Keine && hit.collider.TryGetComponent<Breakable>(out var pane) && pane.glass && (panes == Panes.Alle || pane.clear);
         }
     }
 }

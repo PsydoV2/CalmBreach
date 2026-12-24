@@ -17,7 +17,7 @@ namespace CalmBreach
         const float ViewRange = 24f;
         const float CalmView = 72f, WaryView = 92f, FightView = 110f;
         const float Corner = 24f; // so viel weiter reicht der Augenwinkel in der Nähe
-        const float GlassRange = 9f; // Ahnungslos sieht man von drinnen durch spiegelnde Scheiben nur, was nah davor steht
+        const float GlassRange = 9f; // Ahnungslos sieht man von drinnen durch spiegelnde Fenster nur, was nah davor steht. Für Glaswände im Haus gilt das nicht
         const float HeadTurn = 38f; // bis dahin dreht sich in Ruhe nur der Kopf
 
         public TargetDummy dummy;

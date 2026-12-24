@@ -12,6 +12,7 @@ namespace CalmBreach
         public Texture2D picture;
         [Tooltip("Je Tageszeit und Wetter ein Foto")] public Texture2D[] pictures;
         public int rooms, floors, enemies, hostages;
+        [Tooltip("Zusätzliche Ziele, kurz")] public string[] goals = new string[0];
 
         public Texture2D PictureOf(Daytime time, Weather weather)
         {
