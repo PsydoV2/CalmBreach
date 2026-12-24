@@ -20,6 +20,7 @@ namespace CalmBreach
         int fallen, fallenInFocus;
         bool shotThrough;
         float replaceAt;
+        SmokeCloud haze;
 
         static Line Do(Act key, string text, Func<bool> check) => Do(new[] { key }, () => text, check);
         static Line Do(Act[] keys, Func<string> text, Func<bool> check) => new Line { Keys = keys, Text = text, Check = check };
@@ -174,23 +175,49 @@ namespace CalmBreach
                         Do(Act.Blend, "Blendgranate werfen", () => Arsenal.grenades.Left(GrenadeKind.Blend) == 0),
                         Do(Act.Rauch, "Rauchgranate werfen", () => Arsenal.grenades.Left(GrenadeKind.Rauch) == 0),
                         Do(Act.Splitter, "Splittergranate werfen", () => Arsenal.grenades.Left(GrenadeKind.Splitter) == 0)
+                    }
+                },
+                new Step
+                {
+                    Title = "Granatwerfer",
+                    Note = () => "Er trägt Splitter, Blend und Tränengas in einer Trommel. Aus der Nähe prallt eine Granate erst ab, ab fünf Metern zündet sie beim Aufschlag.",
+                    Room = At(Place.Granaten),
+                    Arrive = () => Arsenal.launcher.Refill(),
+                    Lines = Launching()
+                },
+                new Step
+                {
+                    Title = "Tränengas",
+                    Note = () => "Wer keine Maske trägt, hustet, rennt hinaus und trifft kaum noch. Du auch. Auf höheren Stufen kommen manche Gegner mit Maske.",
+                    Room = At(Place.Granaten),
+                    Tick = Fumigate,
+                    Lines = new[]
+                    {
+                        Do(new[] { Act.Gasmaske }, () => Keys.PadUsed ? "Ins Gas gehen, sie sitzt dann von allein" : "Gasmaske aufsetzen", () => Game.I.gasMask.Worn >= 1f),
+                        Do(new[] { Act.Vorwärts }, () => "Mit Maske durchs Gas gehen", For(1f, () => Game.I.gasMask.Worn >= 1f && Game.I.gasMask.Gas > 0.1f))
                     },
-                    End = () => gates[2].Sink()
+                    End = () =>
+                    {
+                        SmokeCloud.ClearAll();
+                        Game.I.gasMask.Wear(false);
+                        gates[2].Sink();
+                    }
                 },
                 new Step
                 {
                     Title = "Im Dunkeln",
-                    Note = () => "Nachts ist in jedem Einsatz der Strom weg. Dein Licht zeigt dir den Weg und den Gegnern dich, das Nachtsichtgerät verrät niemanden.",
+                    Note = () => "Bei jedem Einsatz hängt außen am Haus so ein Kasten. Ohne Strom sind die Gegner erst blind und sehen auch danach schlecht. Dein Licht verrät dich, das Nachtsichtgerät nicht.",
                     Room = At(Place.Dunkel),
-                    Arrive = () => { Power(false); Douse(); },
+                    Arrive = Douse,
                     Lines = new[]
                     {
+                        Do(Act.Benutzen, "Am Kasten halten: Strom abschalten", () => !mission.sky.Power),
                         Do(Act.Licht, "Licht an der Waffe", For(0.5f, () => mission.Shining)),
                         Do(Act.Nachtsicht, "Nachtsichtgerät", For(0.8f, () => Game.I.nightVision.On))
                     },
                     End = () =>
                     {
-                        Power(true);
+                        mission.Switch(true);
                         if (Game.I.nightVision.On) Game.I.nightVision.Toggle();
                         gates[3].Sink();
                     }
@@ -316,10 +343,26 @@ namespace CalmBreach
             if (mission.Shining) ((Weapon)Arsenal.Current.Gun).ToggleLight();
         }
 
-        void Power(bool on)
+        /// <summary>Hält den Raum voll Gas, bis die Maske sitzt.</summary>
+        void Fumigate()
         {
-            mission.sky.Apply(on ? Daytime.Abend : Daytime.Nacht, Weather.Klar);
-            Game.I.sound.Play(Game.I.sounds.switchClick, Game.I.feel.volumeMechanics, 0f, null, 0f);
+            // Nach dem Aufräumen läuft der Schritt noch kurz nach, dann bleibt die Luft rein.
+            if (haze != null || !float.IsPositiveInfinity(nextAt)) return;
+            haze = Instantiate(Arsenal.grenades.gasPrefab.cloud, new Vector3(At(Place.Granaten).center.x, 0.1f, At(Place.Granaten).center.y - 1f), Quaternion.identity);
+            haze.Begin(null);
+        }
+
+        Line[] Launching()
+        {
+            bool Held() => Arsenal.Current == Arsenal.launcher && !Arsenal.Switching;
+            int Gas() => Arsenal.launcher.Loaded(GrenadeKind.Gas) + Arsenal.launcher.Reserve(GrenadeKind.Gas);
+            return new[]
+            {
+                Do(Act.Spezialgerät, "Granatwerfer nehmen", Held),
+                Do(new[] { Act.Spezialgerät }, () => Keys.PadUsed ? "Weiterschalten bis Tränengas" : "Noch einmal drücken, bis Tränengas gewählt ist", () => Held() && Arsenal.launcher.Kind == GrenadeKind.Gas),
+                Do(Act.Schießen, "Tränengas verschießen", () => Gas() < Launcher.Chambers / 3 + Launcher.Spare),
+                Do(Act.Nachladen, "Trommel nachladen", () => Held() && Arsenal.launcher.Reloading)
+            };
         }
 
         /// <summary>Gegner schlafen, bis sie dran sind. So hört niemand das Üben nebenan.</summary>

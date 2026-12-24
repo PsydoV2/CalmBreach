@@ -40,7 +40,7 @@ namespace CalmBreach
         Label enemiesLeft, hostagesFree;
         Label[] objectives;
         ResultScreen result;
-        VisualElement blind, goggles, lens;
+        VisualElement blind, goggles, lens, mask;
         LoadoutMenu loadout;
         Overview overview;
         Lesson lesson;
@@ -143,13 +143,15 @@ namespace CalmBreach
 
             blind = Ui.Still("screen blind");
             goggles = Ui.Still("screen goggles");
+            mask = Ui.Still("screen");
+            mask.style.backgroundImage = MaskTexture();
             lens = Ui.Still("lens");
             lens.style.backgroundImage = LensTexture();
             reticle = new Reticle { lineColor = textColor };
             gear = new GearStrip(Arsenal);
             tips = Ui.Still("tips");
             var stored = LoadoutStore.Load();
-            bool dark = Game.I.mission != null && stored.time == Daytime.Nacht && stored.helmet == Helmet.Nachtsicht;
+            bool dark = Game.I.mission != null && Sky.AtNight(stored.time) && stored.helmet == Helmet.Nachtsicht;
             // Im Einsatz bleibt das Bild frei, nur an die Nachtsicht wird erinnert. Alle Tasten stehen im Pausenmenü.
             var hints = Game.I.mission == null ? new[] { (Act.Einsätze, "Einsatz wählen"), (Act.Pause, "Steuerung") } : dark ? new[] { (Act.Nachtsicht, "Nachtsicht") } : new (Act, string)[0];
             foreach (var (key, what) in hints)
@@ -195,7 +197,7 @@ namespace CalmBreach
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, spatter, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, result);
+            root.Holding(edge, spatter, mask, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, result);
             foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, result }) Ui.Open(screen, false);
             menuFocus = new MenuFocus(root);
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
@@ -218,6 +220,7 @@ namespace CalmBreach
             }
             if (edgeTexture != null) Destroy(edgeTexture);
             if (lensTexture != null) Destroy(lensTexture);
+            if (maskTexture != null) Destroy(maskTexture);
         }
 
         /// <summary>Spritzer am Visier, die gerade zu sehen sind.</summary>
@@ -227,7 +230,25 @@ namespace CalmBreach
 
         void Spatter(Vector3 from) => spatter.Splash(player.look.cam.transform, from, player.health.Shock * Game.I.feel.hurtSpatter * Mathf.Min(1f, Game.I.feel.bloodAmount));
 
-        Texture2D edgeTexture, lensTexture;
+        Texture2D edgeTexture, lensTexture, maskTexture;
+
+        /// <summary>Weicher Gummirand der Gasmaske: breites Sichtfenster, unten in der Mitte ragt die Nase hinein.</summary>
+        Texture2D MaskTexture()
+        {
+            const int width = 256, height = 144;
+            maskTexture = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    float across = Mathf.Abs((x + 0.5f) / width * 2f - 1f), up = (y + 0.5f) / height * 2f - 1f;
+                    float far = Mathf.Pow(Mathf.Pow(across, 3.4f) + Mathf.Pow(Mathf.Abs(up), 3.4f), 1f / 3.4f);
+                    if (up < 0f) far += 0.3f * Mathf.Exp(-across * across * 22f) * Mathf.Clamp01(-up * 1.6f - 0.5f);
+                    float rim = Mathf.InverseLerp(0.9f, 1.03f, far), light = 0.035f + 0.05f * Mathf.Clamp01(1f - Mathf.Abs(rim - 0.45f) * 4f);
+                    maskTexture.SetPixel(x, y, new Color(light, light, light * 1.08f, 0.97f * Mathf.SmoothStep(0f, 1f, rim)));
+                }
+            maskTexture.Apply();
+            return maskTexture;
+        }
 
         /// <summary>Runder, weicher Rand der Türkamera.</summary>
         Texture2D LensTexture()
@@ -336,14 +357,19 @@ namespace CalmBreach
 
             blindness = Mathf.MoveTowards(blindness, 0f, Time.deltaTime / 1.6f);
             blind.style.opacity = blindness * (2f - blindness);
-            goggles.style.opacity = Mathf.Max(Game.I.nightVision.Cover, DoorCamera.Cover);
+            var gasMask = Game.I.gasMask;
+            goggles.style.opacity = Mathf.Max(Game.I.nightVision.Cover, DoorCamera.Cover, gasMask.Cover);
+            float worn = DoorCamera.Showing || LoadoutOpen ? 0f : Mathf.SmoothStep(0f, 1f, gasMask.Worn * 2f - 1f);
+            mask.style.opacity = worn;
+            mask.style.scale = new Scale(Vector2.one * Mathf.Lerp(1.25f, 1f, worn));
             lens.style.opacity = Mathf.SmoothStep(0f, 1f, DoorCamera.Reached * 1.6f);
 
             var item = Arsenal.Current;
             var gun = item.Gun;
-            bool reloading = gun != null && gun.Reloading;
+            var launcher = item as Launcher;
+            bool reloading = gun != null && gun.Reloading || launcher != null && launcher.Reloading;
             reticle.crosshairAlpha = hidden || reloading || DoorCamera.Showing ? 0f : Mathf.Clamp01(1f - item.AimBlend * 2f) * (gun != null && gun.LaserShown ? 1f - gun.CantBlend : 1f);
-            reticle.reload = reloading && !hidden ? gun.ReloadProgress : -1f;
+            reticle.reload = reloading && !hidden ? gun != null ? gun.ReloadProgress : launcher.ReloadProgress : -1f;
             reticle.MarkDirtyRepaint();
 
             playing.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
@@ -380,6 +406,16 @@ namespace CalmBreach
                 hint = charge.Prompt;
                 progress = charge.Progress;
                 key = Act.Schießen;
+            }
+            if (hint == null && Game.I.gasMask.Prompt is string mask)
+            {
+                hint = mask;
+                key = Act.Gasmaske;
+            }
+            if (hint == null && Arsenal.Current is Launcher { Prompt: string action } launcher)
+            {
+                hint = action;
+                key = launcher.PromptKey;
             }
             bool show = (hint != null || empty) && !DoorCamera.Showing;
             promptMore.style.display = show && reach != null && key == Act.Benutzen && DoorCamera.Offers(reach) ? DisplayStyle.Flex : DisplayStyle.None;

@@ -26,7 +26,8 @@ namespace CalmBreach
             (SpecialKind.Türschrotflinte, "Ein Schuss aufs Schloss aus der Nähe öffnet jede Tür."),
             (SpecialKind.Ramme, "Öffnet Türen, bricht durch Trockenbau, wirft Gegner um."),
             (SpecialKind.Schild, "Links der Schild, rechts die Pistole. {Benutzen} stößt zu."),
-            (SpecialKind.Sprengladung, "3 Stück. Reißt Türen auf und ein Loch in Trockenbau.")
+            (SpecialKind.Sprengladung, "3 Stück. Reißt Türen auf und ein Loch in Trockenbau."),
+            (SpecialKind.Granatwerfer, "Verschießt Splitter, Blend und Tränengas. {Spezialgerät} wechselt die Sorte.")
         };
 
         static readonly (Vest kind, string title, string text)[] Vests =
@@ -57,7 +58,7 @@ namespace CalmBreach
 
         int tab;
         AttachmentSlot place = AttachmentSlot.Visier;
-        bool atHelmet;
+        int worn = 2; // Helm, Maske, Weste
         Label info;
 
         public LoadoutMenu(Arsenal arsenal, Action done)
@@ -166,7 +167,7 @@ namespace CalmBreach
                 ("Zweitwaffe", arsenal.secondary.label, new[] { arsenal.secondary.icon }),
                 ("Granaten", Kits.First(k => k.kit == loadout.grenades).title, KitIcons(loadout.grenades)),
                 ("Spezialgerät", special.label, new[] { special.icon }),
-                ("Schutz", $"{loadout.helmet}, {loadout.vest}", new[] { arsenal.outfit.helmetIcons[(int)loadout.helmet], arsenal.outfit.vestIcons[(int)loadout.vest] }),
+                ("Schutz", $"{loadout.helmet}, {loadout.vest}{(loadout.mask ? ", Maske" : "")}", new[] { arsenal.outfit.helmetIcons[(int)loadout.helmet], arsenal.outfit.vestIcons[(int)loadout.vest] }),
                 ("Speicherplätze", "Sichern und laden", new Texture2D[0])
             };
             for (int i = 0; i < picks.Length; i++)
@@ -251,23 +252,37 @@ namespace CalmBreach
 
         static string VestName(Vest vest) => Vests[(int)vest].title;
 
-        /// <summary>Helm und Weste an der eigenen Figur.</summary>
+        static readonly (bool on, string title, string text)[] Masks =
+        {
+            (true, "Mit Gasmaske", "{Gasmaske} setzt sie auf. Tränengas macht dir dann nichts aus."),
+            (false, "Ohne Gasmaske", "Etwas leichter. Im Tränengas hustest du und siehst kaum etwas.")
+        };
+
+        /// <summary>Helm, Maske und Weste an der eigenen Figur.</summary>
         void ShowOutfit(Loadout loadout)
         {
             var outfit = arsenal.outfit;
             arsenal.Inspect(outfit);
-            foreach (bool helmet in new[] { true, false })
+            var spots = new[]
             {
-                bool at = helmet;
-                string slot = at ? "Helm" : "Weste";
-                var button = Ui.Button("", "place place--" + slot.ToLowerInvariant(), () => { atHelmet = at; Show(tab); });
+                ("Helm", Helmets[(int)loadout.helmet].title, new Vector3(0f, 1.8f, 0f)),
+                ("Maske", Masks[loadout.mask ? 0 : 1].title, Outfit.MaskAt),
+                ("Weste", VestName(loadout.vest), new Vector3(0f, 1.3f, -0.15f))
+            };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                int at = i;
+                var (slot, part, point) = spots[i];
+                var button = Ui.Button("", "place place--" + slot.ToLowerInvariant(), () => { worn = at; Show(tab); });
                 button.name = "platz-" + slot;
-                button.EnableInClassList("place--on", at == atHelmet);
-                button.Holding(Ui.Text(slot, "place__slot"), Ui.Text(at ? Helmets[(int)loadout.helmet].title : VestName(loadout.vest), "place__part"));
+                button.EnableInClassList("place--on", at == worn);
+                button.Holding(Ui.Text(slot, "place__slot"), Ui.Text(part, "place__part"));
                 places.Add(button);
-                callouts.Connect(button, outfit.transform, at ? new Vector3(0f, 1.8f, 0f) : new Vector3(0f, 1.3f, -0.15f), at == atHelmet);
+                callouts.Connect(button, outfit.transform, point, at == worn);
             }
-            if (atHelmet) ShowCards("Schutz", "", Helmets.Select(h =>
+            if (worn == 1) ShowCards("Schutz", "", Masks.Select(m =>
+                (m.title, m.text, m.on == loadout.mask, m.on ? new[] { outfit.maskIcon } : new Texture2D[0], (Action)(() => loadout.mask = m.on))).ToArray());
+            else if (worn == 0) ShowCards("Schutz", "", Helmets.Select(h =>
                 (h.title, h.text, h.kind == loadout.helmet, new[] { outfit.helmetIcons[(int)h.kind] }, (Action)(() => loadout.helmet = h.kind))).ToArray());
             else ShowCards("Schutz", "", Vests.Select(v =>
                 (v.title, v.text, v.kind == loadout.vest, new[] { outfit.vestIcons[(int)v.kind] }, (Action)(() => loadout.vest = v.kind))).ToArray());
@@ -312,7 +327,7 @@ namespace CalmBreach
                 row.Add(card);
             }
             options.Add(row);
-            side.Holding(Ui.Text("Speicherplätze", "heading"), Ui.Text("Ein Klick auf den Namen ändert ihn. Gesichert werden Waffen mit Anbauteilen, Granaten, Spezialgerät, Helm und Weste.", "text soft stat"));
+            side.Holding(Ui.Text("Speicherplätze", "heading"), Ui.Text("Ein Klick auf den Namen ändert ihn. Gesichert werden Waffen mit Anbauteilen, Granaten, Spezialgerät, Helm, Maske und Weste.", "text soft stat"));
         }
 
         void Preview(string description, WeaponStats candidate)

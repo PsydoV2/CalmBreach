@@ -86,7 +86,7 @@ namespace CalmBreach
         }
 
         /// <summary>Von allem etwas, damit jeder Schritt möglich ist. Die Auswahl des Spielers bleibt unberührt.</summary>
-        public static Loadout Kit() => new Loadout { difficulty = Difficulty.Gelassen, grenades = GrenadeKit.Vielseitig, special = SpecialKind.Türschrotflinte, helmet = Helmet.Nachtsicht, primaryParts = { "Lampe" }, secondaryParts = { "Laser" } };
+        public static Loadout Kit() => new Loadout { difficulty = Difficulty.Gelassen, grenades = GrenadeKit.Vielseitig, special = SpecialKind.Granatwerfer, helmet = Helmet.Nachtsicht, primaryParts = { "Lampe" }, secondaryParts = { "Laser" } };
 
         void Awake() => steps = Plan();
 

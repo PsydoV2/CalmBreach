@@ -217,18 +217,43 @@ namespace CalmBreach.Tests
                 yield return new WaitForSeconds(1.2f);
             }
 
+            yield return Next("Granatwerfer");
+            Assert.IsFalse(Tutorial.gates[2].Open);
+            for (int i = 0; i < 3; i++)
+            {
+                yield return For(0.1f, Key.Digit3);
+                yield return new WaitForSeconds(0.9f);
+            }
+            Assert.AreEqual(GrenadeKind.Gas, Arsenal.launcher.Kind);
+            Click(MouseButton.Left);
+            yield return Frames(3);
+            Click();
+            yield return new WaitForSeconds(0.5f);
+            yield return For(0.1f, Key.R);
+
+            yield return Next("Tränengas");
+            Move(-3.5f, 19.6f, -3.6f, 1.6f, 25f);
+            yield return new WaitForSeconds(3f);
+            yield return For(0.1f, Key.J);
+
             yield return Next("Im Dunkeln");
+            Assert.AreEqual(0, SmokeCloud.All.Count(c => c.gas), "die Luft ist wieder rein");
+            yield return For(0.1f, Key.Digit1);
             yield return new WaitForSeconds(2f);
+            var box = Object.FindAnyObjectByType<FuseBox>();
+            Move(4.4f, 24.8f, box.UsePoint.x, box.UsePoint.y, box.UsePoint.z);
+            yield return new WaitForSeconds(0.3f);
+            yield return For(1.6f, Key.F);
+            Assert.IsFalse(Mission.sky.Power, "Strom ist aus");
             Move(1.6f, 22.4f, 5f, 1.4f, 22.4f);
             yield return new WaitForSeconds(0.3f);
-            Assert.AreEqual(Daytime.Nacht, Mission.sky.Time);
             Assert.IsFalse(Mission.Shining, "die Lampe schaltet man selbst ein");
             yield return For(0.1f, Key.L);
             yield return new WaitForSeconds(0.7f);
             yield return For(0.1f, Key.N);
 
             yield return Next("Festnehmen");
-            Assert.AreEqual(Daytime.Abend, Mission.sky.Time, "wieder hell");
+            Assert.IsTrue(Mission.sky.Power, "wieder hell");
             Assert.IsFalse(Game.I.nightVision.On);
             var suspect = Mission.enemies[0];
             Move(4.6f, 19.2f, suspect.Head.x, suspect.Head.y - 0.3f, suspect.Head.z);

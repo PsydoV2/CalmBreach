@@ -113,7 +113,7 @@ namespace CalmBreach
             if (mission.hostages > 0) Fact(mission.hostages, mission.hostages == 1 ? "Geisel" : "Geiseln");
             foreach (var (button, on) in choices) button.EnableInClassList("mission__level--on", on(loadout));
             effect.text = Challenge.Describe(loadout.difficulty);
-            air.text = Sky.Describe(loadout.time, loadout.weather) + (loadout.time == Daytime.Nacht && loadout.helmet != Helmet.Nachtsicht ? " Dein Helm hat keine Nachtsicht." : "");
+            air.text = Sky.Describe(loadout.time, loadout.weather) + (Sky.AtNight(loadout.time) && loadout.helmet != Helmet.Nachtsicht ? " Dein Helm hat keine Nachtsicht." : "");
         }
 
         /// <summary>Eckdaten in einer Zeile. Ohne Geiseln steht dort, worum es stattdessen geht.</summary>

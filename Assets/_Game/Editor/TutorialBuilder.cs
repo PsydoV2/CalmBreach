@@ -51,6 +51,7 @@ namespace CalmBreach.EditorTools
 
             var inside = new Bounds(new Vector3(0f, RoomHeight * 0.5f, depth * 0.5f), new Vector3(half * 2f, RoomHeight, depth));
             BuildNavigation("Wegenetz Uebungshaus", inside, house, furniture);
+            BuildFuseBox(new Vector3(4.4f, 1.35f, 24.4f), Vector3.forward);
 
             var posts = Empty(null, "Posten");
             var enemies = new[]

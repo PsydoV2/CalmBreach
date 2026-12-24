@@ -20,6 +20,7 @@ namespace CalmBreach
         readonly Fader number, slots;
 
         HeldItem shownItem, shownPrimary, shownSpecial;
+        string shownKind;
         int shownAmmo = -1, shownSize = -1, shownFrags = -1, shownFlashes = -1, shownSmokes = -1;
 
         public bool AmmoVisible => number.Alpha > 0.5f;
@@ -70,19 +71,23 @@ namespace CalmBreach
             }
 
             // Sprengladungen zählen wie Patronen.
-            bool counted = gun != null || item is Charge;
-            int left = gun != null ? gun.Ammo : item is Charge charge ? charge.Count : 0, capacity = gun != null ? gun.Stats.magazineSize : counted ? Charge.Stock : 0;
+            // Der Werfer nennt statt der Kapazität die Art, die als Nächstes fliegt.
+            var launcher = item as Launcher;
+            bool counted = gun != null || item is Charge || launcher != null;
+            string kind = launcher != null ? launcher.KindName : null;
+            int left = gun != null ? gun.Ammo : item is Charge charge ? charge.Count : launcher != null ? launcher.Loaded(launcher.Kind) + launcher.Reserve(launcher.Kind) : 0, capacity = gun != null ? gun.Stats.magazineSize : counted ? Charge.Stock : 0;
             bool low = gun != null && left <= capacity / 5;
-            if (left != shownAmmo || capacity != shownSize)
+            if (left != shownAmmo || capacity != shownSize || kind != shownKind)
             {
+                shownKind = kind;
                 shownAmmo = left;
                 shownSize = capacity;
                 ammo.text = counted ? left.ToString() : "";
-                size.text = counted ? "/ " + capacity : "";
+                size.text = kind ?? (counted ? "/ " + capacity : "");
                 ammo.EnableInClassList("gear__ammo--low", low);
                 number.Show(AmmoTime);
             }
-            if (low || gun != null && gun.Reloading) number.Show(AmmoTime);
+            if (low || gun != null && gun.Reloading || launcher != null && launcher.Reloading) number.Show(AmmoTime);
 
             Count(frags, fragBox, arsenal.grenades.Frags, ref shownFrags);
             Count(flashes, flashBox, arsenal.grenades.Flashes, ref shownFlashes);
