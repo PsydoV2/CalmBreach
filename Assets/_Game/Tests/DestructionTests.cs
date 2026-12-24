@@ -161,9 +161,9 @@ namespace CalmBreach.Tests
         protected override string Scene => Game.HouseScene;
 
         [UnityTest]
-        public IEnumerator Alles_steht_von_selbst([Values("Einsatz Wohnhaus", "Hotel", "Büro", "Lager")] string map)
+        public IEnumerator Alles_steht_von_selbst([Values("Einsatz Wohnhaus", "Hotel", "Büro", "Lager", "Institut")] string map)
         {
-            string scene = map == "Hotel" ? Game.HotelScene : map == "Büro" ? Game.OfficeScene : map == "Lager" ? Game.WarehouseScene : Game.HouseScene;
+            string scene = map == "Hotel" ? Game.HotelScene : map == "Büro" ? Game.OfficeScene : map == "Lager" ? Game.WarehouseScene : map == "Institut" ? Game.InstituteScene : Game.HouseScene;
             if (scene != Game.HouseScene)
             {
                 yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);

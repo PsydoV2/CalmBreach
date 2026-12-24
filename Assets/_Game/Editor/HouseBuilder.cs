@@ -83,6 +83,7 @@ namespace CalmBreach.EditorTools
             BuildHotel();
             BuildOffice();
             BuildWarehouse();
+            BuildInstitute();
             BuildTutorial();
         }
 
@@ -102,6 +103,7 @@ namespace CalmBreach.EditorTools
 
             var inside = new Bounds(new Vector3(0f, RoomHeight * 0.5f, HouseDepth * 0.5f), new Vector3(HouseWidth, RoomHeight, HouseDepth));
             BuildNavigation("Wegenetz", inside, house, furniture);
+            BuildFuseBox(new Vector3(HouseWidth * 0.5f + 2f, 1.35f, 4.05f), Vector3.left);
 
             var posts = Empty(null, "Posten");
             var enemies = PlaceEnemies(posts, Prefab<Enemy>("Gegner Gewehr"), Prefab<Enemy>("Gegner Pistole"));
@@ -115,7 +117,7 @@ namespace CalmBreach.EditorTools
 
         // --- Einsätze ----------------------------------------------------------
 
-        static readonly string[] Pictures = { "Wohnhaus", "Hotel", "Buero", "Lagerhalle" };
+        static readonly string[] Pictures = { "Wohnhaus", "Hotel", "Buero", "Lagerhalle", "Institut" };
 
         static IEnumerable<(Daytime time, Weather weather)> Skies =>
             from time in (Daytime[])System.Enum.GetValues(typeof(Daytime)) from weather in (Weather[])System.Enum.GetValues(typeof(Weather)) select (time, weather);
@@ -140,7 +142,8 @@ namespace CalmBreach.EditorTools
             Describe("Einsatz Wohnhaus", "Wohnhaus am Waldrand", Game.HouseScene, "Wohnhaus", "Acht Räume auf einer Ebene, dazwischen dünne Wände und viele Türen. Die beiden Bewohner werden im Schlafzimmer und im Büro festgehalten."),
             Describe("Einsatz Hotel", "Hotel Abendrot", Game.HotelScene, "Hotel", "Zwei Etagen, lange Flure, zwei Treppenhäuser. Wo die Gäste festgehalten werden, weiß niemand, und einige Bewacher tragen Schutzwesten."),
             Describe("Einsatz Büro", "Kontor Lindenhof", Game.OfficeScene, "Buero", "Zwei Etagen voller Glaswände: Man sieht weit und wird weit gesehen. Ein Schuss, und aus der Wand wird ein Weg. Irgendwo zwischen den Schreibtischen liegen die Beweise, der Chef sitzt oben."),
-            Describe("Einsatz Lagerhalle", "Lagerhalle am Hafen", Game.WarehouseScene, "Lagerhalle", "Eine weite Halle mit Hochregalen, Rampe und Laufsteg. Zwei Arbeiter werden festgehalten, und irgendwo tickt eine Bombe. Von Kiste zu Kiste kommst du ungesehen voran.")
+            Describe("Einsatz Lagerhalle", "Lagerhalle am Hafen", Game.WarehouseScene, "Lagerhalle", "Eine weite Halle mit Hochregalen, Rampe und Laufsteg. Zwei Arbeiter werden festgehalten, und irgendwo tickt eine Bombe. Von Kiste zu Kiste kommst du ungesehen voran."),
+            Describe("Einsatz Institut", "Institut am Nordhang", Game.InstituteScene, "Institut", "Drei Etagen, 45 Räume und ein gläserner Innenhof, durch den man von Flügel zu Flügel sieht. Fünf Geiseln, Beweise, ein Anführer und eine Bombe. Viele Bewacher tragen Gasmasken. Der Stromkasten hängt an der Westseite.")
         };
 
         static MissionInfo Describe(string asset, string title, string scene, string picture, string briefing)
@@ -245,6 +248,8 @@ namespace CalmBreach.EditorTools
             sky.glowing = new[] { Palette.Glow("Leuchtmittel", Palette.Lamp, 3f), Palette.Glow("Lampenschirm", Palette.Hex("FFD59A"), 1.15f), Palette.Glow("Leuchtschrift", Palette.Hex("FFC25A"), 1.7f), Palette.Glow("Bildschirm", Palette.Hex("9FD3C7"), 0.9f), windowGlass, Palette.Glass("Visierglas", Palette.Hex("6FC7C0"), 0.07f) };
             var off = Palette.Lit("Lampe aus", Palette.Hex("CDB893"), 0.1f);
             sky.dimmed = new[] { off, off, off, black, Palette.Glass("Fensterglas Nacht", Palette.Hex("31435E"), 0.2f), Palette.Glass("Visierglas Nacht", Palette.Hex("14302E"), 0.07f) };
+            sky.emergency = Palette.Glow("Notlicht", Palette.Hex("FFC98A"), 1.7f);
+            sky.emergencyShape = MeshFactory.Box(new Vector3(0.24f, 0.05f, 0.09f), 0.015f);
             const string path = "Assets/_Game/Art/Materials/Himmel.mat";
             sky.dome = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (sky.dome == null)

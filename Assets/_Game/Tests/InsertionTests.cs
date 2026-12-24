@@ -28,7 +28,7 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Abseilen_setzt_vor_der_Tuer_ab_und_erst_dann_beginnt_der_Einsatz()
         {
-            foreach (var scene in new[] { Game.HouseScene, Game.HotelScene, Game.OfficeScene })
+            foreach (var scene in new[] { Game.HouseScene, Game.HotelScene, Game.OfficeScene, Game.InstituteScene })
             {
                 yield return Arrive(scene);
                 Assert.IsTrue(Mission.Arriving && Mission.Quiet, scene);

@@ -16,12 +16,13 @@ namespace CalmBreach
         public Hud hud;
         public PlayerLook look;
         public NightVision nightVision;
+        public GasMask gasMask;
         [Tooltip("Nur im Einsatz, auf dem Schießstand leer")] public Mission mission;
         [Tooltip("Zur Auswahl im Schießstand")] public MissionInfo[] missions;
 
         /// <summary>Hier beginnt das Spiel, von hier geht es in die Einsätze.</summary>
         public const string RangeScene = "Schiessstand";
-        public const string HouseScene = "Haus", HotelScene = "Hotel", OfficeScene = "Buero", WarehouseScene = "Lagerhalle";
+        public const string HouseScene = "Haus", HotelScene = "Hotel", OfficeScene = "Buero", WarehouseScene = "Lagerhalle", InstituteScene = "Institut";
         /// <summary>Das Übungshaus der Einweisung.</summary>
         public const string TutorialScene = "Uebungshaus";
 

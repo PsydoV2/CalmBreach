@@ -15,7 +15,7 @@ namespace CalmBreach.EditorTools
     {
         public const string ScenePath = "Assets/_Game/Scenes/Schiessstand.unity";
         /// <summary>Der Schießstand steht vorn, denn die erste Szene startet mit dem Spiel.</summary>
-        public static readonly string[] Scenes = { ScenePath, HousePath, HotelPath, OfficePath, WarehousePath, TutorialPath };
+        public static readonly string[] Scenes = { ScenePath, HousePath, HotelPath, OfficePath, WarehousePath, InstitutePath, TutorialPath };
         const string GamePrefab = "Assets/_Game/Prefabs/Spiel.prefab";
         const string Data = "Assets/_Game/Data";
         const string Prefabs = "Assets/_Game/Prefabs";
@@ -159,6 +159,18 @@ namespace CalmBreach.EditorTools
             bank.zipTie = SoundBuilder.Clip("zip_tie");
             bank.smokePop = SoundBuilder.Clip("smoke_pop");
             bank.smokeHiss = SoundBuilder.Clip("smoke_hiss");
+            bank.launcherShot = SoundBuilder.Clips("launcher_shot");
+            bank.launcherTail = SoundBuilder.Clips("launcher_tail");
+            bank.launcherTurn = SoundBuilder.Clips("launcher_turn");
+            bank.launcherOpen = SoundBuilder.Clip("launcher_open");
+            bank.launcherLoad = SoundBuilder.Clips("launcher_load");
+            bank.launcherClose = SoundBuilder.Clip("launcher_close");
+            bank.cough = SoundBuilder.Clips("cough");
+            bank.maskOn = SoundBuilder.Clip("mask_on");
+            bank.maskOff = SoundBuilder.Clip("mask_off");
+            bank.maskBreath = SoundBuilder.Clips("mask_breath");
+            bank.powerOff = SoundBuilder.Clip("power_off");
+            bank.powerOn = SoundBuilder.Clip("power_on");
             bank.chargePlace = SoundBuilder.Clip("charge_place");
             bank.chargeArm = SoundBuilder.Clip("charge_arm");
             bank.chargeBlast = SoundBuilder.Clip("charge_blast");
@@ -977,6 +989,7 @@ namespace CalmBreach.EditorTools
             game.clock = root.AddComponent<TimeController>();
             game.look = player.look;
             game.nightVision = BuildNightVision(root.transform);
+            game.gasMask = BuildGasMask(root.transform);
             game.sound = Empty(root.transform, "Ton").gameObject.AddComponent<AudioDirector>();
             game.sound.room = BuildRoomTone();
             game.fx = BuildFx(root.transform);

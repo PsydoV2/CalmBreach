@@ -178,6 +178,12 @@ namespace CalmBreach.Tests
             Arsenal.Loadout.mission = Game.OfficeScene;
             Game.I.hud.MissionsOpen = true;
             yield return Capture("b16_auswahl");
+            Game.I.hud.MissionsOpen = false;
+            yield return null;
+            Arsenal.Loadout.mission = Game.InstituteScene;
+            Arsenal.Loadout.difficulty = Difficulty.Meisterlich;
+            Game.I.hud.MissionsOpen = true;
+            yield return Capture("b17_auswahl_institut");
         }
     }
 }

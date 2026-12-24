@@ -214,10 +214,10 @@ namespace CalmBreach.Tests
         protected override bool Reinforced => true;
 
         [UnityTest]
-        public IEnumerator Verstaerkung_steht_auf_freien_Plaetzen([Values("Haus", "Hotel", "Büro", "Lager")] string map, [Values(Difficulty.Gelassen, Difficulty.Meisterlich)] Difficulty level)
+        public IEnumerator Verstaerkung_steht_auf_freien_Plaetzen([Values("Haus", "Hotel", "Büro", "Lager", "Institut")] string map, [Values(Difficulty.Gelassen, Difficulty.Meisterlich)] Difficulty level)
         {
             LoadoutStore.Save(new Loadout { difficulty = level });
-            string scene = map == "Hotel" ? Game.HotelScene : map == "Büro" ? Game.OfficeScene : map == "Lager" ? Game.WarehouseScene : Game.HouseScene;
+            string scene = map == "Hotel" ? Game.HotelScene : map == "Büro" ? Game.OfficeScene : map == "Lager" ? Game.WarehouseScene : map == "Institut" ? Game.InstituteScene : Game.HouseScene;
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);
             yield return null;
             Find();

@@ -19,7 +19,7 @@ namespace CalmBreach.Tests
         {
             string map = Map;
             LoadoutStore.Save(new Loadout { difficulty = level });
-            string scene = map == "Hotel" ? Game.HotelScene : map == "Büro" ? Game.OfficeScene : map == "Lager" ? Game.WarehouseScene : Game.HouseScene;
+            string scene = map == "Hotel" ? Game.HotelScene : map == "Büro" ? Game.OfficeScene : map == "Lager" ? Game.WarehouseScene : map == "Institut" ? Game.InstituteScene : Game.HouseScene;
             yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);
             yield return null;
             Find();
@@ -90,6 +90,7 @@ namespace CalmBreach.Tests
     [Category("Gefecht2")] public sealed class HotelFirefight : FirefightTests { protected override string Map => "Hotel"; }
     [Category("Gefecht3")] public sealed class OfficeFirefight : FirefightTests { protected override string Map => "Büro"; }
     [Category("Gefecht4")] public sealed class WarehouseFirefight : FirefightTests { protected override string Map => "Lager"; }
+    [Category("Gefecht5")] public sealed class InstituteFirefight : FirefightTests { protected override string Map => "Institut"; }
 
     /// <summary>Ein einzelner Gegner im Schusswechsel.</summary>
     [Category("Deckung")]

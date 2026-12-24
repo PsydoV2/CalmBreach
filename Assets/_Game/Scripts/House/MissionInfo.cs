@@ -65,6 +65,8 @@ namespace CalmBreach
         public float Recovery = 1f;
         /// <summary>Zusätzliche Gegner als Anteil derer, die ohnehin da sind.</summary>
         public float Backup;
+        /// <summary>Anteil der Gegner mit Gasmaske. Karten können etwas aufschlagen.</summary>
+        public float Masks;
 
         public int Extra(int enemies) => Mathf.RoundToInt(enemies * Backup);
 
@@ -73,13 +75,13 @@ namespace CalmBreach
         {
             Notice = 0.8f, Reaction = 0.75f, Accuracy = 1.5f, Damage = 1.4f, ExtraShooters = 1, Pressure = 0.65f, Grit = 0.25f, Threat = 0.4f,
             Skilled = true, Recall = 0.7f, Pause = 0.4f, LongerBursts = 1, Caution = 0.5f, Push = 0.3f, Rushers = 1, Dash = 3f, Throw = 0.25f, Grenades = 2, Fuse = 2.4f,
-            Pace = 2.1f, Searchers = 0, Reach = 1.6f, Recovery = 1.35f, Backup = 0.15f
+            Pace = 2.1f, Searchers = 0, Reach = 1.6f, Recovery = 1.35f, Backup = 0.15f, Masks = 0.12f
         };
         static readonly Challenge masterly = new Challenge
         {
             Notice = 0.5f, Reaction = 0.5f, Accuracy = 1.62f, Damage = 1.9f, ExtraShooters = 2, Pressure = 0.95f, Grit = 0.55f, Threat = 0.55f,
             Skilled = true, Recall = 0.55f, Pause = 0.24f, LongerBursts = 2, Caution = 0.4f, Push = 0.6f, Rushers = 1, Dash = 3.6f, Throw = 0.55f, Grenades = 5, Fuse = 1.7f,
-            Pace = 2.6f, Searchers = 0, Reach = 2.4f, Recovery = 1.9f, Backup = 0.35f
+            Pace = 2.6f, Searchers = 0, Reach = 2.4f, Recovery = 1.9f, Backup = 0.35f, Masks = 0.25f
         };
 
         public static Challenge Of(Difficulty level) => level switch

@@ -16,7 +16,7 @@ namespace CalmBreach.Tests
         protected readonly List<float> recorded = new List<float>();
         bool recording;
 
-        int Rate => AudioSettings.outputSampleRate;
+        protected int Rate => AudioSettings.outputSampleRate;
 
         protected IEnumerator Record(float seconds)
         {

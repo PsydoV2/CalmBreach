@@ -141,13 +141,23 @@ namespace CalmBreach.Tests
             {
                 feel.helmetSound = helmet;
                 yield return Record(0.1f);
-                Weapon.SetTrigger(false, true);
-                yield return Continue(2f);
+                float Now() => recorded.Count / 2f / Rate;
+                // Jeder Schuss klingt etwas anders, deshalb das Mittel aus vieren.
+                float loud = 0f;
+                for (int shot = 0; shot < 4; shot++)
+                {
+                    float at = Now();
+                    Weapon.SetTrigger(false, true);
+                    yield return Continue(0.6f);
+                    loud += Loudness(at, at + 0.2f) / 4f;
+                }
+                yield return Continue(1.6f);
+                float step = Now();
                 Game.I.sound.Play(Game.I.sounds.stepConcrete[0], 0.15f, 0f);
                 yield return Continue(0.6f);
                 Stop("helm_" + helmet);
                 AssertClean("Helm " + helmet);
-                levels.Add((Loudness(0.1f, 0.3f), Loudness(2.1f, 2.4f)));
+                levels.Add((loud, Loudness(step, step + 0.3f)));
                 Weapon.Refill();
             }
             Assert.That(levels[1].quiet, Is.GreaterThan(levels[0].quiet * 1.15f), "Leises rückt näher");

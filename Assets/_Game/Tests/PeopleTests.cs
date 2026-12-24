@@ -557,6 +557,12 @@ namespace CalmBreach.Tests
         protected override string Scene => Game.WarehouseScene;
     }
 
+    [Category("Geleit2")]
+    public sealed class InstituteEscortTests : HideoutTests
+    {
+        protected override string Scene => Game.InstituteScene;
+    }
+
     [Category("Geleit")]
     public sealed class HotelEscortTests : HideoutTests
     {

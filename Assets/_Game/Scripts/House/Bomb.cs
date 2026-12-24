@@ -15,6 +15,7 @@ namespace CalmBreach
         const float WhiteTime = 1.8f;
 
         [Tooltip("Mehr Plätze als Bomben: Jeder Anlauf wählt neu. Die Vorderseite zeigt nach +Z")] public Transform[] spots;
+        [Tooltip("Große Häuser: so viele Sekunden mehr Frist")] public float more;
         public BombFuse fuse;
         [Tooltip("Rückt mit jedem Ticken weiter")] public Transform secondHand;
         [Tooltip("Zeigt die verbleibenden Minuten")] public Transform minuteHand;
@@ -43,7 +44,7 @@ namespace CalmBreach
         public bool Entered { get; private set; }
         public float Elapsed { get; set; }
         /// <summary>Frist in Sekunden, 0 = keine.</summary>
-        public float Limit => LimitOf(Game.I.mission.Level);
+        public float Limit => LimitOf(Game.I.mission.Level) is var limit && limit > 0f ? limit + more : 0f;
         public float Left => Mathf.Max(0f, Limit - Elapsed);
         /// <summary>Die Frist ist um, das Bild wird weiß.</summary>
         public bool Expired => white > 0f;
