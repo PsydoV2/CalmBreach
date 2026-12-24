@@ -108,9 +108,9 @@ namespace CalmBreach
             for (int i = 0; i < 2; i++)
             {
                 float swing = escort.Phase + i * Mathf.PI;
-                float thigh = Mathf.Lerp(4f, 1f, s) + (i == 0 ? 74f * foot : 6f * foot) + 64f * duck + Mathf.Sin(swing) * 27f * walk;
+                float thigh = Mathf.Lerp(4f, 1f, s) + (i == 0 ? 74f * foot : 6f * foot) + 64f * duck + (Mathf.Sin(swing) * 27f * escort.Heading.z + Mathf.Max(0f, Mathf.Cos(swing)) * 12f * (1f - Mathf.Abs(escort.Heading.z))) * walk;
                 float knee = Mathf.Lerp(-93f, -3f, s) - (i == 0 ? 26f * foot : 0f) - 112f * duck - Mathf.Max(0f, Mathf.Cos(swing)) * 42f * walk;
-                dummy.Pose[legIndex[i]] = Quaternion.Euler(thigh, 0f, 0f);
+                dummy.Pose[legIndex[i]] = Quaternion.Euler(0f, 0f, -Mathf.Sin(swing) * 15f * walk * escort.Heading.x) * Quaternion.Euler(thigh, 0f, 0f);
                 dummy.Pose[legIndex[i + 2]] = Quaternion.Euler(knee, 0f, 0f);
                 float inward = i == 0 ? 1f : -1f;
                 // Im Gehen schwingen die Arme gegen die Beine, geduckt schützen die Hände den Kopf.

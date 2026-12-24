@@ -41,6 +41,8 @@ namespace CalmBreach
         public bool Ducking => hostage.Up && Time.time < duckUntil && !Safe;
         /// <summary>0 = steht, 1 = geht zügig.</summary>
         public float Pace { get; private set; }
+        /// <summary>Laufrichtung in eigenen Koordinaten, x rechts, z vorn.</summary>
+        public Vector3 Heading { get; private set; } = Vector3.forward;
         /// <summary>Schrittphase, ein Schritt je Pi.</summary>
         public float Phase { get; private set; }
         public Vector3 LookAt { get; private set; }
@@ -294,6 +296,7 @@ namespace CalmBreach
             var moved = Flat(transform.position - lastPosition);
             lastPosition = transform.position;
             Pace = Mathf.Lerp(Pace, Mathf.Clamp01(moved.magnitude / dt / 2.4f), 1f - Mathf.Exp(-9f * dt));
+            if (moved.magnitude > 0.2f * dt) Heading = Vector3.Lerp(Heading, transform.InverseTransformDirection(moved.normalized), 1f - Mathf.Exp(-10f * dt));
             float before = Phase;
             Phase += Mathf.Min(moved.magnitude, 0.3f) * 4.2f;
             if (Mathf.FloorToInt(Phase / Mathf.PI) != Mathf.FloorToInt(before / Mathf.PI) && Pace > 0.1f)

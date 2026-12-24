@@ -74,6 +74,7 @@ namespace CalmBreach.EditorTools
             var body = root.AddComponent<EnemyBody>();
             body.dummy = dummy;
             body.gun = weapon.transform;
+            body.magazine = weapon.transform.Find("Magazin").gameObject;
             body.supportGrip = rifle ? new Vector3(0f, -0.01f, 0.3f) : new Vector3(0.025f, -0.075f, 0.015f);
             body.hold = rifle ? new Vector3(-0.13f, 0.4f, -0.27f) : new Vector3(-0.04f, 0.43f, -0.46f);
             body.legs = BonesOf(dummy, "Oberschenkel links", "Oberschenkel rechts", "Unterschenkel links", "Unterschenkel rechts");
@@ -132,6 +133,7 @@ namespace CalmBreach.EditorTools
             Block(gunRoot, "Schlitten", new Vector3(0.03f, 0.036f, 0.2f), new Vector3(0f, 0.035f, 0.06f), gunLight);
             Block(gunRoot, "Rahmen", new Vector3(0.027f, 0.022f, 0.17f), new Vector3(0f, 0.008f, 0.06f), gun);
             Block(gunRoot, "Griff", new Vector3(0.03f, 0.11f, 0.045f), new Vector3(0f, -0.05f, -0.005f), gun, 0.01f, new Vector3(12f, 0f, 0f));
+            Block(gunRoot, "Magazin", new Vector3(0.024f, 0.05f, 0.038f), new Vector3(0f, -0.1f, -0.016f), gunLight, 0.006f, new Vector3(12f, 0f, 0f));
             return EnemyWeapon(gunRoot, "Pistole", new Vector3(0f, 0.036f, 0.17f), new Vector3(0f, 0f, 0.05f), new Vector3(0.04f, 0.14f, 0.22f), 2, 0.3f);
         }
 

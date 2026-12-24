@@ -67,6 +67,7 @@ namespace CalmBreach
         [Header("Granaten")]
         public AudioClip grenadePin;
         public AudioClip grenadeSpoon;
+        [Tooltip("Magazinwechsel eines Gegners")] public AudioClip enemyMagOut, enemyMagIn;
         public AudioClip[] grenadeBounce;
         public AudioClip explosion;
         public AudioClip explosionTail;

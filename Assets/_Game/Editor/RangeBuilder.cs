@@ -142,6 +142,8 @@ namespace CalmBreach.EditorTools
             bank.ropeSlide = SoundBuilder.Clip("rope_slide");
             bank.grenadePin = SoundBuilder.Clip("grenade_pin");
             bank.grenadeSpoon = SoundBuilder.Clip("grenade_spoon");
+            bank.enemyMagOut = SoundBuilder.Clip("rifle_mag_out");
+            bank.enemyMagIn = SoundBuilder.Clip("rifle_mag_in");
             bank.grenadeBounce = SoundBuilder.Clips("grenade_bounce");
             bank.explosion = SoundBuilder.Clip("explosion");
             bank.explosionTail = SoundBuilder.Clip("explosion_tail");

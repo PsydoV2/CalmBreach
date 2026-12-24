@@ -19,8 +19,13 @@ namespace CalmBreach
         // Hände nach dem Aufgeben in Koordinaten der Brust, für die andere Seite gespiegelt
         static readonly Vector3 HandUp = new Vector3(0.37f, 0.7f, -0.13f), HandAside = new Vector3(0.52f, 0.12f, 0.02f), HandBack = new Vector3(0.045f, -0.03f, 0.2f);
 
+        public const float ReloadTime = 1.25f;
+        // Die vordere Hand zum Magazin, an den Gürtel, zurück und wieder an den Vorderschaft: Anteil am Magazin, dann am Gürtel
+        static readonly Curve ReloadHand = new Curve((0f, default), (0.16f, new Vector3(1f, 0f, 0f)), (0.24f, new Vector3(1f, 0f, 0f)), (0.44f, new Vector3(1f, 1f, 0f)), (0.52f, new Vector3(1f, 1f, 0f)), (0.74f, new Vector3(1f, 0f, 0f)), (0.82f, new Vector3(1f, 0f, 0f)), (1f, default));
+
         public TargetDummy dummy;
         public Transform gun;
+        [Tooltip("Magazin in der Waffe, verschwindet beim Nachladen kurz")] public GameObject magazine;
         [Tooltip("Vordere Hand, in Koordinaten der Waffe")] public Vector3 supportGrip = new Vector3(0f, 0f, 0.3f);
         [Tooltip("Waffenhand, in Koordinaten der Waffe")] public Vector3 grip = new Vector3(0f, -0.07f, 0f);
         [Tooltip("Platz der Waffe im Anschlag, in Koordinaten der Brust")] public Vector3 hold = new Vector3(-0.13f, 0.4f, -0.27f);
@@ -41,6 +46,10 @@ namespace CalmBreach
         bool unarmed;
         TargetDummy hugged;
         Vector2 glance, glanceSpeed;
+        // Laufrichtung, Tempo und dessen nachlaufender Mittelwert in eigenen Koordinaten (x rechts, z vorn)
+        Vector3 heading = Vector3.forward, velocity, trailing;
+        float shuffle, lastYaw, seed;
+        float reloadClock = ReloadTime;
 
         public bool Kneeling { get; set; }
         public bool Hiding { get; set; }
@@ -64,6 +73,8 @@ namespace CalmBreach
             for (int i = 0; i < 4; i++) legIndex[i] = IndexOf(legs[i]);
             chestIndex = IndexOf(dummy.chest);
             lastPosition = transform.position;
+            lastYaw = transform.eulerAngles.y;
+            seed = UnityEngine.Random.value * 20f;
             foreach (var tie in ties) tie.SetActive(false);
         }
 
@@ -71,10 +82,19 @@ namespace CalmBreach
 
         public void Recoil() => kick = 1f;
 
+        /// <summary>Wechselt das Magazin. Der Spieler hört und sieht, dass er jetzt Luft hat.</summary>
+        public void Reload()
+        {
+            if (!unarmed && Captive == null) reloadClock = 0f;
+        }
+        public bool Reloading => reloadClock < ReloadTime;
+
         /// <summary>Lässt die Waffe los und hebt die Hände.</summary>
         public void GiveUp()
         {
             unarmed = true;
+            reloadClock = ReloadTime;
+            magazine.SetActive(true);
             Kneeling = Hiding = false;
             Aiming = 0f;
             Captive = null;
@@ -101,7 +121,7 @@ namespace CalmBreach
             Glide(0, OnKnees, 0.3f);
             Glide(1, Offering, 0.24f);
             Glide(2, Captive != null, 0.2f);
-
+            StepReload(dt);
 
             var moved = transform.position - lastPosition;
             lastPosition = transform.position;
@@ -109,9 +129,15 @@ namespace CalmBreach
             float speed = Mathf.Min(moved.magnitude / dt, 5f);
             pace = Mathf.Lerp(pace, Mathf.Clamp01(speed / 2.2f), 1f - Mathf.Exp(-9f * dt));
             float before = phase;
-            phase += moved.magnitude * 4.1f * (Vector3.Dot(moved, transform.forward) < -0.3f * moved.magnitude ? -1f : 1f);
+            phase += moved.magnitude * 4.1f;
+            Lean(moved / dt, dt);
+            // Dreht er sich auf der Stelle, setzt er dabei die Füße um.
+            float turned = Mathf.DeltaAngle(lastYaw, transform.eulerAngles.y);
+            lastYaw = transform.eulerAngles.y;
+            shuffle = Mathf.Lerp(shuffle, Mathf.Clamp01(Mathf.Abs(turned) / dt / 90f) * (1f - pace), 1f - Mathf.Exp(-8f * dt));
+            phase += Mathf.Min(Mathf.Abs(turned) * 0.075f, dt * 9f) * (1f - pace);
             // Jeder Schritt ist zu hören, im Laufen lauter als auf Streife.
-            if (Mathf.FloorToInt(phase / Mathf.PI) != Mathf.FloorToInt(before / Mathf.PI))
+            if (pace > 0.05f && Mathf.FloorToInt(phase / Mathf.PI) != Mathf.FloorToInt(before / Mathf.PI))
                 Game.I.sound.Play(PlayerMotor.StepSound(transform.position), Game.I.feel.volumeMechanics * Mathf.Lerp(0.35f, 0.8f, pace), 0.06f, transform.position, 0.7f);
 
             float k = Mathf.SmoothStep(0f, 1f, kneel), s = Mathf.SmoothStep(0f, 1f, squat);
@@ -121,15 +147,42 @@ namespace CalmBreach
             joints[0] += 54f * foot;
             joints[1] -= 26f * foot;
             joints[4] -= 7f * foot + 9f * ways[1];
-            float walk = pace * (1f - Mathf.Max(k, s, ways[0]));
+            float free = 1f - Mathf.Max(k, s, ways[0]), walk = pace * free, step = shuffle * free;
             for (int side = 0; side < 2; side++)
             {
                 float swing = phase + side * Mathf.PI;
-                dummy.Pose[legIndex[side]] = Quaternion.Euler(joints[side * 2] + Mathf.Sin(swing) * 30f * walk, 0f, 0f);
-                dummy.Pose[legIndex[side + 2]] = Quaternion.Euler(joints[side * 2 + 1] - Mathf.Max(0f, Mathf.Cos(swing)) * 48f * walk, 0f, 0f);
+                // Die Beine schwingen dorthin, wohin er wirklich geht: vor, zurück oder zur Seite.
+                float reach = Mathf.Sin(swing), lift = Mathf.Max(0f, Mathf.Cos(swing));
+                float hip = joints[side * 2] + reach * 30f * walk * heading.z + lift * (13f * walk * (1f - Mathf.Abs(heading.z)) + 17f * step);
+                dummy.Pose[legIndex[side]] = Quaternion.Euler(0f, 0f, -reach * 17f * walk * heading.x) * Quaternion.Euler(hip, 0f, 0f);
+                dummy.Pose[legIndex[side + 2]] = Quaternion.Euler(joints[side * 2 + 1] - lift * (48f * walk + 34f * step), 0f, 0f);
             }
-            dummy.Pose[chestIndex] = Quaternion.Euler(joints[4] - 5f * aim - 4f * walk, Mathf.Sin(phase) * 4f * walk, 0f);
+            // Stehend verlagert er langsam das Gewicht, beim Anlaufen und Bremsen geht der Oberkörper mit.
+            float rest = (1f - pace) * free, time = Time.time * 0.55f + seed;
+            var lag = Vector3.ClampMagnitude(velocity - trailing, 2f);
+            dummy.Pose[chestIndex] = Quaternion.Euler(joints[4] - 5f * aim - 4f * walk * heading.z - 5f * lag.z + Mathf.Sin(time * 1.7f) * 0.8f * rest,
+                Mathf.Sin(phase) * 4f * walk * Mathf.Abs(heading.z) + Mathf.Sin(time) * 2.2f * rest * (1f - 0.7f * aim), 4.5f * lag.x + Mathf.Sin(time * 0.8f + 1f) * 1.4f * rest);
             dummy.Drop = joints[5] + 0.022f * walk * (1f - Mathf.Cos(phase * 2f));
+        }
+
+        void Lean(Vector3 world, float dt)
+        {
+            velocity = Vector3.Lerp(velocity, transform.InverseTransformDirection(Vector3.ClampMagnitude(world, 5f)), 1f - Mathf.Exp(-14f * dt));
+            trailing = Vector3.Lerp(trailing, velocity, 1f - Mathf.Exp(-4f * dt));
+            if (velocity.sqrMagnitude < 0.02f) return;
+            heading = Vector3.Lerp(heading, velocity.normalized, 1f - Mathf.Exp(-10f * dt));
+        }
+
+        void StepReload(float dt)
+        {
+            if (!Reloading) return;
+            float before = reloadClock / ReloadTime;
+            reloadClock += dt;
+            float now = reloadClock / ReloadTime;
+            magazine.SetActive(now < 0.2f || now > 0.76f);
+            var sounds = Game.I.sounds;
+            if (before < 0.2f && now >= 0.2f) Game.I.sound.Play(sounds.enemyMagOut, Game.I.feel.volumeMechanics * 1.2f, 0.05f, gun.position, 1f);
+            if (before < 0.76f && now >= 0.76f) Game.I.sound.Play(sounds.enemyMagIn, Game.I.feel.volumeMechanics * 1.2f, 0.05f, gun.position, 1f);
         }
 
         void LateUpdate()
@@ -162,7 +215,7 @@ namespace CalmBreach
             var aimed = Vector3.RotateTowards(forward, (lookAt - shoulder).normalized, 60f * Mathf.Deg2Rad, 0f);
             var lowered = transform.rotation * Quaternion.Euler(38f, -28f, 0f) * Vector3.forward;
             var direction = Vector3.Slerp(lowered, aimed, up);
-            var position = Vector3.Lerp(low, shoulder, up) - direction * (0.05f * kick);
+            var position = Vector3.Lerp(low, shoulder, up) - direction * (0.05f * kick * kick);
             float hug = ways[2] * (1f - stun);
             if (Captive != null) hugged = Captive;
             bool hugs = hug > 0.01f && hugged != null;
@@ -174,10 +227,19 @@ namespace CalmBreach
                 position = Vector3.Lerp(position, beside, hug);
                 direction = Vector3.Slerp(direction, (temple - beside).normalized, hug);
             }
-            gun.SetPositionAndRotation(position, Quaternion.LookRotation(direction, Vector3.up) * Quaternion.Euler(-5f * kick, 0f, 0f));
+            // Zum Nachladen kippt die Waffe zu ihm und sinkt etwas.
+            float load = reloadClock / ReloadTime, swap = Curve.Window(0f, 0.18f, 0.78f, 1f, load) * (1f - stun);
+            position += chest.TransformDirection(new Vector3(0.05f, -0.1f, 0.05f)) * swap;
+            direction = Vector3.Slerp(direction, Quaternion.AngleAxis(18f, transform.up) * direction, swap);
+            gun.SetPositionAndRotation(position, Quaternion.LookRotation(direction, Vector3.up) * Quaternion.Euler(-5f * kick * kick - 16f * swap, 0f, -34f * swap));
 
             var support = gun.TransformPoint(supportGrip);
             if (hugs) support = Vector3.Lerp(support, hugged.chest.TransformPoint(new Vector3(0.1f, 0.3f, -0.17f)), hug);
+            if (Reloading)
+            {
+                var way = ReloadHand.At(load);
+                support = Vector3.Lerp(Vector3.Lerp(support, magazine.transform.position - gun.up * 0.05f, way.x), chest.TransformPoint(new Vector3(0.2f, -0.02f, -0.12f)), way.y);
+            }
             Reach(0, gun.TransformPoint(grip), 1f);
             Reach(1, support, 1f - stun);
             // Gibt er auf, gehen die Hände genau von hier aus nach oben.

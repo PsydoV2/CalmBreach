@@ -513,6 +513,9 @@ namespace CalmBreach
             }
         }
 
+        const int Magazine = 4; // Feuerstöße, bis er nachladen muss
+        int burstsLeft = Magazine;
+
         void Open()
         {
             Stop();
@@ -549,6 +552,12 @@ namespace CalmBreach
             ShotsFired++;
             if (--shotsLeft > 0) return;
             readyAt = Time.time + Random.Range(1.1f, 1.9f);
+            if (--burstsLeft <= 0)
+            {
+                burstsLeft = Magazine;
+                body.Reload();
+                readyAt = Mathf.Max(readyAt, Time.time + EnemyBody.ReloadTime + 0.25f);
+            }
             if (Random.value < 0.6f) cover = FindCover();
             if (cover == null) return;
             hidden = false;
