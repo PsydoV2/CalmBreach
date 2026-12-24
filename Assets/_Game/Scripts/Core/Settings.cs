@@ -26,6 +26,8 @@ namespace CalmBreach
             public string path;
         }
 
+        /// <summary>"" = wie Windows eingestellt ist.</summary>
+        public string language = "";
         public bool fullscreen = true;
         /// <summary>0 = Auflösung des Monitors.</summary>
         public int width, height;
@@ -59,12 +61,20 @@ namespace CalmBreach
         public static void Load(GameFeelConfig feel)
         {
             Now = File.Load();
+            Language.Use(Now.language);
             foreach (var tuned in Now.feel) typeof(GameFeelConfig).GetField(tuned.field)?.SetValue(feel, tuned.value);
             Keys.Load(Now.keys);
             Screenwork.Apply(Now);
         }
 
         public static void Save() => File.Save(Now);
+
+        public static void Speak(Tongue tongue)
+        {
+            Now.language = tongue.ToString();
+            Language.Use(Now.language);
+            Keys.Load(Now.keys);
+        }
 
         /// <summary>Ändert einen Wert der GameFeelConfig und merkt sich nur diesen.</summary>
         public static void Tune(FieldInfo field, float value)

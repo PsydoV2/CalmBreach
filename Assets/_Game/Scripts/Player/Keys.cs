@@ -222,7 +222,7 @@ namespace CalmBreach
         }
 
         /// <summary>Ersetzt {Nachladen} und Ähnliches durch die aktuelle Taste.</summary>
-        public static string Fill(string text) => Regex.Replace(text, @"\{(\w+)\}", m => Enum.TryParse(m.Groups[1].Value, out Act act) ? Name(act) : m.Value);
+        public static string Fill(string text) => Language.Keep(Regex.Replace(Language.Of(text), @"\{(\w+)\}", m => Enum.TryParse(m.Groups[1].Value, out Act act) ? Name(act) : m.Value));
 
         static readonly Dictionary<string, string> German = new Dictionary<string, string>
         {
@@ -242,7 +242,9 @@ namespace CalmBreach
             ["leftStickPress"] = ("L3", "L3"), ["rightStickPress"] = ("R3", "R3"), ["start"] = ("Menü", "Options"), ["select"] = ("Ansicht", "Create")
         };
 
-        public static string NameOf(string path)
+        public static string NameOf(string path) => Language.Keep(Language.Of(PlainName(path)));
+
+        static string PlainName(string path)
         {
             if (string.IsNullOrEmpty(path)) return "–";
             string key = path.Substring(path.IndexOf('/') + 1);

@@ -151,7 +151,9 @@ namespace CalmBreach
             gear = new GearStrip(Arsenal);
             tips = Ui.Still("tips");
             var stored = LoadoutStore.Load();
-            bool dark = Game.I.mission != null && Sky.AtNight(stored.time) && stored.helmet == Helmet.Nachtsicht;
+            var time = Daily.Active != null ? Daily.Active.Time : stored.time;
+            var weather = Daily.Active != null ? Daily.Active.Weather : stored.weather;
+            bool dark = Game.I.mission != null && Sky.AtNight(time) && stored.helmet == Helmet.Nachtsicht;
             // Im Einsatz bleibt das Bild frei, nur an die Nachtsicht wird erinnert. Alle Tasten stehen im Pausenmenü.
             var hints = Game.I.mission == null ? new[] { (Act.Einsätze, "Einsatz wählen"), (Act.Pause, "Steuerung") } : dark ? new[] { (Act.Nachtsicht, "Nachtsicht") } : new (Act, string)[0];
             foreach (var (key, what) in hints)
@@ -189,17 +191,19 @@ namespace CalmBreach
             arrival = Ui.Still("arrival");
             if (onMission) arrival.Holding(
                 Ui.Text(Game.I.mission.info.displayName, "title arrival__title"),
-                Ui.Text(stored.weather == Weather.Klar ? stored.time.ToString() : $"{stored.time}, {stored.weather}", "text arrival__line"),
+                Ui.Text(weather == Weather.Klar ? time.ToString() : $"{time}, {weather}", "text arrival__line"),
+                Ui.Text(Daily.Active != null ? $"Täglicher Einsatz: {Daily.NameOf(Daily.Active.Rule)}" : "", "text arrival__line arrival__rule"),
                 Ui.Still("tip arrival__skip").Holding(new KeyCap(Act.Springen), Ui.Text("Überspringen", "text")));
 
             loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
             pause = new PauseMenu(Quit, PauseItems());
-            missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
+            missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
             root.Holding(edge, spatter, mask, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, result);
             foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, result }) Ui.Open(screen, false);
             menuFocus = new MenuFocus(root);
+            Language.Changed += Retell;
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
             if (player.health != null)
             {
@@ -208,8 +212,11 @@ namespace CalmBreach
             }
         }
 
+        void Retell() => Ui.Retell(GetComponent<UIDocument>().rootVisualElement);
+
         void OnDisable()
         {
+            Language.Changed -= Retell;
             settings?.Close();
             overview?.Release();
             lesson?.Release();

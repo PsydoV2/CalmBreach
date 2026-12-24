@@ -56,8 +56,66 @@ namespace CalmBreach
 
         public static Label Text(string value, string classes)
         {
-            var label = new Label(value) { pickingMode = PickingMode.Ignore };
+            var label = new Phrase { text = value, pickingMode = PickingMode.Ignore };
             return label.With(classes);
+        }
+
+        /// <summary>Schrift, die ihren deutschen Text behält und in der gewählten Sprache zeigt. Wechselt die Sprache, während sie nirgends hängt, holt sie es beim Einhängen nach.</summary>
+        interface ITold { void Retell(); }
+
+        sealed class Phrase : Label, ITold
+        {
+            string source;
+
+            public Phrase() => RegisterCallback<AttachToPanelEvent>(_ => Retell());
+
+            public override string text
+            {
+                get => base.text;
+                set
+                {
+                    if (source == value) return;
+                    source = value;
+                    base.text = Language.Of(value);
+                }
+            }
+
+            public void Retell()
+            {
+                string now = Language.Of(source);
+                if (base.text != now) base.text = now;
+            }
+        }
+
+        sealed class Press : Button, ITold
+        {
+            string source;
+
+            public Press() => RegisterCallback<AttachToPanelEvent>(_ => Retell());
+
+            public override string text
+            {
+                get => base.text;
+                set
+                {
+                    if (source == value) return;
+                    source = value;
+                    base.text = Language.Of(value);
+                }
+            }
+
+            public void Retell()
+            {
+                string now = Language.Of(source);
+                if (base.text != now) base.text = now;
+            }
+        }
+
+        /// <summary>Nach einem Wechsel der Sprache alles neu schreiben.</summary>
+        public static void Retell(VisualElement root)
+        {
+            if (root is ITold told) told.Retell();
+            for (int i = 0; i < root.hierarchy.childCount; i++) Retell(root.hierarchy[i]);
         }
 
         public static VisualElement Icon(Texture2D image, string classes)
@@ -72,7 +130,7 @@ namespace CalmBreach
         public static Button Button(string text, string classes, Action action, Func<SoundBank, AudioClip> sound = null)
         {
             // Ohne Fokus, damit die Leertaste im Spiel keinen Knopf auslöst.
-            var button = new Button { text = text, focusable = false };
+            var button = new Press { text = text, focusable = false };
             button.RemoveFromClassList(UnityEngine.UIElements.Button.ussClassName);
             button.clicked += () =>
             {

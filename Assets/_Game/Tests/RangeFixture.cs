@@ -20,6 +20,10 @@ namespace CalmBreach.Tests
         protected virtual bool Newcomer => false;
         /// <summary>Mit der Verstärkung höherer Stufen.</summary>
         protected virtual bool Reinforced => false;
+        /// <summary>Verdrahtete Türen gibt es nur in Tests, die sie wollen.</summary>
+        protected virtual bool Wired => false;
+        /// <summary>Mit gesperrten Waffen und Teilen, wie sie jeder am Anfang vorfindet.</summary>
+        protected virtual bool Locked => false;
         string savedFeel;
 
         [UnitySetUp]
@@ -30,14 +34,21 @@ namespace CalmBreach.Tests
             LoadoutStore.FileName = $"loadout-test-{run}.json";
             Settings.File.Name = $"einstellungen-test-{run}.json";
             Records.File.Name = $"bestwerte-test-{run}.json";
+            Career.File.Name = $"laufbahn-test-{run}.json";
             Tutorial.File.Name = $"tutorial-test-{run}.json";
             LoadoutStore.Delete();
             Settings.File.Delete();
             Records.File.Delete();
+            Career.File.Delete();
+            Career.Forget();
+            Career.Everything = !Locked;
+            Daily.Active = null;
             if (Newcomer) Tutorial.File.Delete();
             else Tutorial.Remember();
             Keys.PadUsed = false;
             Mission.Backup = Reinforced;
+            Mission.Wired = Wired;
+            Language.Standard = Tongue.Deutsch;
             yield return SceneManager.LoadSceneAsync(Scene);
             yield return null;
             Find();
@@ -75,6 +86,12 @@ namespace CalmBreach.Tests
             Settings.File.Name = Settings.File.Standard;
             Records.File.Delete();
             Records.File.Name = Records.File.Standard;
+            Career.File.Delete();
+            Career.File.Name = Career.File.Standard;
+            Career.Everything = false;
+            Career.Forget();
+            Daily.Active = null;
+            Language.Standard = null;
             Tutorial.File.Delete();
             Tutorial.File.Name = Tutorial.File.Standard;
         }

@@ -17,6 +17,7 @@ namespace CalmBreach
 
         sealed class Page
         {
+            public string Title;
             public Button Tab;
             public VisualElement Rows = new VisualElement();
             public Action Refresh = () => { }, Reset = () => { };
@@ -85,6 +86,7 @@ namespace CalmBreach
 
         void BuildPicture(Page p)
         {
+            Choice(p, "sprache", "Sprache / Language", () => (int)Language.Now, i => { if (i >= 0) Settings.Speak((Tongue)i); }, -1, "Deutsch", "English");
             Choice(p, "fenster", "Anzeige", () => Now.fullscreen ? 0 : 1, i => { Now.fullscreen = i == 0; ChangeWindow(); }, 0, "Vollbild", "Fenster");
             sizes = Screenwork.Sizes();
             Stepper(p, "aufloesung", "Auflösung", () => sizes.Count,
@@ -134,7 +136,7 @@ namespace CalmBreach
 
         Page Begin(string id, string title)
         {
-            var p = new Page();
+            var p = new Page { Title = title };
             p.Tab = Ui.Button(title, "pause__item tab", () => Show(p), s => s.uiTab);
             p.Tab.name = "einstellung-" + id;
             rail.Add(p.Tab);
@@ -248,7 +250,7 @@ namespace CalmBreach
         {
             keys.Cancel();
             page = wanted;
-            heading.text = wanted.Tab.text;
+            heading.text = wanted.Title;
             foreach (var p in pages)
             {
                 p.Rows.style.display = p == wanted ? DisplayStyle.Flex : DisplayStyle.None;
