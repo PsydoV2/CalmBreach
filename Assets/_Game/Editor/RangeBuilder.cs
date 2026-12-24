@@ -100,6 +100,9 @@ namespace CalmBreach.EditorTools
             bank.impactWood = SoundBuilder.Clips("impact_wood");
             bank.impactBody = SoundBuilder.Clips("impact_body");
             bank.shatter = SoundBuilder.Clips("shatter");
+            bank.woodBreak = SoundBuilder.Clips("wood_break");
+            bank.woodFall = SoundBuilder.Clips("wood_fall");
+            bank.rubbleFall = SoundBuilder.Clips("rubble_fall");
             bank.casingSoft = SoundBuilder.Clips("casing_soft");
             bank.bodyFall = SoundBuilder.Clips("body_fall");
             bank.stepConcrete = SoundBuilder.Clips("step_concrete");
@@ -418,6 +421,7 @@ namespace CalmBreach.EditorTools
             for (int i = 0; i < 5; i++)
             {
                 var poster = Empty(hall, "Plakat", new Vector3(right - 0.02f, 2.45f, 2.6f + i * 6.75f));
+                Fracture.Mark(poster);
                 Part(poster, "Rahmen", MeshFactory.Box(new Vector3(0.04f, 1.1f, 0.8f), 0.01f), darkWood, Vector3.zero);
                 Part(poster, "Blatt", MeshFactory.Box(new Vector3(0.02f, 1f, 0.7f), 0.004f), cream, new Vector3(-0.02f, 0f, 0f));
                 Part(poster, "Motiv", MeshFactory.Cylinder(i % 2 == 0 ? 12 : 3, 0.24f, 0.24f, 0.01f), colors[i % 4], new Vector3(-0.035f, 0.08f, 0f), new Vector3(0f, 0f, 90f));
@@ -558,6 +562,7 @@ namespace CalmBreach.EditorTools
 
             // Regal mit zerbrechlicher Deko
             var shelf = Empty(props, "Regal", new Vector3(-2.8f, 0f, back - thick * 0.5f - 0.16f));
+            Fracture.Mark(shelf);
             foreach (float y in new[] { 1.25f, 1.85f })
             {
                 Trim(shelf, "Brett", new Vector3(3f, 0.05f, 0.3f), new Vector3(0f, y, 0f), wood);
@@ -568,6 +573,7 @@ namespace CalmBreach.EditorTools
             for (int i = 0; i < 5; i++) Vase(shelf, new Vector3(-1f + i * 0.5f, 1.875f, 0f), i + 2);
 
             var table = Empty(props, "Tisch", new Vector3(3.6f, 0f, 7.6f));
+            Fracture.Mark(table);
             Trim(table, "Platte", new Vector3(1.7f, 0.06f, 0.8f), new Vector3(0f, 0.87f, 0f), wood);
             Trim(table, "Zarge", new Vector3(1.5f, 0.1f, 0.04f), new Vector3(0f, 0.79f, -0.33f), darkWood);
             Trim(table, "Querstrebe", new Vector3(1.4f, 0.05f, 0.05f), new Vector3(0f, 0.25f, 0f), darkWood);
@@ -619,6 +625,7 @@ namespace CalmBreach.EditorTools
 
             var chair = Empty(props, "Sessel", new Vector3(-5.2f, 0f, -2.6f));
             chair.localEulerAngles = new Vector3(0f, 38f, 0f);
+            Fracture.Mark(chair);
             Solid(chair, "Sitz", new Vector3(0.8f, 0.26f, 0.75f), new Vector3(0f, 0.32f, 0f), leather, 0.06f);
             Solid(chair, "Lehne", new Vector3(0.8f, 0.75f, 0.2f), new Vector3(0f, 0.7f, -0.38f), leather, 0.07f, new Vector3(-10f, 0f, 0f));
             foreach (int side in new[] { -1, 1 })
@@ -629,6 +636,7 @@ namespace CalmBreach.EditorTools
             Part(chair, "Kissen", MeshFactory.Box(new Vector3(0.42f, 0.36f, 0.12f), 0.05f), amber, new Vector3(0.1f, 0.6f, -0.2f), new Vector3(-18f, 0f, 12f));
 
             var plant = Empty(props, "Pflanze", new Vector3(-6.3f, 0f, 0.6f));
+            Fracture.Mark(plant);
             Solid(plant, "Topf", new Vector3(0.42f, 0.4f, 0.42f), new Vector3(0f, 0.2f, 0f), coral, 0.05f);
             Part(plant, "Erde", MeshFactory.Box(new Vector3(0.34f, 0.04f, 0.34f), 0.01f), darkWood, new Vector3(0f, 0.4f, 0f));
             for (int i = 0; i < 11; i++)
@@ -1118,6 +1126,7 @@ namespace CalmBreach.EditorTools
             var fx = Empty(parent, "Effekte").gameObject.AddComponent<FxDirector>();
             fx.puffMesh = MeshFactory.Ball(1f);
             fx.dustCloud = BuildDustCloud();
+            fx.rawWood = rawWood;
             fx.dropMesh = MeshFactory.Diamond(new Vector3(1f, 1f, 1.5f));
             fx.splatMeshes = new[] { MeshFactory.Splat(1, false), MeshFactory.Splat(2, false), MeshFactory.Splat(3, true), MeshFactory.Splat(4, false), MeshFactory.Splat(5, true) };
             fx.splatPrefab = SavePrefab(Part(null, "Blutspritzer", fx.splatMeshes[0], blood, Vector3.zero));

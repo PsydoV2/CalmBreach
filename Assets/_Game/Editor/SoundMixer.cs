@@ -180,6 +180,16 @@ namespace CalmBreach.EditorTools
                     (S("nass_" + i).High(300).Low(6300.0), 0.004, -9), (S("schlag_mitte").Low(1200).Env(0, 0.01, 0.03), 0, -6)), -2);
                 Save("shatter_" + i, Mix(1.0, (S("glas_" + i).Shelf(7000, -2), 0, 0), (S("glas_scherben_" + i % 2).Shelf(7000, -3), 0.16, -9)), -3);
             }
+            for (int i = 0; i < 4; i++)
+            {
+                // Holz bricht: Schlag, Krachen der Fasern und ein Splittern hinterher, jedes Mal anders gestimmt
+                double tune = 0.88 + 0.09 * i;
+                SaveEven("wood_break_" + i, Mix(0.9, (S("holz_krachen").Pitch(tune).Shelf(7000, -2), 0, 0), (S("holz_treffer_" + i).Pitch(0.85).Low(2600), 0, -3),
+                    (S("holz_splitter_" + i % 2).Pitch(tune).Shelf(6500, -2), 0.05 + 0.02 * i, -7), (S("wucht_holz").Pitch(0.9 + 0.05 * i).Low(700).Env(0, 0.04, 0.08), 0, -6)), -18);
+                SaveEven("wood_fall_" + i, Mix(0.45, (S(i % 2 == 0 ? "holz_dumpf" : "holz_hohl").Pitch(0.95 + 0.12 * i).Low(3600), 0, 0), (S("holz_klang").Pitch(0.8 + 0.1 * i).High(200).Low(4200).Env(0, 0.02, 0.05), 0.006, -9),
+                    (S("holz_hammer").Pitch(1.2).Low(2400).Env(0, 0.015, 0.04), 0.07 + 0.015 * i, -10)), -21);
+                SaveEven("rubble_fall_" + i, Mix(0.45, (S(stones[(i + 1) % 4]).Pitch(1.05 + 0.08 * i).High(140).Low(5200).Env(0, 0.03, 0.07), 0, 0), (S(crumbs[i]).High(400).Low(6500), 0.02, -9)), -22);
+            }
             Save("ram", Mix(0.8, (S("wucht_holz").Pitch(0.86).Low(8400.0).Env(0, 0.08, 0.13), 0, 0), (S("metall_schlag").Pitch(0.8).Low(4900.0), 0, -5), (S("holz_krachen").Low(9800.0), 0.03, -10)).Drive(3), -0.8);
             Save("kick", Mix(0.5, (S("koerper_b").Pitch(0.8).Low(1200).Env(0, 0.05, 0.08).Norm(), 0, 0), (S("holz_dumpf").Low(3500), 0, -4), (S("sohle_0").High(300).Low(5000), 0, -9)).Drive(2), -1.5);
             Save("door_open", Mix(1.0, (S("raste_c").High(250).Low(6500), 0, -2), (S("griff_0").High(300).Low(6000), 0.02, -6), (S("schleifen").Pitch(0.5).High(150).Low(1600).Env(0.12, 0.2, 0.25).Norm(), 0.12, -15), (S("holz_hohl").Pitch(0.8).Low(1500), 0.5, -12)), -7);

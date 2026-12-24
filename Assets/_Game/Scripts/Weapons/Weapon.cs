@@ -223,6 +223,7 @@ namespace CalmBreach
                 var scatter = UnityEngine.Random.insideUnitCircle * Stats.pelletSpread;
                 var path = Quaternion.LookRotation(direction, eye.up) * Quaternion.Euler(scatter.y, scatter.x, 0f) * Vector3.forward;
                 var end = Travel(eye.position, path, ref best);
+                Smashable.Shoot(eye.position, end, path, data.damage, data.impactFactor);
                 if (i < 3) game.fx.Tracer(muzzle.position, end);
             }
             // Erst nach allen Schrotkugeln, sonst träfen die letzten ein Türblatt, das schon wegfliegt.

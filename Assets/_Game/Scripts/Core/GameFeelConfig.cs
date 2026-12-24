@@ -36,6 +36,12 @@ namespace CalmBreach
         [Feel("Zucken bei Treffern (Grad)", 0f, 60f)] public float flinchAngle = 26f;
         [Feel("Blutmenge", 0f, 3f, "0 = aus")] public float bloodAmount = 1f;
 
+        [Header("Zerstörung")]
+        [Feel("Trümmermenge", 0f, 1.5f, "0 = keine Bruchstücke")] public float debrisAmount = 1f;
+        [Feel("Wucht von Sprengungen", 0f, 3f, "Wie weit Druckwellen Möbel und Bilder zerreißen")] public float blastForce = 1f;
+        [Feel("Festigkeit der Möbel", 0.2f, 4f, "Kleiner zerbricht schneller")] public float furnitureStrength = 1f;
+        [Feel("Löcher in Wänden", 0.5f, 3f, "Faktor auf die Lochgröße jeder Waffe")] public float wallHoles = 1.35f;
+
         [Header("Kamera")]
         [Feel("Wackeln pro Schuss", 0f, 1f)] public float shakePerShot = 0.1f;
         [Feel("Wackeln Kill", 0f, 1f)] public float shakePerKill = 0.08f;

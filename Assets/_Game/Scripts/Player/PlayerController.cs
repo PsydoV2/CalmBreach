@@ -299,7 +299,10 @@ namespace CalmBreach
         {
             foreach (var door in FindObjectsByType<Door>()) door.Close();
             foreach (var panel in FindObjectsByType<PerforatedPanel>()) panel.Repair();
+            Smashable.RestoreAll();
+            foreach (var deco in FindObjectsByType<Breakable>()) deco.Restore();
             Game.I.fx.ClearDecals();
+            Game.I.fx.Rubble.Clear();
             SmokeCloud.ClearAll();
             foreach (var group in targetGroups) group.ResetAll();
             arsenal.Refill();

@@ -146,8 +146,9 @@ namespace CalmBreach
             if (IsOpenLocal(from) && IsOpenLocal(to)) return false;
 
             ShowWhole(false);
+            radius *= Mathf.Max(0.1f, Game.I.feel.wallHoles);
             Carve(from, radius);
-            Carve(to, radius * 1.25f); // Austritt reißt weiter auf
+            Carve(to, radius * 1.3f); // Austritt reißt weiter auf
             DropIslands();
             Rebuild();
             return true;
@@ -188,6 +189,15 @@ namespace CalmBreach
                     if (at > left - ragged + round && at < right + ragged - round && up < PassageHeight + ragged) Clear(x, y);
                 }
             }
+            // Rundherum brechen weitere Stücke aus, kein Loch ist wie das andere.
+            for (int i = 0; i < 7; i++)
+            {
+                bool side = i < 5;
+                var bite = side ? new Vector3(i % 2 == 0 ? left : right, Random.Range(0.25f, PassageHeight) - size.y * 0.5f, 0f) : new Vector3(Random.Range(left, right), PassageHeight - size.y * 0.5f, 0f);
+                Carve(bite, Random.Range(0.06f, 0.17f));
+            }
+            TrimRim();
+            Collapse(left, right, direction, point);
             DropIslands();
             Rebuild();
 
@@ -203,6 +213,43 @@ namespace CalmBreach
             passages.Sort((a, b) => a.x.CompareTo(b.x));
             BuildFrame();
             Link(transform.TransformPoint(new Vector3(middle, -size.y * 0.5f, 0f)), direction);
+        }
+
+        /// <summary>Dünne Späne am Rand der Wand und einzelne Zacken hielten nicht.</summary>
+        void TrimRim()
+        {
+            int top = Mathf.Min(rows, Mathf.CeilToInt(PassageHeight / size.y * rows)), thin = Mathf.CeilToInt(0.13f / size.x * columns);
+            for (int y = 0; y < top; y++)
+                foreach (bool fromLeft in new[] { true, false })
+                {
+                    int run = 0;
+                    while (run < columns && solid[y * columns + (fromLeft ? run : columns - 1 - run)]) run++;
+                    if (run > thin) continue;
+                    for (int x = 0; x < run; x++) Clear(fromLeft ? x : columns - 1 - x, y);
+                }
+            for (int pass = 0; pass < 2; pass++)
+                for (int y = 1; y < rows - 1; y++)
+                    for (int x = 1; x < columns - 1; x++)
+                    {
+                        int at = y * columns + x;
+                        if (solid[at] && (solid[at - 1] ? 1 : 0) + (solid[at + 1] ? 1 : 0) + (solid[at - columns] ? 1 : 0) + (solid[at + columns] ? 1 : 0) < 2) Clear(x, y);
+                    }
+        }
+
+        /// <summary>Die herausgesprengte Fläche fliegt in großen Platten in den Raum dahinter, ein paar kommen zurück.</summary>
+        void Collapse(float left, float right, Vector3 direction, Vector3 origin)
+        {
+            var rubble = Game.I.fx.Rubble;
+            int columnsOut = Mathf.Max(2, Mathf.RoundToInt((right - left) / 0.32f));
+            for (int skin = 0; skin < 2; skin++)
+                for (int y = 0; y < 6; y++)
+                    for (int x = 0; x < columnsOut; x++)
+                    {
+                        if (skin == 1 && Random.value < 0.35f) continue;
+                        var at = transform.TransformPoint(new Vector3(Mathf.Lerp(left, right, (x + Random.Range(0.3f, 0.7f)) / columnsOut), (y + Random.Range(0.3f, 0.7f)) / 6f * PassageHeight - size.y * 0.5f, (skin - 0.5f) * size.z * 0.6f));
+                        var way = (at - origin) * 1.5f + direction * Random.Range(2.2f, 6.2f) * (skin == 1 || Random.value > 0.18f ? 1f : -0.35f);
+                        rubble.Chunk(at, transform.forward, Random.Range(0.2f, 0.44f), 0.016f, surface, core, way / (1f + 0.35f * (at - origin).magnitude) + Vector3.up * 0.7f + Random.insideUnitSphere * 0.8f);
+                    }
         }
 
         /// <summary>Statt eines ganzen Kastens stehen danach einzelne um die Durchgänge herum.</summary>
@@ -315,12 +362,30 @@ namespace CalmBreach
             }
 
             int shown = 0;
-            for (int i = 0; i < solid.Length; i++)
+            for (int start = 0; start < solid.Length; start++)
             {
-                if (!solid[i] || held[i]) continue;
-                int x = i % columns, y = i / columns;
-                Clear(x, y);
-                if (shown++ < 12) Game.I.fx.Shards(transform.TransformPoint(points[y * (columns + 1) + x]), Vector3.down, SurfaceColor, 2);
+                if (!solid[start] || held[start]) continue;
+                // Ein ganzes Stück am Stück: Es kippt heraus und zerfällt nicht zu Staub.
+                int minX = columns, maxX = 0, minY = rows, maxY = 0, count = 0;
+                Visit(start % columns, start / columns);
+                while (open.Count > 0)
+                {
+                    int i = open.Dequeue(), x = i % columns, y = i / columns;
+                    minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x); minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+                    count++;
+                    if (x > 0) Visit(x - 1, y);
+                    if (x < columns - 1) Visit(x + 1, y);
+                    if (y > 0) Visit(x, y - 1);
+                    if (y < rows - 1) Visit(x, y + 1);
+                    Clear(x, y);
+                }
+                if (shown++ > 12) continue;
+                var middle = transform.TransformPoint(new Vector3(((minX + maxX + 1f) * 0.5f / columns - 0.5f) * size.x, ((minY + maxY + 1f) * 0.5f / rows - 0.5f) * size.y, 0f));
+                Game.I.fx.Shards(middle, Vector3.down, SurfaceColor, 4);
+                float wide = Mathf.Sqrt(count) * cell * 1.15f;
+                if (count < 3) continue;
+                foreach (int side in new[] { -1, 1 })
+                    Game.I.fx.Rubble.Chunk(middle + transform.forward * (side * size.z * 0.3f), transform.forward, Mathf.Min(0.8f, wide), Mathf.Min(0.02f, size.z * 0.4f), surface, core, transform.forward * (side * Random.Range(0.1f, 0.7f)) + Random.insideUnitSphere * 0.2f, wood ? Stuff.Holz : Stuff.Keramik);
             }
         }
 

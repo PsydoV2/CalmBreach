@@ -31,6 +31,7 @@ namespace CalmBreach
         public Mesh dropMesh;
         public GameObject tracerPrefab;
         public Casing casingPrefab;
+        [Tooltip("Helle Bruchstellen in Holz")] public Material rawWood;
         [Header("Farben")]
         public Color dustColor = Color.white;
         public Color smokeColor = Color.gray;
@@ -62,8 +63,13 @@ namespace CalmBreach
             public float Length, Travelled;
         }
 
+        /// <summary>Bruchstücke, die fallen und liegen bleiben.</summary>
+        public Rubble Rubble { get; private set; }
+
         void Awake()
         {
+            Rubble = new GameObject("Trümmer").AddComponent<Rubble>();
+            Rubble.transform.SetParent(transform, false);
             puffs = MakeSystem("Staub", puffMesh, litParticle, -0.02f, 3.5f, false, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
             shards = MakeSystem("Splitter", shardMesh, litParticle, 1.6f, 0f, true, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.75f, 1f), new Keyframe(1f, 0f)));
             sparks = MakeSystem("Funken", sparkMesh, glowParticle, 1.1f, 0.5f, false, AnimationCurve.Linear(0f, 1f, 1f, 0f));
@@ -178,7 +184,7 @@ namespace CalmBreach
             {
                 Dust(hit.point, hit.normal, 7);
                 if (kind == SurfaceKind.Stein) Sparks(hit.point, away, 3);
-                Shards(hit.point, -direction + hit.normal, SurfaceColor(hit.collider), 6);
+                Shards(hit.point, -direction + hit.normal, SurfaceColor(hit.collider), kind == SurfaceKind.Holz ? 12 : 8);
                 ImpactSound(kind switch { SurfaceKind.Holz => sounds.impactWood, SurfaceKind.Trockenbau => sounds.impactDrywall, _ => sounds.impact }, hit.point);
             }
 
@@ -197,8 +203,27 @@ namespace CalmBreach
             Shards(entry, -direction, panel.SurfaceColor, 5);
             Shards(exit, direction, panel.CoreColor, panel.wood ? 12 : 9);
             Shards(exit, direction, panel.SurfaceColor, 5);
+            Crumble(panel, exit, direction);
             var sounds = Game.I.sounds;
             ImpactSound(panel.wood ? sounds.impactWood : sounds.impactDrywall, entry);
+        }
+
+        int crumbFrame, crumbs;
+
+        /// <summary>Hinten brechen größere Stücke aus: Gipsbrocken oder Holzsplitter, die liegen bleiben.</summary>
+        void Crumble(PerforatedPanel panel, Vector3 exit, Vector3 direction)
+        {
+            if (crumbFrame != Time.frameCount) crumbs = 0;
+            crumbFrame = Time.frameCount;
+            if (crumbs++ >= 3) return;
+            var normal = panel.transform.forward * Mathf.Sign(Vector3.Dot(panel.transform.forward, direction));
+            for (int i = Random.Range(1, 3); i > 0; i--)
+            {
+                var at = exit + normal * 0.03f + Vector3.ProjectOnPlane(Random.insideUnitSphere, normal) * 0.06f;
+                var speed = direction * Random.Range(0.8f, 2.6f) + Random.insideUnitSphere * 0.7f + Vector3.up * 0.4f;
+                if (panel.wood) Rubble.Split(at, Quaternion.LookRotation(normal, panel.transform.right), new Vector3(Random.Range(0.09f, 0.2f), Random.Range(0.015f, 0.035f), 0.012f), panel.surface, rawWood != null ? rawWood : panel.core, speed, 500f, Stuff.Holz, at - direction * 0.1f, 1f);
+                else Rubble.Chunk(at, normal, Random.Range(0.05f, 0.13f), 0.014f, panel.surface, panel.core, speed);
+            }
         }
 
         /// <summary>Eine Schrotladung soll nicht acht Einschläge gleichzeitig abspielen.</summary>
@@ -212,7 +237,11 @@ namespace CalmBreach
         /// <summary>Entfernt Flecken auf einem Türblatt, bevor es sich bewegt.</summary>
         public void ClearOn(PerforatedPanel panel)
         {
-            var area = panel.GetComponent<Collider>().bounds;
+            ClearOn(panel.GetComponent<Collider>().bounds);
+        }
+
+        public void ClearOn(Bounds area)
+        {
             area.Expand(0.06f);
             foreach (var group in new[] { holes, splats })
                 foreach (var decal in group)
@@ -227,7 +256,8 @@ namespace CalmBreach
             for (int i = 0; i < 22; i++)
                 Emit(fire, point + Random.insideUnitSphere * 0.25f, Random.insideUnitSphere * 5f + Vector3.up * 1.5f, Random.Range(0.18f, 0.5f), Random.Range(0.14f, 0.34f), Color.Lerp(new Color(1f, 0.42f, 0.12f), new Color(1f, 0.8f, 0.4f), Random.value));
             for (int i = 0; i < 30; i++)
-                Emit(puffs, point + Random.insideUnitSphere * 0.4f, Random.insideUnitSphere * 4.5f + Vector3.up * 1.6f, Random.Range(0.25f, 0.6f), Random.Range(0.9f, 2f), Color.Lerp(smokeColor, dustColor, Random.value) * Random.Range(0.55f, 0.95f));
+                Emit(puffs, point + Random.insideUnitSphere * 0.4f, Random.insideUnitSphere * 5.5f + Vector3.up * 1.8f, Random.Range(0.07f, 0.24f), Random.Range(0.7f, 1.5f), Color.Lerp(smokeColor, dustColor, Random.value) * Random.Range(0.55f, 0.95f));
+            Instantiate(dustCloud, point, Quaternion.identity).Billow(Vector3.up, Color.Lerp(smokeColor, dustColor, 0.5f) * 0.8f, 12);
             Sparks(point, Vector3.up, 40);
             Shards(point, Vector3.up, new Color(0.35f, 0.31f, 0.27f), 24);
 
@@ -383,6 +413,8 @@ namespace CalmBreach
                 return count;
             }
         }
+
+        public Color ColorOf(Material material) => material.HasProperty(BaseColor) ? material.GetColor(BaseColor) : Color.white;
 
         static Color SurfaceColor(Collider collider)
         {

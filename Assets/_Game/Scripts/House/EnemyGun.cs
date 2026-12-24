@@ -56,7 +56,10 @@ namespace CalmBreach
             game.sound.Blast(clip, data.shotTail[Random.Range(0, data.shotTail.Length)], game.feel.volumeShot * 0.75f, game.feel.volumeShot * game.feel.volumeTail * 0.5f, from);
             game.Noise(from, 25f);
             // Vom Lauf aus könnte die Kugel hinter einer nahen Deckung starten, deshalb etwas zurückgesetzt.
-            game.fx.Tracer(from, Travel(from - direction * 0.3f, direction));
+            var start = from - direction * 0.3f;
+            var end = Travel(start, direction);
+            Smashable.Shoot(start, end, direction, data.damage, data.impactFactor);
+            game.fx.Tracer(from, end);
         }
 
         Vector3 Travel(Vector3 origin, Vector3 direction)
@@ -64,6 +67,7 @@ namespace CalmBreach
             var game = Game.I;
             float left = data.range;
             int layers = 0;
+            float strength = 1f;
             for (int guard = 0; guard < 10; guard++)
             {
                 if (!Physics.Raycast(origin, direction, out var hit, left, Mask, QueryTriggerInteraction.Ignore)) return origin + direction * left;
@@ -76,7 +80,7 @@ namespace CalmBreach
                         game.sound.Play(game.sounds.impactMetal, game.feel.volumeMechanics, 0.06f, hit.point);
                         game.look.Shake(0.15f);
                     }
-                    else player.Hit(transform.position, game.mission.Damage);
+                    else player.Hit(transform.position, game.mission.Damage * strength);
                     return hit.point;
                 }
                 if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && (layers < 2 || panel.IsOpen(hit.point)))
@@ -84,6 +88,7 @@ namespace CalmBreach
                     if (panel.Punch(hit.point, direction, data.holeRadius, out exit))
                     {
                         game.fx.PanelPunch(panel, hit.point, exit, direction);
+                        strength *= 0.85f;
                         layers++;
                     }
                 }
@@ -91,6 +96,15 @@ namespace CalmBreach
                 {
                     deco.TakeHit(new HitInfo { Point = hit.point, Normal = hit.normal, Direction = direction, Damage = data.damage });
                     if (!deco.glass) return hit.point;
+                }
+                else if (layers < 2 && hit.collider.TryGetComponent<Penetrable>(out var thin) && thin.TryPass(hit.collider, hit.point, direction, out var back))
+                {
+                    // Eine dünne Tischplatte hält auch seine Kugeln nicht auf.
+                    game.fx.Impact(hit, direction);
+                    game.fx.Impact(back, -direction);
+                    strength *= thin.damageFactor;
+                    layers++;
+                    exit = back.point;
                 }
                 else
                 {

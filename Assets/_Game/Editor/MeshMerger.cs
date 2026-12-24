@@ -14,8 +14,14 @@ namespace CalmBreach.EditorTools
     {
         const string Folder = "Assets/_Game/Art/Meshes";
 
+        static Mesh container; // sammelt die vielen kleinen Meshes der Möbel in einer Datei
+
         public static void Merge(GameObject root, string key)
         {
+            Fracture.Prepare(root);
+            container = null;
+            string furniture = $"{Folder}/Moebel_{key}.asset";
+            AssetDatabase.DeleteAsset(furniture);
             var anchors = FindAnchors(root);
             var groups = root.GetComponentsInChildren<MeshRenderer>(true)
                 .Where(r => !anchors.Contains(r.transform))
@@ -35,7 +41,7 @@ namespace CalmBreach.EditorTools
 
                 var merged = new GameObject("Verbund " + group.Key.material.name);
                 merged.transform.SetParent(group.Key.anchor, false);
-                merged.AddComponent<MeshFilter>().sharedMesh = Save(parts, $"Verbund_{key}_{index++}");
+                merged.AddComponent<MeshFilter>().sharedMesh = group.Key.anchor.GetComponentInParent<Smashable>(true) != null ? Collect(parts, furniture) : Save(parts, $"Verbund_{key}_{index++}");
                 var renderer = merged.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = group.Key.material;
                 renderer.shadowCastingMode = group.Key.shadows;
@@ -46,6 +52,18 @@ namespace CalmBreach.EditorTools
                 }
             }
             RemoveEmpty(root.transform, root.transform, anchors);
+            Fracture.Finish(root);
+            // Was ein früherer Aufbau mehr hatte, braucht niemand mehr.
+            for (int i = index; AssetDatabase.DeleteAsset($"{Folder}/Verbund_{key}_{i}.asset"); i++) { }
+        }
+
+        static Mesh Collect(CombineInstance[] parts, string path)
+        {
+            var mesh = new Mesh { name = "Verbund", indexFormat = parts.Sum(p => p.mesh.vertexCount) > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.CombineMeshes(parts, true, true);
+            if (container == null) AssetDatabase.CreateAsset(container = mesh, path);
+            else AssetDatabase.AddObjectToAsset(mesh, container);
+            return mesh;
         }
 
         static HashSet<Transform> FindAnchors(GameObject root)

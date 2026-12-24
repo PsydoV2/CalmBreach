@@ -17,6 +17,9 @@ namespace CalmBreach
         public AudioClip[] impactWood;
         public AudioClip[] impactBody;
         public AudioClip[] shatter;
+        [Tooltip("Brett oder Möbel zerbricht")] public AudioClip[] woodBreak;
+        [Tooltip("Holzstück landet")] public AudioClip[] woodFall;
+        [Tooltip("Brocken von Wand oder Keramik landet")] public AudioClip[] rubbleFall;
         [Tooltip("Patronenhülsen auf Teppich")] public AudioClip[] casingSoft;
         [Header("Körper")]
         public AudioClip[] bodyFall;

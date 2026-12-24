@@ -150,6 +150,7 @@ namespace CalmBreach.EditorTools
         {
             var root = Empty(parent, name, new Vector3(x, y, z));
             root.localEulerAngles = new Vector3(0f, turn, 0f);
+            Fracture.Mark(root);
             return root;
         }
 
@@ -386,6 +387,7 @@ namespace CalmBreach.EditorTools
         static void TableLamp(Transform parent, Vector3 position)
         {
             var lamp = Empty(parent, "Nachttischlampe", position);
+            Fracture.Mark(lamp);
             Part(lamp, "Fuß", MeshFactory.Cylinder(8, 0.07f, 0.05f, 0.14f), teal, Vector3.up * 0.07f);
             Part(lamp, "Schirm", MeshFactory.Cylinder(8, 0.13f, 0.08f, 0.16f), Palette.Glow("Lampenschirm", Palette.Hex("FFD59A"), 1.15f), Vector3.up * 0.23f);
         }

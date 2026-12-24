@@ -15,6 +15,7 @@ namespace CalmBreach
 
             game.look.Shake(0.45f);
             game.Noise(hit.point, hole > 0f ? 18f : 8f);
+            Smashable.Shoot(eye.position, hit.point, direction, hole > 0f ? 260f : 45f, impact);
             var door = hit.collider.GetComponentInParent<Door>();
             var target = hit.collider.GetComponentInParent<IHittable>();
             if (door != null && hole > 0f)
