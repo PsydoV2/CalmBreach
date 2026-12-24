@@ -87,7 +87,7 @@ namespace CalmBreach
             {
                 new StatRow("Wirkung", s => s.damage / 110f, s => $"{s.damage:0} je Schuss"),
                 new StatRow("Feuerrate", s => s.rate / 950f, s => $"{s.rate:0} pro Minute"),
-                new StatRow("Kontrolle", s => 0.5f / s.recoil, s => $"{s.recoil * 100f:0} % Rückstoß"),
+                new StatRow("Rückstoß", s => 0.9f / (s.recoil + s.recoilSide + 0.4f), s => $"{s.recoil * 100f:0} % hoch, {s.recoilSide * 100f:0} % seitlich"),
                 new StatRow("Aus der Hüfte", s => 0.3f / (s.hipSpread + s.pelletSpread * 0.25f), s => $"{s.hipSpread + s.pelletSpread:0.0}° Streuung"),
                 new StatRow("Anlegen", s => 0.5f / s.aimTime, s => $"{s.aimTime * Game.I.feel.aimTime:0.00} s"),
                 new StatRow("Nachladen", s => 0.7f / s.reloadTime, s => $"{s.reloadTime:0.00} s"),

@@ -27,7 +27,16 @@ namespace CalmBreach
         [Tooltip("Lochradius in Trockenbau und Türen in Metern")] [Range(0.01f, 0.3f)] public float holeRadius = 0.034f;
 
         [Header("Gefühl (Faktor auf GameFeelConfig)")]
-        [Range(0f, 4f)] public float recoilFactor = 1f;
+        [Tooltip("Hochschlag")] [Range(0f, 5f)] public float recoilFactor = 1f;
+        [Tooltip("Seitlicher Anteil am Hochschlag")] [Range(0f, 3f)] public float recoilSideFactor = 1f;
+        [Tooltip("Dahin zieht sie im Feuerstoß, unter 0 nach links")] [Range(-1f, 1f)] public float recoilDrift = 0.25f;
+        [Tooltip("Um so viel baut sich der Feuerstoß je Schuss auf, bei 1 ist er voll")] [Range(0f, 1f)] public float recoilHeat = 0.14f;
+        [Tooltip("Dieser Anteil bleibt im vollen Feuerstoß stehen, bis der Spieler gegenhält")] [Range(0f, 1f)] public float recoilStay = 0.5f;
+        [Tooltip("Wie schnell sie sich fängt")] [Range(0.2f, 2f)] public float recoilRecovery = 1f;
+        [Tooltip("Zusätzliche Streuung im vollen Feuerstoß in Grad")] [Range(0f, 4f)] public float bloom = 0.8f;
+        [Tooltip("Sichtbarer Stoß der Waffe nach hinten")] [Range(0f, 4f)] public float kickFactor = 1f;
+        [Tooltip("Wie stark die Mündung dabei steigt")] [Range(0f, 4f)] public float kickFlip = 1f;
+        [Tooltip("Schwere Waffen schwingen langsamer zurück")] [Range(0.4f, 1.6f)] public float kickSpeed = 1f;
         [Range(0f, 4f)] public float impactFactor = 1f;
         [Tooltip("Faktor auf die Anlegezeit, kleiner ist schneller")] [Range(0.3f, 2f)] public float aimTimeFactor = 1f;
         [Range(0.3f, 3f)] public float casingScale = 1f;

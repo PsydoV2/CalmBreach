@@ -12,11 +12,17 @@ namespace CalmBreach
     public sealed class GameFeelConfig : ScriptableObject
     {
         [Header("Rückstoß Kamera")]
-        [Feel("Hochschlag (Grad/Schuss)", 0f, 4f)] public float recoilUp = 0.75f;
-        [Feel("Seitlich (Grad/Schuss)", 0f, 2f)] public float recoilSide = 0.22f;
+        [Feel("Hochschlag (Grad/Schuss)", 0f, 4f)] public float recoilUp = 1.3f;
+        [Feel("Seitlich (Grad/Schuss)", 0f, 2f)] public float recoilSide = 0.42f;
         [Feel("Härte", 5f, 80f, "Wie schlagartig die Kamera dem Rückstoß folgt")] public float recoilSnap = 38f;
-        [Feel("Rückkehr-Tempo", 1f, 25f, "Wie schnell sich der Rückstoß von selbst fängt")] public float recoilRecovery = 9f;
-        [Feel("Faktor beim Zielen", 0f, 1f)] public float recoilAimFactor = 0.7f;
+        [Feel("Rückkehr-Tempo", 1f, 25f, "Wie schnell sich der Rückstoß von selbst fängt")] public float recoilRecovery = 7.5f;
+        [Feel("Im Anschlag", 0f, 2f, "Anteil, der an der Schulter ankommt")] public float recoilAimFactor = 0.75f;
+        [Feel("Gekippt", 0f, 2f, "Schlägt schräg zur Seite statt nach oben")] public float recoilCant = 1.05f;
+        [Feel("Aus der Hüfte", 0f, 2f)] public float recoilHip = 1.25f;
+        [Feel("Einhändig", 1f, 3f, "Neben dem Schild")] public float recoilOneHand = 1.6f;
+        [Feel("Zuschlag beim Gehen", 0f, 1f)] public float recoilMove = 0.3f;
+        [Feel("Streuung im Feuerstoß", 0f, 3f, "0 = auch lange Stöße treffen genau die Mitte")] public float recoilBloom = 1f;
+        [Feel("Streuung beim Gehen (Grad)", 0f, 2f)] public float moveSpread = 0.5f;
 
         [Header("Rückstoß Waffe")]
         [Feel("Stoß nach hinten (m)", 0f, 0.2f)] public float gunKickBack = 0.055f;

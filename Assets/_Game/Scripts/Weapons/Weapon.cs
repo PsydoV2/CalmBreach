@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace CalmBreach
 {
@@ -8,7 +9,7 @@ namespace CalmBreach
 
     /// <summary>Schießen, Zielen und Nachladen. Das Aussehen übernimmt WeaponView.</summary>
     [DefaultExecutionOrder(-80)]
-    public sealed class Weapon : HeldItem
+    public sealed partial class Weapon : HeldItem
     {
         const float FireBuffer = 0.15f;
         // Ein Ruckler verbraucht höchstens so viel vom Puffer, sonst ginge der Klick verloren.
@@ -58,7 +59,9 @@ namespace CalmBreach
         public override float Raised => Mathf.Max(aimBlend, cantBlend);
         public override Vector3 Tip => transform.InverseTransformPoint(muzzle.position);
         /// <summary>Streuung in der aktuellen Haltung, in Grad.</summary>
-        public float Spread => Mathf.Lerp(Stats.hipSpread * Mathf.Lerp(1f, CantSpread, CantBlend), data.aimSpread, AimBlend);
+        public float Spread => Mathf.Lerp(Stats.hipSpread * Mathf.Lerp(1f, CantSpread, CantBlend), data.aimSpread, AimBlend)
+            + data.bloom * Stats.bloom * Game.I.feel.recoilBloom * Heat * Hold.z
+            + Game.I.feel.moveSpread * motor.MoveWeight * Mathf.Lerp(1f, 0.3f, AimBlend);
         /// <summary>Der Laserpunkt ist gerade zu sehen.</summary>
         public bool LaserShown { get; set; }
         /// <summary>Zielen bleibt auch im Fokus in Echtzeit.</summary>
@@ -123,6 +126,7 @@ namespace CalmBreach
             aimBlend = aimSpeed = cantBlend = cantSpeed = 0f;
             fireBuffer = 0f;
             aimHeld = triggerHeld = cantHeld = false;
+            Settle();
         }
 
         public override void SetAim(bool held)
@@ -168,6 +172,7 @@ namespace CalmBreach
 
         void Update()
         {
+            Cool(Game.I.clock.PlayerDelta);
             // Sofort los, weich ins Ziel. Auch ein Abbruch mitten im Anlegen dreht ohne Ruck um.
             float wanted = aimHeld && Ready && !Reloading ? 1f : 0f;
             aimBlend = Mathf.SmoothDamp(aimBlend, wanted, ref aimSpeed, Mathf.Max(0.01f, Game.I.feel.aimTime * Stats.aimTime) * 0.42f, Mathf.Infinity, AimDelta);
@@ -212,7 +217,7 @@ namespace CalmBreach
             else game.sound.Shot(data.shot, data.shotTail, feel.volumeShot, feel.volumeShot * feel.volumeTail);
 
             float spread = Spread;
-            var offset = UnityEngine.Random.insideUnitCircle * spread;
+            var offset = Random.insideUnitCircle * spread;
             var direction = eye.rotation * Quaternion.Euler(offset.y, offset.x, 0f) * Vector3.forward;
 
             // Bewegte Puppen verschieben ihre Trefferflächen erst im nächsten Physikschritt, hier zählt das aktuelle Bild.
@@ -220,7 +225,7 @@ namespace CalmBreach
             var best = HitResult.None;
             for (int i = 0; i < data.pellets; i++)
             {
-                var scatter = UnityEngine.Random.insideUnitCircle * Stats.pelletSpread;
+                var scatter = Random.insideUnitCircle * Stats.pelletSpread;
                 var path = Quaternion.LookRotation(direction, eye.up) * Quaternion.Euler(scatter.y, scatter.x, 0f) * Vector3.forward;
                 var end = Travel(eye.position, path, ref best);
                 Smashable.Shoot(eye.position, end, path, data.damage, data.impactFactor);
@@ -233,8 +238,9 @@ namespace CalmBreach
             game.Noise(eye.position, Stats.suppressed ? 11f : 30f);
             if (game.mission != null) game.mission.CountShot(best);
 
-            look.Kick(Stats.recoil * motor.RecoilFactor);
-            Rumble.Pulse(0.1f, Stats.suppressed ? 0.16f : 0.26f, 0.09f);
+            Recoil();
+            float weight = Mathf.Clamp(Stats.kick * data.kickFactor, 0.5f, 2f);
+            Rumble.Pulse(0.1f * weight, (Stats.suppressed ? 0.16f : 0.26f) * weight, 0.07f + 0.03f * weight);
             Fired?.Invoke();
         }
 

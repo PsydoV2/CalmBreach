@@ -32,7 +32,16 @@ namespace CalmBreach.EditorTools
             data.breachRange = 2.6f;
             data.maxLayers = 1;
             data.holeRadius = 0.034f;
-            data.recoilFactor = 1.9f;
+            data.recoilFactor = 3.3f;
+            data.recoilSideFactor = 0.6f;
+            data.recoilDrift = 0.2f;
+            data.recoilHeat = 0.45f;
+            data.recoilStay = 0.4f;
+            data.recoilRecovery = 0.65f;
+            data.bloom = 0.7f;
+            data.kickFactor = 1.9f;
+            data.kickFlip = 1.3f;
+            data.kickSpeed = 0.72f;
             data.impactFactor = 1.35f;
             data.aimTimeFactor = 1.08f;
             data.casingScale = 1.7f;

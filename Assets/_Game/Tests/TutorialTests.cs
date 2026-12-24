@@ -136,6 +136,21 @@ namespace CalmBreach.Tests
             yield return Drop(Tutorial.lane.members[1]);
             yield return For(0.1f, Key.R);
 
+            yield return Next("Rückstoß");
+            yield return new WaitForSeconds(1.5f);
+            Click(MouseButton.Left);
+            yield return new WaitForSeconds(0.8f);
+            Click();
+            yield return Frames(3);
+            Assert.AreEqual("Rückstoß", Tutorial.Current.Title, "geduckt fehlt noch");
+            yield return new WaitForSeconds(0.8f);
+            yield return For(0.1f, Key.C);
+            Click(MouseButton.Left);
+            yield return new WaitForSeconds(0.8f);
+            Click();
+            yield return For(0.1f, Key.C);
+            yield return For(0.1f, Key.R);
+
             yield return Next("Fokus");
             Assert.IsTrue(Tutorial.lane.members.All(m => m.Alive), "die Puppen stehen wieder");
             yield return new WaitForSeconds(1.5f);

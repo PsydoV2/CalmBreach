@@ -8,7 +8,7 @@ namespace CalmBreach
     {
         public const float DegreesPerCount = 0.06f;
         const float HeadRadius = 0.16f;
-        const float DipFrequency = 2.4f, PullFrequency = 2.2f;
+        const float DipFrequency = 2.4f, PullFrequency = 2.2f, RollFrequency = 5.5f;
 
         public Transform body;
         public Camera cam;
@@ -20,13 +20,15 @@ namespace CalmBreach
         Vector2 pending;
         Vector2 recoilTarget;   // x = hoch, y = seitlich
         Vector2 recoilCurrent;
+        Vector2 climb;          // bleibt stehen, bis der Spieler gegenhält
+        float recoverFactor = 1f;
         float trauma;
         float leanInput;
         float lean, leanSpeed;
         float tilt, tiltSpeed;
         float wide, wideSpeed;
         float zoom, zoomSpeed;
-        Spring dip, pull;
+        Spring dip, pull, roll;
         Vector3 bob;
         float bobRoll;
         Vector3 eyeRest;
@@ -78,7 +80,8 @@ namespace CalmBreach
             var dir = point - cam.transform.position;
             yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
             pitch = Mathf.Asin(dir.normalized.y) * Mathf.Rad2Deg;
-            recoilTarget = recoilCurrent = pending = Vector2.zero;
+            recoilTarget = recoilCurrent = climb = pending = Vector2.zero;
+            roll = default;
             ApplyRotation(Vector3.zero);
         }
 
@@ -89,13 +92,16 @@ namespace CalmBreach
             pitch += up;
         }
 
-        public void Kick(float factor)
+        /// <summary>Rückstoß eines Schusses in Grad. stay: Anteil, der stehen bleibt, bis der Spieler gegenhält.</summary>
+        public void Kick(float up, float side, float stay, float recovery)
         {
-            var feel = Game.I.feel;
-            factor *= Mathf.Lerp(1f, feel.recoilAimFactor, arsenal.AimBlend);
-            recoilTarget.x += feel.recoilUp * factor * Random.Range(0.9f, 1.1f);
-            recoilTarget.y += feel.recoilSide * factor * Random.Range(-1f, 1f);
-            Shake(feel.shakePerShot * factor);
+            var kick = new Vector2(up, side);
+            climb += kick * stay;
+            recoilTarget += kick * (1f - stay);
+            recoverFactor = recovery;
+            float force = kick.magnitude;
+            roll.Hit(Vector3.forward * (Mathf.Clamp(-side * 0.8f + Random.Range(-0.35f, 0.35f) * force, -2.5f, 2.5f)), RollFrequency);
+            Shake(Game.I.feel.shakePerShot * force);
         }
 
         public void Shake(float amount) => trauma = Mathf.Clamp01(trauma + amount);
@@ -122,8 +128,13 @@ namespace CalmBreach
             yaw += delta.x;
             pitch = Mathf.Clamp(pitch + delta.y, Mathf.Lerp(-85f, -28f, motor.ProneBlend), Mathf.Lerp(85f, 60f, motor.ProneBlend));
 
-            recoilTarget *= Mathf.Exp(-feel.recoilRecovery * dt);
-            recoilCurrent = Vector2.Lerp(recoilCurrent, recoilTarget, 1f - Mathf.Exp(-feel.recoilSnap * dt));
+            float settle = 1f - Mathf.Exp(-feel.recoilSnap * dt);
+            pitch = Mathf.Clamp(pitch + climb.x * settle, -85f, 85f);
+            yaw += climb.y * settle;
+            climb *= 1f - settle;
+            recoilTarget *= Mathf.Exp(-feel.recoilRecovery * recoverFactor * dt);
+            recoilCurrent = Vector2.Lerp(recoilCurrent, recoilTarget, settle);
+            roll.Step(RollFrequency, 0.5f, dt);
 
             trauma = Mathf.Max(0f, trauma - feel.shakeFalloff * trauma * dt - 0.05f * dt);
             float t = Time.time * feel.shakeFrequency;
@@ -175,7 +186,7 @@ namespace CalmBreach
         void ApplyRotation(Vector3 shake)
         {
             body.rotation = Quaternion.Euler(0f, yaw, 0f);
-            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x, recoilCurrent.y + shake.y, shake.z + tilt + bobRoll - lean * Game.I.feel.leanAngle);
+            cam.transform.localRotation = Quaternion.Euler(-(pitch + recoilCurrent.x) + shake.x, recoilCurrent.y + shake.y, shake.z + roll.Value.z + tilt + bobRoll - lean * Game.I.feel.leanAngle);
         }
 
         static float Noise(float seed, float t) => Mathf.PerlinNoise(seed, t) * 2f - 1f;

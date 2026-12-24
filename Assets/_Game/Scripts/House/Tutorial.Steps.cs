@@ -109,6 +109,12 @@ namespace CalmBreach
                 },
                 new Step
                 {
+                    Title = "Rückstoß",
+                    Note = () => "Kurze Stöße fangen sich von selbst. Bei langen steigt die Waffe und zieht zur Seite, halte dagegen. Am ruhigsten liegt sie im Anschlag, geduckt und liegend, am wildesten aus der Hüfte und im Gehen.",
+                    Lines = Bursts()
+                },
+                new Step
+                {
                     Title = "Fokus",
                     Note = () => "Um dich herum wird alles langsam. Jeder Ausgeschaltete lädt ihn wieder auf.",
                     Begin = () => { lane.ResetAll(); fallenInFocus = 0; },
@@ -258,6 +264,16 @@ namespace CalmBreach
                 }
             };
             return plan;
+        }
+
+        Line[] Bursts()
+        {
+            bool Long() => Arsenal.Current.Gun is Weapon gun && gun.Heat > 0.7f;
+            return new[]
+            {
+                Do(new[] { Act.Schießen }, () => "Halten: langer Feuerstoß", Long),
+                Do(new[] { Act.Ducken, Act.Schießen }, () => "Dasselbe geduckt", () => Player.motor.Stance != Stance.Stehend && Long())
+            };
         }
 
         Line[] Weapons()

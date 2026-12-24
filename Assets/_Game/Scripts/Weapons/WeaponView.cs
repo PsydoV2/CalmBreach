@@ -66,6 +66,7 @@ namespace CalmBreach
         Vector3 magazineRest, boltRest, handRest;
         float shellPose, shellSpeed;
         float sinceShot = 10f;
+        float rise, riseSpeed;
 
         void Awake()
         {
@@ -149,7 +150,7 @@ namespace CalmBreach
         {
             pumpClock = 10f;
             shellPose = shellSpeed = 0f;
-            boltKick = 0f;
+            boltKick = rise = riseSpeed = 0f;
             kickPosition = kickRotation = default;
             weapon.Fired += OnFired;
             weapon.ReloadStageReached += OnReloadStage;
@@ -162,15 +163,18 @@ namespace CalmBreach
             motion.BlockSprintPose = false;
         }
 
+        /// <summary>So schnell federt die Waffe zurück, schwere langsamer.</summary>
+        float Bounce => Game.I.feel.gunSpringFrequency * weapon.data.kickSpeed;
+
         void OnFired()
         {
             var feel = Game.I.feel;
-            float factor = weapon.Stats.recoil;
+            float factor = weapon.Jolt * (1f + 0.25f * weapon.Heat);
             float back = Mathf.Lerp(1f, 0.6f, weapon.AimBlend);
-            float turn = Mathf.Lerp(1f, 0.35f, weapon.AimBlend);
+            float turn = Mathf.Lerp(1f, 0.5f, weapon.AimBlend) * weapon.data.kickFlip;
 
-            kickPosition.Hit(new Vector3(Random.Range(-0.1f, 0.1f) * back, 0.08f, -1f) * (feel.gunKickBack * factor * back), feel.gunSpringFrequency);
-            kickRotation.Hit(new Vector3(-feel.gunKickPitch, Random.Range(-0.35f, 0.35f) * feel.gunKickPitch, Random.Range(-1f, 1f) * feel.gunKickRoll) * (factor * turn), feel.gunSpringFrequency);
+            kickPosition.Hit(new Vector3(Random.Range(-0.1f, 0.1f) * back, 0.08f, -1f) * (feel.gunKickBack * factor * back), Bounce);
+            kickRotation.Hit(new Vector3(-feel.gunKickPitch, Random.Range(-0.35f, 0.35f) * feel.gunKickPitch, Random.Range(-1f, 1f) * feel.gunKickRoll) * (factor * turn), Bounce);
             boltKick = 1f;
             pumpClock = 0f;
             sinceShot = 0f;
@@ -189,7 +193,7 @@ namespace CalmBreach
 
         void OnReloadStage(ReloadStage stage)
         {
-            float frequency = Game.I.feel.gunSpringFrequency;
+            float frequency = Bounce;
             if (stage == ReloadStage.Start && pump != null)
             {
                 if (pumpClock < PumpBackAt + 0.09f) Eject();
@@ -225,8 +229,8 @@ namespace CalmBreach
             float calm = Mathf.Lerp(1f, 0.12f, aim);
             float arc = Mathf.Sin(aim * Mathf.PI); // die Waffe schwingt im Bogen an die Schulter
 
-            kickPosition.Step(feel.gunSpringFrequency, feel.gunSpringDamping, dt);
-            kickRotation.Step(feel.gunSpringFrequency, feel.gunSpringDamping, dt);
+            kickPosition.Step(Bounce, feel.gunSpringDamping, dt);
+            kickRotation.Step(Bounce, feel.gunSpringDamping, dt);
 
             sinceShot += dt;
             motion.BlockSprintPose = weapon.Reloading;
@@ -236,6 +240,8 @@ namespace CalmBreach
             float tip = Mathf.Sin(weapon.CantBlend * Mathf.PI) * (1f - aim); // im Kippen geht sie kurz heran
 
             boltKick = Mathf.MoveTowards(boltKick, 0f, dt / 0.06f);
+            // Im Feuerstoß arbeitet sie sich sichtbar nach oben, erst danach sinkt sie zurück.
+            rise = Mathf.SmoothDamp(rise, weapon.Heat * weapon.Hold.x, ref riseSpeed, 0.09f, Mathf.Infinity, dt + 1e-6f);
             Vector3 busy, turn;
             if (weapon.Shells) busy = LoadShells(dt, out turn);
             else if (weapon.Reloading) busy = SwapMagazine(out turn);
@@ -254,7 +260,7 @@ namespace CalmBreach
             float tuck = motion.Tuck * (1f - weapon.Raised) * (1f - run) * Curve.Step(0.25f, 0.8f, sinceShot) * (weapon.Reloading ? 0f : 1f);
 
             var euler = Vector3.Lerp(Vector3.Lerp(hipEuler, cantEuler, cant), Vector3.zero, aim) + sprintEuler * run + new Vector3(18f, -16f, 8f) * tuck + motion.Sway * calm
-                + new Vector3(1.5f, 0f, -5f) * arc + new Vector3(3f, -2f, 0f) * tip;
+                + new Vector3(-3.2f, 0.4f * weapon.data.recoilDrift, 0f) * (rise * (1f - aim)) + new Vector3(1.5f, 0f, -5f) * arc + new Vector3(3f, -2f, 0f) * tip;
             var rotation = Quaternion.Euler(turn) * Quaternion.Euler(euler) * Quaternion.Euler(kickRotation.Value);
             var line = optic != null ? optic.sight : sight;
             var aimPosition = new Vector3(0f, 0f, optic != null ? optic.aimDistance : aimDistance) - transform.InverseTransformPoint(line.position);

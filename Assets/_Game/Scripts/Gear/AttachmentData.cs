@@ -14,7 +14,13 @@ namespace CalmBreach
         [TextArea] public string description;
         public AttachmentSlot slot;
         [Tooltip("Leer bedeutet: kein Teil an diesem Platz")] public Texture2D icon;
-        [Range(0.3f, 2f)] public float recoil = 1f;
+        [Header("Rückstoß")]
+        [Tooltip("Hochschlag")] [Range(0.3f, 2f)] public float recoil = 1f;
+        [Tooltip("Seitlich")] [Range(0.3f, 2f)] public float recoilSide = 1f;
+        [Tooltip("Streuung im Feuerstoß")] [Range(0.3f, 2f)] public float bloom = 1f;
+        [Tooltip("Sichtbarer Stoß der Waffe")] [Range(0.3f, 2f)] public float kick = 1f;
+        [Tooltip("Zusätzlich, solange die Waffe aufliegt: ganz im Liegen, halb geduckt")] [Range(0.2f, 1f)] public float rested = 1f;
+        [Header("Handhabung")]
         [Range(0.3f, 2f)] public float hipSpread = 1f;
         [Tooltip("Kleiner ist schneller")] [Range(0.3f, 2f)] public float aimTime = 1f;
         [Tooltip("Kleiner ist schneller")] [Range(0.3f, 2f)] public float reloadTime = 1f;
@@ -27,7 +33,7 @@ namespace CalmBreach
     /// <summary>Werte einer Waffe mit allen gewählten Anbauteilen.</summary>
     public struct WeaponStats
     {
-        public float damage, rate, recoil, hipSpread, aimTime, reloadTime, zoom, pelletSpread;
+        public float damage, rate, recoil, recoilSide, bloom, kick, rested, hipSpread, aimTime, reloadTime, zoom, pelletSpread;
         public int magazineSize;
         public bool suppressed;
 
@@ -35,12 +41,16 @@ namespace CalmBreach
         {
             var stats = new WeaponStats
             {
-                damage = data.damage * data.pellets, rate = data.roundsPerMinute, recoil = data.recoilFactor, hipSpread = data.hipSpread, aimTime = data.aimTimeFactor,
+                damage = data.damage * data.pellets, rate = data.roundsPerMinute, recoil = data.recoilFactor, recoilSide = data.recoilFactor * data.recoilSideFactor, bloom = 1f, kick = 1f, rested = 1f, hipSpread = data.hipSpread, aimTime = data.aimTimeFactor,
                 reloadTime = data.reloadTime, zoom = 1f, magazineSize = data.magazineSize, pelletSpread = data.pelletSpread
             };
             foreach (var part in parts)
             {
                 stats.recoil *= part.recoil;
+                stats.recoilSide *= part.recoilSide;
+                stats.bloom *= part.bloom;
+                stats.kick *= part.kick;
+                stats.rested *= part.rested;
                 stats.hipSpread *= part.hipSpread;
                 stats.aimTime *= part.aimTime;
                 stats.reloadTime *= part.reloadTime;

@@ -68,6 +68,8 @@ namespace CalmBreach
         public float EyeHeight => Blend(EyeHeights);
         /// <summary>0 = nicht liegend, 1 = ganz am Boden.</summary>
         public float ProneBlend => Mathf.Clamp01(posture - 1f);
+        /// <summary>0 = aufrecht, 1 = geduckt oder tiefer.</summary>
+        public float CrouchBlend => Mathf.Clamp01(posture);
         public float RecoilFactor
         {
             get

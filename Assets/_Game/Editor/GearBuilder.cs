@@ -34,30 +34,30 @@ namespace CalmBreach.EditorTools
             Add("Zielfernrohr", AttachmentSlot.Visier, "Zielfernrohr", "Rund zweifach vergrößert, dafür langsamer im Anschlag.", a => { a.zoom = 0.55f; a.aimTime = 1.3f; });
             Add("Kimme und Korn", AttachmentSlot.Visier, "Kimme und Korn", "Nichts im Weg, am schnellsten im Anschlag.", a => a.aimTime = 0.75f);
 
-            Add("Mündungsbremse", AttachmentSlot.Mündung, "Mündungsbremse", "Hält den Lauf ruhiger.", a => a.recoil = 0.9f);
-            Add("Schalldämpfer", AttachmentSlot.Mündung, "Schalldämpfer", "Leiser, dumpfer Schuss ohne Mündungsfeuer.", a => { a.suppressed = true; a.aimTime = 1.1f; });
+            Add("Mündungsbremse", AttachmentSlot.Mündung, "Mündungsbremse", "Nimmt der Waffe den Stoß nach hinten.", a => { a.recoil = 0.88f; a.kick = 0.6f; });
+            Add("Schalldämpfer", AttachmentSlot.Mündung, "Schalldämpfer", "Leiser, dumpfer Schuss ohne Mündungsfeuer. Sein Gewicht beruhigt etwas.", a => { a.suppressed = true; a.aimTime = 1.1f; a.recoil = 0.92f; a.recoilSide = 0.9f; a.kick = 0.8f; });
             Add("Mündung frei", AttachmentSlot.Mündung, "Frei", "Kurz und handlich.", a => a.aimTime = 0.95f);
-            Add("Kompensator", AttachmentSlot.Mündung, "Kompensator", "Drückt die Mündung beim Schuss nach unten.", a => a.recoil = 0.7f);
+            Add("Kompensator", AttachmentSlot.Mündung, "Kompensator", "Drückt die Mündung nach unten, lange Stöße steigen viel weniger.", a => { a.recoil = 0.66f; a.recoilSide = 0.95f; });
 
             Add("Griff frei", AttachmentSlot.Griff, "Frei", "Hand direkt am Handschutz.");
-            Add("Senkrechter Griff", AttachmentSlot.Griff, "Senkrechter Griff", "Deutlich weniger Rückstoß.", a => a.recoil = 0.72f);
-            Add("Winkelgriff", AttachmentSlot.Griff, "Winkelgriff", "Schneller im Anschlag, etwas ruhiger.", a => { a.aimTime = 0.8f; a.recoil = 0.92f; });
+            Add("Senkrechter Griff", AttachmentSlot.Griff, "Senkrechter Griff", "Deutlich weniger Rückstoß nach oben und zur Seite.", a => { a.recoil = 0.76f; a.recoilSide = 0.75f; a.bloom = 0.85f; });
+            Add("Winkelgriff", AttachmentSlot.Griff, "Winkelgriff", "Schneller im Anschlag, zieht kaum noch zur Seite.", a => { a.aimTime = 0.8f; a.recoil = 0.94f; a.recoilSide = 0.6f; });
 
             Add("Magazin 30", AttachmentSlot.Magazin, "30 Schuss", "Ausgewogen.");
-            Add("Magazin 45", AttachmentSlot.Magazin, "45 Schuss", "Mehr Reserve, dauert länger beim Wechseln.", a => { a.magazineSize = 45; a.reloadTime = 1.25f; });
+            Add("Magazin 45", AttachmentSlot.Magazin, "45 Schuss", "Mehr Reserve, dauert länger beim Wechseln.", a => { a.magazineSize = 45; a.reloadTime = 1.25f; a.recoil = 0.95f; });
             Add("Pistolenmagazin 15", AttachmentSlot.Magazin, "15 Schuss", "Schließt bündig ab.");
-            Add("Pistolenmagazin 21", AttachmentSlot.Magazin, "21 Schuss", "Verlängert, dauert etwas länger beim Wechseln.", a => { a.magazineSize = 21; a.reloadTime = 1.15f; });
+            Add("Pistolenmagazin 21", AttachmentSlot.Magazin, "21 Schuss", "Verlängert, dauert etwas länger beim Wechseln.", a => { a.magazineSize = 21; a.reloadTime = 1.15f; a.recoil = 0.95f; });
 
-            Add("Großes Zielfernrohr", AttachmentSlot.Visier, "Großes Fernrohr", "Fast dreifach vergrößert, langsam im Anschlag.", a => { a.zoom = 0.36f; a.aimTime = 1.45f; });
-            Add("Zweibein", AttachmentSlot.Griff, "Zweibein", "Schwer und sehr ruhig, dafür träge im Anschlag.", a => { a.recoil = 0.6f; a.aimTime = 1.15f; });
+            Add("Großes Zielfernrohr", AttachmentSlot.Visier, "Großes Fernrohr", "Fast dreifach vergrößert, langsam im Anschlag.", a => { a.zoom = 0.36f; a.aimTime = 1.45f; a.recoil = 0.95f; });
+            Add("Zweibein", AttachmentSlot.Griff, "Zweibein", "Liegend steht die Waffe fast still, geduckt hilft es halb. Träge im Anschlag.", a => { a.aimTime = 1.15f; a.recoil = 0.94f; a.kick = 0.85f; a.rested = 0.4f; });
             Add("MP-Magazin 32", AttachmentSlot.Magazin, "32 Schuss", "Schmal und schnell gewechselt.");
-            Add("Trommel 60", AttachmentSlot.Magazin, "Trommel 60", "Reicht für ein ganzes Haus, dauert lange beim Wechseln.", a => { a.magazineSize = 60; a.reloadTime = 1.55f; a.aimTime = 1.12f; });
+            Add("Trommel 60", AttachmentSlot.Magazin, "Trommel 60", "Reicht für ein ganzes Haus, dauert lange beim Wechseln.", a => { a.magazineSize = 60; a.reloadTime = 1.55f; a.aimTime = 1.12f; a.recoil = 0.88f; a.recoilSide = 0.9f; });
             Add("Magazin 10", AttachmentSlot.Magazin, "10 Schuss", "Kurz, stört auch liegend nicht.");
-            Add("Magazin 20", AttachmentSlot.Magazin, "20 Schuss", "Doppelter Vorrat, dauert länger beim Wechseln.", a => { a.magazineSize = 20; a.reloadTime = 1.2f; });
+            Add("Magazin 20", AttachmentSlot.Magazin, "20 Schuss", "Doppelter Vorrat, dauert länger beim Wechseln.", a => { a.magazineSize = 20; a.reloadTime = 1.2f; a.recoil = 0.96f; });
 
             Add("Choke", AttachmentSlot.Mündung, "Choke", "Hält die Garbe enger, trifft auch durch den Flur.", a => { a.pelletSpread = 0.6f; a.aimTime = 1.04f; });
             Add("Rohr 7", AttachmentSlot.Magazin, "7 Schuss", "Schließt mit dem Vorderschaft ab, handlich.");
-            Add("Rohr 9", AttachmentSlot.Magazin, "9 Schuss", "Langes Rohr bis zur Mündung, etwas träger im Anschlag.", a => { a.magazineSize = 9; a.aimTime = 1.1f; });
+            Add("Rohr 9", AttachmentSlot.Magazin, "9 Schuss", "Langes Rohr bis zur Mündung, etwas träger im Anschlag.", a => { a.magazineSize = 9; a.aimTime = 1.1f; a.recoil = 0.92f; });
 
             Add("Seite frei", AttachmentSlot.Seite, "Frei", "Nichts montiert.");
             Add("Lampe", AttachmentSlot.Seite, "Lampe", "Leuchtet dunkle Ecken aus. L schaltet.");
@@ -68,6 +68,16 @@ namespace CalmBreach.EditorTools
 
         static void FillRifle(WeaponData data)
         {
+            data.recoilFactor = 1f;
+            data.recoilSideFactor = 1f;
+            data.recoilDrift = 0.3f;
+            data.recoilHeat = 0.14f;
+            data.recoilStay = 0.5f;
+            data.recoilRecovery = 1f;
+            data.bloom = 0.8f;
+            data.kickFactor = 1.1f;
+            data.kickFlip = 1f;
+            data.kickSpeed = 1f;
             data.attachments = Attachments("Holovisier", "Rotpunkt", "Zielfernrohr", "Kimme und Korn", "Mündungsbremse", "Schalldämpfer", "Mündung frei",
                 "Griff frei", "Senkrechter Griff", "Winkelgriff", "Magazin 30", "Magazin 45", "Seite frei", "Lampe", "Laser");
             data.shot = SoundBuilder.Clips("rifle_shot");
@@ -92,7 +102,16 @@ namespace CalmBreach.EditorTools
             data.hipSpread = 0.6f;
             data.maxLayers = 2;
             data.holeRadius = 0.026f;
-            data.recoilFactor = 0.85f;
+            data.recoilFactor = 1.45f;
+            data.recoilSideFactor = 1f;
+            data.recoilDrift = 0.2f;
+            data.recoilHeat = 0.24f;
+            data.recoilStay = 0.4f;
+            data.recoilRecovery = 1.1f;
+            data.bloom = 1.4f;
+            data.kickFactor = 0.85f;
+            data.kickFlip = 2.3f;
+            data.kickSpeed = 1.1f;
             data.aimTimeFactor = 0.8f;
             data.casingScale = 0.6f;
             data.reloadTime = 1.05f;
@@ -124,7 +143,16 @@ namespace CalmBreach.EditorTools
             data.breachRange = 3.5f;
             data.maxLayers = 1;
             data.holeRadius = 0.034f;
-            data.recoilFactor = 2.3f;
+            data.recoilFactor = 3.9f;
+            data.recoilSideFactor = 0.7f;
+            data.recoilDrift = -0.2f;
+            data.recoilHeat = 0.5f;
+            data.recoilStay = 0.4f;
+            data.recoilRecovery = 0.6f;
+            data.bloom = 0.8f;
+            data.kickFactor = 2f;
+            data.kickFlip = 1.7f;
+            data.kickSpeed = 0.7f;
             data.impactFactor = 1.3f;
             data.casingScale = 1.7f;
             data.reloadTime = 1.35f;
