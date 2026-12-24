@@ -53,6 +53,11 @@ namespace CalmBreach.EditorTools
             hand.fragIcon = Photograph(hand, hand.fragModel, "Splittergranate", 160, 200, new Vector3(-8f, -60f, 0f), false);
             hand.flashIcon = Photograph(hand, hand.flashModel, "Blendgranate", 160, 200, new Vector3(-8f, -60f, 0f), false);
             hand.fragHudIcon = Photograph(hand, hand.fragModel, "Splittergranate Anzeige", 160, 200, new Vector3(0f, -90f, 0f), true);
+            hand.smokeIcon = Photograph(hand, hand.smokeModel, "Rauchgranate", 160, 200, new Vector3(-8f, -60f, 0f), false);
+            hand.smokeHudIcon = Photograph(hand, hand.smokeModel, "Rauchgranate Anzeige", 160, 200, new Vector3(0f, -90f, 0f), true);
+            var charge = arsenal.charge;
+            charge.icon = Photograph(charge, charge.pack, charge.name, 512, 224, new Vector3(-8f, 158f, 0f), false);
+            charge.hudIcon = Photograph(charge, charge.pack, charge.name + " Anzeige", 384, 168, new Vector3(0f, 180f, 0f), true);
             hand.flashHudIcon = Photograph(hand, hand.flashModel, "Blendgranate Anzeige", 160, 200, new Vector3(0f, -90f, 0f), true);
 
             Object.DestroyImmediate(key.gameObject);

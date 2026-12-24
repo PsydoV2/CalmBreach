@@ -62,6 +62,7 @@ namespace CalmBreach
         float flashIntensity;
         float boltKick;
         Vector3 magazineRest, boltRest, handRest;
+        float shellPose, shellSpeed;
 
         void Awake()
         {
@@ -141,6 +142,7 @@ namespace CalmBreach
         void OnEnable()
         {
             pumpClock = 10f;
+            shellPose = shellSpeed = 0f;
             boltKick = 0f;
             kickPosition = kickRotation = default;
             weapon.Fired += OnFired;
@@ -186,6 +188,11 @@ namespace CalmBreach
                 if (pumpClock < PumpBackAt) Eject();
                 pumpClock = 10f;
             }
+            if (stage == ReloadStage.Shell)
+            {
+                kickPosition.Hit(new Vector3(0f, 0.006f, 0.008f), frequency);
+                kickRotation.Hit(new Vector3(-1.1f, 0f, 0.8f), frequency);
+            }
             if (stage == ReloadStage.MagOut) kickRotation.Hit(new Vector3(2f, 0f, -3f), frequency);
             if (stage == ReloadStage.MagIn)
             {
@@ -214,7 +221,8 @@ namespace CalmBreach
             motion.BlockSprintPose = weapon.Reloading;
             float run = motion.Run * (1f - aim);
 
-            var reloadPose = AnimateReload(out var reloadEuler);
+            var reloadEuler = Vector3.zero;
+            var reloadPose = weapon.Shells ? Vector3.zero : AnimateReload(out reloadEuler);
 
             var euler = Vector3.Lerp(hipEuler, Vector3.zero, aim) + sprintEuler * run + reloadEuler + motion.Sway * calm + new Vector3(1.5f, 0f, -5f) * arc;
             var rotation = Quaternion.Euler(euler) * Quaternion.Euler(kickRotation.Value);
@@ -223,7 +231,13 @@ namespace CalmBreach
             var position = Vector3.Lerp(hipPosition, aimPosition, aim) + sprintOffset * run + reloadPose + motion.Bob * calm + kickPosition.Value + new Vector3(0f, -0.01f, 0.012f) * arc;
 
             boltKick = Mathf.MoveTowards(boltKick, 0f, dt / 0.06f);
-            if (!weapon.Reloading)
+            if (weapon.Shells)
+            {
+                if (!weapon.Reloading) AnimatePump(dt);
+                position += AnimateShells(dt, out var turn);
+                rotation = Quaternion.Euler(turn) * rotation;
+            }
+            else if (!weapon.Reloading)
             {
                 // Bei leerem Magazin bleibt der Verschluss hinten stehen.
                 float back = weapon.Ammo == 0 ? 1f : boltKick;
@@ -249,9 +263,41 @@ namespace CalmBreach
             }
             if (before < forwardAt + 0.08f && pumpClock >= forwardAt + 0.08f) Game.I.sound.Play(weapon.data.boltForward, Game.I.feel.volumeMechanics, 0.03f);
             float pull = Mathf.SmoothStep(0f, 1f, (pumpClock - PumpBackAt) / 0.1f) * (1f - Mathf.SmoothStep(0f, 1f, (pumpClock - forwardAt) / (end - forwardAt)));
-            var offset = Vector3.back * (PumpTravel * pull);
+            Pull(pull);
+        }
+
+        /// <summary>Zieht Vorderschaft und Hand zurück, 1 = ganz hinten. Bei Pumpflinten läuft der Verschluss mit.</summary>
+        void Pull(float amount)
+        {
+            var offset = Vector3.back * (PumpTravel * amount);
             pump.localPosition = pumpRest + offset;
             leftHand.localPosition = handRest + offset;
+            if (weapon.Shells) bolt.localPosition = boltRest + Vector3.back * (boltTravel * amount);
+        }
+
+        /// <summary>Die Linke holt Patrone um Patrone vom Gürtel und schiebt sie von unten ins Röhrenmagazin. magazine ist hier die Patrone in der Hand.</summary>
+        Vector3 AnimateShells(float dt, out Vector3 euler)
+        {
+            bool loading = weapon.Reloading && !weapon.Closing;
+            shellPose = Mathf.SmoothDamp(shellPose, loading ? 1f : 0f, ref shellSpeed, loading ? 0.1f : 0.07f, Mathf.Infinity, dt);
+            if (weapon.Reloading)
+            {
+                float back = weapon.PumpProgress;
+                Pull(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.26f, 0.46f, back)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.56f, 0.78f, back))));
+            }
+
+            float phase = weapon.ShellPhase; // bleibt nach der letzten Patrone stehen, die Hand kehrt von dort zurück
+            float reach = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.4f, phase)), push = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.38f, Weapon.ShellInAt, phase));
+            float away = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Weapon.ShellInAt + 0.04f, 1f, phase));
+            var belt = new Vector3(-0.07f, -0.17f, -0.1f);
+            var shell = magazineRest + Vector3.Lerp(belt, new Vector3(-0.004f, -0.03f, -0.055f), reach * (1f - away)) + new Vector3(0.004f, 0.03f, 0.075f) * (push * (1f - away));
+            magazine.localPosition = shell;
+            magazine.gameObject.SetActive(loading && phase < Weapon.ShellInAt + 0.02f);
+            float at = Mathf.Clamp01(shellPose);
+            if (at > 0.001f) leftHand.localPosition = Vector3.Lerp(leftHand.localPosition, shell + new Vector3(0.004f, -0.034f, -0.022f), at);
+
+            euler = new Vector3(-15f, 10f, -48f) * shellPose;
+            return new Vector3(-0.03f, 0.085f, 0.03f) * shellPose;
         }
 
         Vector3 AnimateReload(out Vector3 euler)

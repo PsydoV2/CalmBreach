@@ -15,12 +15,12 @@ namespace CalmBreach
         readonly Label ammo = Ui.Text("", "gear__ammo");
         readonly Label size = Ui.Text("", "gear__size");
         readonly VisualElement[] icons = new VisualElement[Arsenal.SlotCount];
-        readonly Label frags = Ui.Text("", "nade__count"), flashes = Ui.Text("", "nade__count");
-        readonly VisualElement fragBox, flashBox;
+        readonly Label frags = Ui.Text("", "nade__count"), flashes = Ui.Text("", "nade__count"), smokes = Ui.Text("", "nade__count");
+        readonly VisualElement fragBox, flashBox, smokeBox;
         readonly Fader number, slots;
 
         HeldItem shownItem, shownPrimary, shownSpecial;
-        int shownAmmo = -1, shownSize = -1, shownFrags = -1, shownFlashes = -1;
+        int shownAmmo = -1, shownSize = -1, shownFrags = -1, shownFlashes = -1, shownSmokes = -1;
 
         public bool AmmoVisible => number.Alpha > 0.5f;
         public bool SlotsVisible => slots.Alpha > 0.5f;
@@ -35,7 +35,8 @@ namespace CalmBreach
             for (int i = 0; i < icons.Length; i++) row.Add(icons[i] = Ui.Still("slot"));
             fragBox = Ui.Still("nade").Holding(Ui.Icon(arsenal.grenades.fragHudIcon, "nade__icon"), frags);
             flashBox = Ui.Still("nade").Holding(Ui.Icon(arsenal.grenades.flashHudIcon, "nade__icon"), flashes);
-            row.Holding(fragBox, flashBox);
+            smokeBox = Ui.Still("nade").Holding(Ui.Icon(arsenal.grenades.smokeHudIcon, "nade__icon"), smokes);
+            row.Holding(fragBox, flashBox, smokeBox);
             var count = Ui.Still("gear__count").Holding(ammo, size);
             this.Holding(row, count);
             number = new Fader(count);
@@ -61,14 +62,16 @@ namespace CalmBreach
                 slots.Show(SlotTime);
             }
 
-            int left = gun != null ? gun.Ammo : 0, capacity = gun != null ? gun.Stats.magazineSize : 0;
+            // Sprengladungen zählen wie Patronen.
+            bool counted = gun != null || item is Charge;
+            int left = gun != null ? gun.Ammo : item is Charge charge ? charge.Count : 0, capacity = gun != null ? gun.Stats.magazineSize : counted ? Charge.Stock : 0;
             bool low = gun != null && left <= capacity / 5;
             if (left != shownAmmo || capacity != shownSize)
             {
                 shownAmmo = left;
                 shownSize = capacity;
-                ammo.text = gun != null ? left.ToString() : "";
-                size.text = gun != null ? "/ " + capacity : "";
+                ammo.text = counted ? left.ToString() : "";
+                size.text = counted ? "/ " + capacity : "";
                 ammo.EnableInClassList("gear__ammo--low", low);
                 number.Show(AmmoTime);
             }
@@ -76,6 +79,7 @@ namespace CalmBreach
 
             Count(frags, fragBox, arsenal.grenades.Frags, ref shownFrags);
             Count(flashes, flashBox, arsenal.grenades.Flashes, ref shownFlashes);
+            Count(smokes, smokeBox, arsenal.grenades.Smokes, ref shownSmokes);
             number.Update(dt);
             slots.Update(dt);
         }

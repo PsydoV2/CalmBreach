@@ -234,7 +234,7 @@ namespace CalmBreach
 
         void Update()
         {
-            var cam = Camera.main;
+            var cam = DoorCamera.Showing ? DoorCamera.Eye : Camera.main;
             float target = cam != null && inside.Contains(cam.transform.position) ? 1f : 0f;
             float next = indoors < 0f ? target : Mathf.MoveTowards(indoors, target, UnityEngine.Time.unscaledDeltaTime * 1.4f);
             if (next == indoors) return;

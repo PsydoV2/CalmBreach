@@ -1111,6 +1111,7 @@ namespace CalmBreach.EditorTools
         {
             var fx = Empty(parent, "Effekte").gameObject.AddComponent<FxDirector>();
             fx.puffMesh = MeshFactory.Ball(1f);
+            fx.dustCloud = BuildDustCloud();
             fx.dropMesh = MeshFactory.Diamond(new Vector3(1f, 1f, 1.5f));
             fx.splatMeshes = new[] { MeshFactory.Splat(1, false), MeshFactory.Splat(2, false), MeshFactory.Splat(3, true), MeshFactory.Splat(4, false), MeshFactory.Splat(5, true) };
             fx.splatPrefab = SavePrefab(Part(null, "Blutspritzer", fx.splatMeshes[0], blood, Vector3.zero));

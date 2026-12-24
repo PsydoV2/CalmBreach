@@ -42,6 +42,7 @@ namespace CalmBreach
             if (!hit.collider.TryGetComponent<Hitbox>(out var part) || part.owner.friendly || !part.owner.Alive) return 1f;
             var enemy = part.owner.GetComponentInParent<Enemy>();
             if (enemy != null && enemy.Surrendered) return 1f;
+            if (SmokeCloud.Blocks(eye.position, hit.point)) return 1f;
             return Physics.Linecast(eye.position, hit.point, Layers.ShotMask & ~(1 << Layers.Target), QueryTriggerInteraction.Ignore) ? 1f : HelpSpeed;
         }
     }

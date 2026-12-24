@@ -41,6 +41,8 @@ namespace CalmBreach.Tests
             foreach (var gun in Arsenal.primaries)
             {
                 Take(gun.data.name);
+                // Es gibt mehr Waffen als Puppen, gefallene stehen dafür wieder auf.
+                if (index == Groups[0].members.Length) Groups[0].ResetAll();
                 yield return new WaitForSeconds(0.5f);
                 Assert.AreEqual(gun, Arsenal.Current);
                 Weapon = gun;
@@ -59,7 +61,7 @@ namespace CalmBreach.Tests
                 }
                 Weapon.SetAim(false);
                 Assert.That(shots, Is.InRange(1, 3), gun.label);
-                if (gun.data.name == "Präzisionsgewehr") Assert.AreEqual(1, shots);
+                if (gun.data.name == "Präzisionsgewehr" || gun.data.name == "Schrotflinte") Assert.AreEqual(1, shots);
             }
         }
 

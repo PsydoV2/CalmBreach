@@ -236,6 +236,23 @@ namespace CalmBreach
             for (int i = 0; i < 2; i++) Place(scorches, ref nextScorch, ground.point, ground.normal, scorchSize * (1f - 0.35f * i));
         }
 
+        [Tooltip("Weicher Staub nach einer Sprengung")] public SmokeCloud dustCloud;
+
+        /// <summary>Türsprengung: kurzer Blitz, viel Staub nach beiden Seiten, Brocken fliegen in den Raum.</summary>
+        public void Breach(Vector3 point, Vector3 way, Color surface, Color core)
+        {
+            Burst(point, new Color(1f, 0.78f, 0.5f), 15f, 9f, 0.16f);
+            for (int i = 0; i < 6; i++)
+                Emit(fire, point + Random.insideUnitSphere * 0.2f, Random.insideUnitSphere * 2.5f + way * 2f, Random.Range(0.16f, 0.36f), Random.Range(0.08f, 0.16f), Color.Lerp(new Color(1f, 0.5f, 0.18f), new Color(1f, 0.85f, 0.5f), Random.value));
+            for (int i = 0; i < 26; i++)
+                Emit(puffs, point + Vector3.Scale(Random.insideUnitSphere, new Vector3(0.35f, 0.8f, 0.35f)), way * ((i % 3 == 0 ? -0.6f : 1f) * Random.Range(0.6f, 4.2f)) + Random.insideUnitSphere * 1.3f + Vector3.up * 0.3f,
+                    Random.Range(0.05f, 0.13f), Random.Range(0.5f, 1.1f), Color.Lerp(core, dustColor, Random.value) * Random.Range(0.8f, 1f));
+            Instantiate(dustCloud, point, Quaternion.identity).Billow(way, Color.Lerp(core, dustColor, 0.6f), 16);
+            Shards(point, way, core, 46);
+            Shards(point + Vector3.down * 0.5f, way, surface, 40);
+            Shards(point, -way, surface, 14);
+        }
+
         public void FlashBurst(Vector3 point)
         {
             Burst(point, Color.white, 130f, 18f, 0.28f);

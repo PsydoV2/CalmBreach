@@ -36,6 +36,7 @@ namespace CalmBreach
         [Header("Nachladen")]
         [Min(0.2f)] public float reloadTime = 1.25f;
         [Tooltip("Zusatzzeit zum Durchladen, wenn das Magazin leer war")] [Min(0f)] public float chargeTime = 0.5f;
+        [Tooltip("Über 0 wird Patrone für Patrone geladen, so lange dauert eine. Ein Schuss unterbricht")] [Min(0f)] public float shellTime;
 
         [Header("Anbauteile (das erste je Platz ist Standard)")]
         public AttachmentData[] attachments = new AttachmentData[0];

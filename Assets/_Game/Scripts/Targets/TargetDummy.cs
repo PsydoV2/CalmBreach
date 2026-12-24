@@ -35,6 +35,8 @@ namespace CalmBreach
         float pop = 1f;
         float nextThud;
         bool wasTinted;
+        Tumble tumble;
+        int[] legs;
 
         /// <summary>Haltung je Knochen, wird vor Atmung und Zucken angewendet.</summary>
         public Quaternion[] Pose { get; private set; }
@@ -47,6 +49,10 @@ namespace CalmBreach
         public bool Alive { get; private set; } = true;
         public float Health => health;
         public bool Stunned => Alive && Time.time < stunnedUntil;
+        /// <summary>Liegt umgeworfen am Boden, lebt aber.</summary>
+        /// <summary>Umgeworfen und noch nicht wieder auf den Beinen.</summary>
+        public bool Tumbling => Alive && tumble.Active;
+        public bool Floored => Alive && tumble.Down;
 
         void Awake()
         {
@@ -66,6 +72,8 @@ namespace CalmBreach
                 bones[i].body.maxAngularVelocity = 30f;
                 bones[i].body.maxDepenetrationVelocity = 3f;
             }
+
+            legs = Array.ConvertAll(new[] { "Oberschenkel links", "Oberschenkel rechts", "Unterschenkel links", "Unterschenkel rechts" }, n => Array.FindIndex(bones, b => b.name == n));
 
             block = new MaterialPropertyBlock();
             renderers = pelvis.GetComponentsInChildren<Renderer>();
@@ -109,6 +117,7 @@ namespace CalmBreach
         void Fall(in HitInfo hit, Hitbox bone)
         {
             Alive = false;
+            tumble = default;
             var feel = Game.I.feel;
             float force = feel.ragdollForce * hit.ImpactFactor;
             var push = hit.Direction * (force * 0.65f) + Vector3.up * feel.ragdollLift;
@@ -151,6 +160,12 @@ namespace CalmBreach
         /// <summary>Wieder bei Sinnen, die Haltung blendet weich zurück.</summary>
         public void Recover() => stunnedUntil = 0f;
 
+        /// <summary>Eine Druckwelle wirft ihn um, ohne ihn zu töten. Er liegt seconds lang und steht dann wieder auf.</summary>
+        public void Knock(Vector3 direction, float seconds)
+        {
+            if (Alive) Stun(tumble.Begin(transform.InverseTransformDirection(direction), seconds));
+        }
+
         public void OnBoneCollision(Collision collision)
         {
             if (Alive || Time.time < nextThud || collision.relativeVelocity.sqrMagnitude < 4f) return;
@@ -173,6 +188,7 @@ namespace CalmBreach
             }
             health = maxHealth;
             stunnedUntil = stun = 0f;
+            tumble = default;
             pop = 0f;
             pelvis.localScale = Vector3.one * 0.01f;
             Alive = true;
@@ -196,15 +212,28 @@ namespace CalmBreach
             {
                 stun = Mathf.MoveTowards(stun, Stunned ? 1f : 0f, dt / 0.25f);
                 float breath = Mathf.Sin(Time.time * 1.6f + transform.position.x) * 1.2f;
+                if (tumble.Active)
+                {
+                    tumble.Step(dt);
+                    if (tumble.Landed)
+                    {
+                        Game.I.sound.Play(Game.I.sounds.bodyFall, Game.I.feel.volumeMechanics * 0.8f, 0.1f, pelvis.position);
+                        Game.I.fx.Dust(pelvis.position, Vector3.up, 6);
+                    }
+                }
                 for (int i = 0; i < bones.Length; i++)
                 {
                     flinch[i].Step(FlinchFrequency, 0.55f, dt);
                     var turn = flinch[i].Value;
                     if (bones[i].transform == chest) turn.x += breath;
-                    if (stun > 0f) turn += StunPose(bones[i].transform) * Mathf.SmoothStep(0f, 1f, stun);
-                    bones[i].transform.localRotation = Quaternion.AngleAxis(turn.magnitude, turn) * Pose[i] * restRotations[i];
+                    if (stun > 0f) turn += StunPose(bones[i].transform) * (Mathf.SmoothStep(0f, 1f, stun) * (tumble.Active ? 1f - 0.8f * tumble.Weight : 1f));
+                    var pose = Pose[i];
+                    int leg = tumble.Active ? Array.IndexOf(legs, i) : -1;
+                    if (leg >= 0) pose = Quaternion.Slerp(pose, Quaternion.Euler(leg < 2 ? tumble.Bend : -2f * tumble.Bend, 0f, 0f), tumble.Weight);
+                    bones[i].transform.localRotation = Quaternion.AngleAxis(turn.magnitude, turn) * pose * restRotations[i];
                 }
                 pelvis.localPosition = restPositions[0] + Vector3.down * Drop;
+                if (tumble.Active) tumble.Place(pelvis, restPositions[0]);
 
                 if (pop < 1f)
                 {

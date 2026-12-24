@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Geworfene Granate. Splitter reißt Wände auf und wirft um, Blend macht handlungsunfähig.</summary>
+    /// <summary>Geworfene Granate. Splitter reißt Wände auf und wirft um, Blend macht handlungsunfähig, Rauch nimmt die Sicht.</summary>
     public sealed class Grenade : MonoBehaviour
     {
         const int SolidMask = Layers.ShotMask & ~(1 << Layers.Target);
@@ -15,6 +15,7 @@ namespace CalmBreach
         [Min(0f)] public float damage = 190f;
         [Tooltip("So weit reißt die Explosion Trockenbau und Türen auf")] [Min(0f)] public float breachRadius = 1.9f;
         [Min(0f)] public float stunTime = 4f;
+        [Tooltip("Nur Rauch")] public SmokeCloud cloud;
 
         float explodeAt = float.PositiveInfinity;
         float nextSound;
@@ -41,9 +42,27 @@ namespace CalmBreach
         {
             if (Time.time < explodeAt) return;
             explodeAt = float.PositiveInfinity;
+            if (kind == GrenadeKind.Rauch)
+            {
+                Smoke();
+                return;
+            }
             if (kind == GrenadeKind.Splitter) ExplodeFrag();
             else ExplodeFlash();
             Destroy(gameObject);
+        }
+
+        /// <summary>Die Dose bleibt liegen und qualmt.</summary>
+        void Smoke()
+        {
+            var game = Game.I;
+            var center = transform.position + Vector3.up * 0.3f;
+            game.sound.Play(game.sounds.smokePop, game.feel.volumeShot * 0.7f, 0.04f, center);
+            game.sound.Play(game.sounds.smokeHiss, game.feel.volumeMechanics * 0.9f, 0.03f, center);
+            game.fx.Dust(center, Vector3.up, 10);
+            Instantiate(cloud, center, Quaternion.identity).Begin(transform);
+            game.Noise(center, 14f);
+            enabled = false;
         }
 
         void ExplodeFrag()

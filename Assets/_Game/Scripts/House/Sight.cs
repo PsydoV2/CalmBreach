@@ -7,15 +7,18 @@ namespace CalmBreach
     {
         const int Mask = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
 
-        /// <summary>glassToo: auch durch spiegelnde Fenster. Glaswände im Haus sind immer durchsichtig.</summary>
-        public static bool Clear(Vector3 from, Vector3 to, bool glassToo = true) => Open(from, to, glassToo ? Panes.Alle : Panes.Innen);
+        /// <summary>glassToo: auch durch spiegelnde Fenster. Glaswände im Haus sind immer durchsichtig, Rauch nimmt die Sicht wie eine Wand.</summary>
+        public static bool Clear(Vector3 from, Vector3 to, bool glassToo = true) => Open(from, to, glassToo) && !SmokeCloud.Blocks(from, to);
 
-        /// <summary>Wie Clear, aber keine Scheibe dazwischen: Was dahinter liegt, kann man nicht greifen.</summary>
-        public static bool Reachable(Vector3 from, Vector3 to) => Open(from, to, Panes.Keine);
+        /// <summary>Nur Festes zählt, Rauch nicht.</summary>
+        public static bool Open(Vector3 from, Vector3 to, bool glassToo = true) => Free(from, to, glassToo ? Panes.Alle : Panes.Innen);
+
+        /// <summary>Wie Open, aber keine Scheibe dazwischen: Was dahinter liegt, kann man nicht greifen.</summary>
+        public static bool Reachable(Vector3 from, Vector3 to) => Free(from, to, Panes.Keine);
 
         enum Panes { Keine, Innen, Alle }
 
-        static bool Open(Vector3 from, Vector3 to, Panes panes)
+        static bool Free(Vector3 from, Vector3 to, Panes panes)
         {
             var way = to - from;
             float left = way.magnitude;

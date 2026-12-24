@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    public enum GrenadeKind { Splitter, Blend }
+    public enum GrenadeKind { Splitter, Blend, Rauch }
 
     /// <summary>Granate in der Hand: Taste halten holt aus, loslassen wirft.</summary>
     [DefaultExecutionOrder(50)]
@@ -16,9 +16,11 @@ namespace CalmBreach
         public HandMotion motion;
         public Grenade fragPrefab;
         public Grenade flashPrefab;
+        public Grenade smokePrefab;
         public GameObject fragModel;
         public GameObject flashModel;
-        public Texture2D fragIcon, flashIcon, fragHudIcon, flashHudIcon;
+        public GameObject smokeModel;
+        public Texture2D fragIcon, flashIcon, smokeIcon, fragHudIcon, flashHudIcon, smokeHudIcon;
         public Vector3 raisedPosition = new Vector3(0.12f, -0.115f, 0.4f);
 
         GrenadeKind kind;
@@ -29,17 +31,19 @@ namespace CalmBreach
 
         public int Frags { get; private set; }
         public int Flashes { get; private set; }
+        public int Smokes { get; private set; }
         public bool Busy { get; private set; }
 
-        public void Refill(int frags, int flashes)
+        public void Refill(int frags, int flashes, int smokes = 0)
         {
+            Smokes = smokes;
             Frags = frags;
             Flashes = flashes;
         }
 
         public void Prepare(GrenadeKind which)
         {
-            if (Busy || motion.Inspecting || (which == GrenadeKind.Splitter ? Frags : Flashes) == 0) return;
+            if (Busy || motion.Inspecting || Left(which) == 0) return;
             kind = which;
             Busy = true;
             raise = 0f;
@@ -49,6 +53,10 @@ namespace CalmBreach
             ShowModel(which);
             Game.I.sound.Play(Game.I.sounds.grenadePin, Game.I.feel.volumeMechanics, 0.04f);
         }
+
+        public int Left(GrenadeKind which) => which switch { GrenadeKind.Splitter => Frags, GrenadeKind.Blend => Flashes, _ => Smokes };
+
+        GameObject Model(GrenadeKind which) => which switch { GrenadeKind.Splitter => fragModel, GrenadeKind.Blend => flashModel, _ => smokeModel };
 
         /// <summary>Wirft, sobald ausgeholt ist.</summary>
         public void Throw(GrenadeKind which)
@@ -67,18 +75,23 @@ namespace CalmBreach
         /// <summary>Zeigt im Menü, was in der Auswahl steckt.</summary>
         public void Display(GrenadeKit kit)
         {
-            fragModel.SetActive(kit != GrenadeKit.Blend);
-            flashModel.SetActive(kit != GrenadeKit.Splitter);
-            float apart = kit == GrenadeKit.Gemischt ? 0.055f : 0f;
-            fragModel.transform.localPosition = Vector3.forward * apart;
-            flashModel.transform.localPosition = Vector3.back * apart;
+            var kinds = new System.Collections.Generic.List<GameObject>();
+            for (int i = 0; i < 3; i++)
+            {
+                bool part = Gear.Count(kit, (GrenadeKind)i) > 0;
+                Model((GrenadeKind)i).SetActive(part);
+                if (part) kinds.Add(Model((GrenadeKind)i));
+            }
+            for (int i = 0; i < kinds.Count; i++) kinds[i].transform.localPosition = Vector3.forward * (0.055f * (kinds.Count - 1 - 2 * i));
         }
 
         void ShowModel(GrenadeKind which)
         {
-            fragModel.transform.localPosition = flashModel.transform.localPosition = Vector3.zero;
-            fragModel.SetActive(which == GrenadeKind.Splitter);
-            flashModel.SetActive(which == GrenadeKind.Blend);
+            for (int i = 0; i < 3; i++)
+            {
+                Model((GrenadeKind)i).transform.localPosition = Vector3.zero;
+                Model((GrenadeKind)i).SetActive((GrenadeKind)i == which);
+            }
         }
 
         void Update()
@@ -104,14 +117,14 @@ namespace CalmBreach
             released = true;
             Game.I.sound.Play(Game.I.sounds.grenadeSpoon, Game.I.feel.volumeMechanics * 0.6f, 0.05f);
             if (kind == GrenadeKind.Splitter) Frags--;
-            else Flashes--;
-            fragModel.SetActive(false);
-            flashModel.SetActive(false);
+            else if (kind == GrenadeKind.Blend) Flashes--;
+            else Smokes--;
+            Model(kind).SetActive(false);
 
             // Nicht in oder hinter einer nahen Wand starten.
             var direction = eye.forward;
             float reach = Physics.SphereCast(eye.position, 0.06f, direction, out var hit, 0.5f, Layers.ShotMask, QueryTriggerInteraction.Ignore) ? hit.distance : 0.5f;
-            var grenade = Instantiate(kind == GrenadeKind.Splitter ? fragPrefab : flashPrefab, eye.position + direction * reach, eye.rotation);
+            var grenade = Instantiate(kind == GrenadeKind.Splitter ? fragPrefab : kind == GrenadeKind.Blend ? flashPrefab : smokePrefab, eye.position + direction * reach, eye.rotation);
             grenade.Launch(direction * Game.I.feel.throwSpeed + Vector3.up * 2.2f + motion.motor.Velocity * 0.6f);
         }
 

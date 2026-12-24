@@ -27,7 +27,7 @@ namespace CalmBreach
             {
                 (new[] { Act.Schießen }, "Schießen, zustoßen"), (new[] { Act.Zielen }, "Zielen"), (new[] { Act.Nachladen }, "Nachladen"), (new[] { Act.Licht }, "Licht und Laser"), (new[] { Act.Nachtsicht }, "Nachtsicht"), (new[] { Act.Fokus }, "Fokus")
             }),
-            ("Türen und Menschen", new[] { (new[] { Act.Benutzen }, "Tür öffnen, Tafel lesen"), (new[] { Act.Benutzen }, "Halten: eintreten, befreien"), (new[] { Act.Türkamera }, "Türkamera") }),
+            ("Türen und Menschen", new[] { (new[] { Act.Benutzen }, "Tür öffnen, Tafel lesen"), (new[] { Act.Benutzen }, "Halten: eintreten, befreien"), (new[] { Act.Türkamera }, "Halten: Türkamera") }),
             ("Ausrüstung", new[]
             {
                 (new[] { Act.Primärwaffe, Act.Zweitwaffe, Act.Spezialgerät }, "Waffe wählen"), (new[] { Act.NächsteWaffe }, "Waffe wechseln"), (new[] { Act.Splitter }, "Splittergranate werfen"), (new[] { Act.Blend }, "Blendgranate werfen"), (new[] { Act.Rauch }, "Rauchgranate werfen")

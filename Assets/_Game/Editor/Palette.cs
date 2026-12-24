@@ -59,6 +59,18 @@ namespace CalmBreach.EditorTools
             return material;
         }
 
+        /// <summary>Weicher Rauchballen, von außen oder mit der Kamera darin.</summary>
+        public static Material Smoke(string name, bool within)
+        {
+            var material = Load(name, "CalmBreach/Rauch");
+            material.SetFloat("_Cull", (float)(within ? UnityEngine.Rendering.CullMode.Front : UnityEngine.Rendering.CullMode.Back));
+            material.SetFloat("_ZTest", (float)(within ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.LessEqual));
+            material.enableInstancing = true;
+            material.renderQueue = within ? 3021 : 3020;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         public static Material Particle(string name, bool lit)
         {
             var material = Load(name, lit ? "Universal Render Pipeline/Particles/Simple Lit" : "Universal Render Pipeline/Particles/Unlit");

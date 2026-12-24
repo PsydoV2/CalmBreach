@@ -16,14 +16,17 @@ namespace CalmBreach
         {
             (GrenadeKit.Gemischt, "Gemischt", "2 Splitter und 1 Blend. Für alles etwas dabei."),
             (GrenadeKit.Splitter, "Splittergranaten", "3 Stück. Wirft um, reißt Türen und Trockenbau auf."),
-            (GrenadeKit.Blend, "Blendgranaten", "3 Stück. Wer hinsieht, taumelt ein paar Sekunden.")
+            (GrenadeKit.Blend, "Blendgranaten", "3 Stück. Wer hinsieht, taumelt ein paar Sekunden."),
+            (GrenadeKit.Rauch, "Rauch und Blend", "2 Rauch und 1 Blend. Im Rauch verliert dich jeder."),
+            (GrenadeKit.Vielseitig, "Von jedem eine", "Je 1 Splitter, Blend und Rauch.")
         };
 
         static readonly (SpecialKind kind, string text)[] Specials =
         {
             (SpecialKind.Türschrotflinte, "Ein Schuss aufs Schloss aus der Nähe öffnet jede Tür."),
             (SpecialKind.Ramme, "Öffnet Türen, bricht durch Trockenbau, wirft Gegner um."),
-            (SpecialKind.Schild, "Links der Schild, rechts die Pistole. {Benutzen} stößt zu.")
+            (SpecialKind.Schild, "Links der Schild, rechts die Pistole. {Benutzen} stößt zu."),
+            (SpecialKind.Sprengladung, "3 Stück. Reißt Türen auf und ein Loch in Trockenbau.")
         };
 
         static readonly (Vest kind, string title, string text)[] Vests =
@@ -85,7 +88,7 @@ namespace CalmBreach
                 new StatRow("Wirkung", s => s.damage / 110f, s => $"{s.damage:0} je Schuss"),
                 new StatRow("Feuerrate", s => s.rate / 950f, s => $"{s.rate:0} pro Minute"),
                 new StatRow("Kontrolle", s => 0.5f / s.recoil, s => $"{s.recoil * 100f:0} % Rückstoß"),
-                new StatRow("Aus der Hüfte", s => 0.3f / s.hipSpread, s => $"{s.hipSpread:0.0}° Streuung"),
+                new StatRow("Aus der Hüfte", s => 0.3f / (s.hipSpread + s.pelletSpread * 0.25f), s => $"{s.hipSpread + s.pelletSpread:0.0}° Streuung"),
                 new StatRow("Anlegen", s => 0.5f / s.aimTime, s => $"{s.aimTime * Game.I.feel.aimTime:0.00} s"),
                 new StatRow("Nachladen", s => 0.7f / s.reloadTime, s => $"{s.reloadTime:0.00} s"),
                 new StatRow("Magazin", s => s.magazineSize / 60f, s => $"{s.magazineSize} Schuss")
@@ -132,7 +135,7 @@ namespace CalmBreach
                 var hand = arsenal.grenades;
                 arsenal.Inspect(hand);
                 hand.Display(loadout.grenades);
-                ShowCards("Granaten", "{Splitter} hält die Splittergranate bereit, {Blend} die Blendgranate. Loslassen wirft.", Kits.Select(k =>
+                ShowCards("Granaten", "{Splitter} hält die Splittergranate bereit, {Blend} die Blendgranate, {Rauch} die Rauchgranate. Loslassen wirft.", Kits.Select(k =>
                     (k.title, k.text, k.kit == loadout.grenades, KitIcons(k.kit), (Action)(() => loadout.grenades = k.kit))).ToArray());
             }
             else if (tab == 4) ShowOutfit(loadout);
@@ -148,8 +151,9 @@ namespace CalmBreach
 
         Texture2D[] KitIcons(GrenadeKit kit)
         {
-            Texture2D frag = arsenal.grenades.fragIcon, flash = arsenal.grenades.flashIcon;
-            return kit == GrenadeKit.Splitter ? new[] { frag, frag, frag } : kit == GrenadeKit.Blend ? new[] { flash, flash, flash } : new[] { frag, frag, flash };
+            var hand = arsenal.grenades;
+            return Enumerable.Repeat(hand.fragIcon, Gear.Count(kit, GrenadeKind.Splitter)).Concat(Enumerable.Repeat(hand.flashIcon, Gear.Count(kit, GrenadeKind.Blend)))
+                .Concat(Enumerable.Repeat(hand.smokeIcon, Gear.Count(kit, GrenadeKind.Rauch))).ToArray();
         }
 
         void RefreshPicks()
@@ -190,6 +194,12 @@ namespace CalmBreach
                 var button = Ui.Button("", "place place--" + slot.ToString().ToLowerInvariant(), () => { place = slot; Show(tab); });
                 button.name = "platz-" + slot;
                 button.EnableInClassList("place--on", slot == place);
+                // Beim Röhrenmagazin liegt der Griff hinter dem Magazin, sonst kreuzten sich die Linien.
+                if (data.shellTime > 0f && (slot == AttachmentSlot.Magazin || slot == AttachmentSlot.Griff))
+                {
+                    button.EnableInClassList("place--magazin", slot == AttachmentSlot.Griff);
+                    button.EnableInClassList("place--griff", slot == AttachmentSlot.Magazin);
+                }
                 button.Holding(Ui.Text(slot.ToString(), "place__slot"), Ui.Text(part.displayName, "place__part"));
                 places.Add(button);
                 callouts.Connect(button, weapon.transform, weapon.view.AnchorOf(slot), slot == place);
@@ -322,6 +332,7 @@ namespace CalmBreach
                 button.name = "karte-" + card.title;
                 button.EnableInClassList("option--on", card.chosen);
                 button.EnableInClassList("option--last", i == cards.Length - 1);
+                button.EnableInClassList("option--tight", cards.Length > 4);
                 var icons = Ui.Still("row grow");
                 icons.style.alignItems = Align.Stretch;
                 foreach (var image in card.icons) icons.Add(Ui.Icon(image, card.icons.Length > 1 ? "option__icon pick__icon--nade" : "option__icon"));

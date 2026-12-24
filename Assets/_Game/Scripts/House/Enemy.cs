@@ -255,6 +255,12 @@ namespace CalmBreach
                 awareness = Mathf.Min(1f, awareness + Time.deltaTime / notice);
                 if (awareness >= 1f && Mood != Mood.Kampf) Engage(aimAt);
             }
+            else if (Mood == Mood.Kampf && SmokeCloud.Blocks(Head, eye))
+            {
+                // Im Rauch verloren: nicht blind hineinhalten, sondern vorsichtig abwarten.
+                pressed = true;
+                giveUp = Mathf.Min(giveUp, 1.4f);
+            }
             else if (Mood != Mood.Kampf) awareness = Mathf.MoveTowards(awareness, 0f, Time.deltaTime * 0.35f);
         }
 
@@ -350,6 +356,7 @@ namespace CalmBreach
         {
             nextSearch = Time.time + 1.5f;
             if (shy) return false;
+            if (SmokeCloud.At(heardAt) > 0.3f || SmokeCloud.Blocks(Head, heardAt)) return false; // geht nicht in den Rauch
             if (!agent.isOnNavMesh || !Mission.MaySearch(this)) return false;
             if (!NavMesh.SamplePosition(heardAt + Vector3.down, out var spot, 1.8f, agent.areaMask)) return false;
             path ??= new NavMeshPath();

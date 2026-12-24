@@ -14,6 +14,7 @@ namespace CalmBreach
         public Weapon shotgun;
         public Ram ram;
         public Shield shield;
+        public Charge charge;
         public GrenadeHand grenades;
         public Outfit outfit;
         public HandMotion hands;
@@ -31,6 +32,8 @@ namespace CalmBreach
         public bool Switching => shown != Current;
         /// <summary>Beide Hände sind belegt, nichts ist zu sehen.</summary>
         public bool Stowed { get; set; }
+        /// <summary>Wie Stowed, aber die Waffe senkt sich weich.</summary>
+        public bool Lowered { get; set; }
         /// <summary>Aus welcher Höhe gezielt wird, liest PlayerLook hier ab.</summary>
         public float AimBlend => shown != null ? shown.AimBlend : 0f;
         public float Zoom => shown != null ? shown.Zoom : 1f;
@@ -39,7 +42,7 @@ namespace CalmBreach
         void Start()
         {
             foreach (var gun in primaries) gun.Show(false);
-            foreach (var item in new HeldItem[] { secondary, shotgun, ram, shield, grenades, outfit }) item.Show(false);
+            foreach (var item in new HeldItem[] { secondary, shotgun, ram, shield, charge, grenades, outfit }) item.Show(false);
             Apply(LoadoutStore.Load());
         }
 
@@ -50,7 +53,7 @@ namespace CalmBreach
             _ => Special(Loadout.special)
         };
 
-        public HeldItem Special(SpecialKind kind) => kind switch { SpecialKind.Ramme => ram, SpecialKind.Schild => shield, _ => shotgun };
+        public HeldItem Special(SpecialKind kind) => kind switch { SpecialKind.Ramme => ram, SpecialKind.Schild => shield, SpecialKind.Sprengladung => charge, _ => shotgun };
 
         /// <summary>Übernimmt eine Auswahl. Magazine und Granaten sind danach voll.</summary>
         public void Apply(Loadout loadout)
@@ -71,7 +74,8 @@ namespace CalmBreach
             primary.Refill();
             secondary.Refill();
             shotgun.Refill();
-            grenades.Refill(Loadout.Frags, Loadout.Flashes);
+            charge.Refill();
+            grenades.Refill(Loadout.Frags, Loadout.Flashes, Loadout.Smokes);
         }
 
         public void Select(int index)
@@ -113,16 +117,17 @@ namespace CalmBreach
         {
             if (inspected != null) return;
 
-            bool down = Switching || grenades.Busy || Stowed;
+            bool down = Switching || grenades.Busy || Stowed || Lowered;
             if (Stowed) hands.Drop = 1f;
             float half = Mathf.Max(0.02f, Game.I.feel.swapTime * 0.5f);
             hands.Drop = Mathf.MoveTowards(hands.Drop, down ? 1f : 0f, Game.I.clock.PlayerDelta / half);
             if (Switching && hands.Drop >= 1f) Swap();
             bool wasReady = shown.Ready;
             // Schon kurz vor dem Ende bereit, damit der erste Schuss nicht hängt.
-            shown.Ready = !Switching && !grenades.Busy && hands.Drop < 0.3f;
+            shown.Ready = !Switching && !grenades.Busy && !Lowered && hands.Drop < 0.3f;
             if (shown.Ready && !wasReady) hands.Nudge(new Vector3(0f, 0.014f, 0.006f), new Vector3(-2.2f, 0.8f, -1.6f)); // rastet in der Hand ein
-            if (shown.gameObject.activeSelf == Stowed) shown.Show(!Stowed);
+            bool away = Stowed || Lowered && hands.Drop >= 1f;
+            if (shown.gameObject.activeSelf == away) shown.Show(!away);
         }
     }
 }

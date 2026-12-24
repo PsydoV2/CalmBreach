@@ -1,18 +1,20 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace CalmBreach
 {
     /// <summary>
     /// Trockenbauwand oder Türblatt aus einem Raster kleiner, unregelmäßiger Zellen. Schüsse brechen Zellen heraus:
     /// Durch die Löcher kann man sehen und schießen, Licht fällt hindurch, dicht gesetzte Treffer reißen größere Stücke heraus.
-    /// Der BoxCollider bleibt für Bewegung und Trefferprüfung ganz.
+    /// Der BoxCollider bleibt für Bewegung und Trefferprüfung ganz, nur eine Sprengladung öffnet einen Durchgang, durch den man auch gehen kann.
     /// </summary>
     [RequireComponent(typeof(BoxCollider))]
     public sealed class PerforatedPanel : MonoBehaviour
     {
         const int ChunkCells = 16;
         const float MaxPath = 0.7f;
+        const float PassageWidth = 1.04f, PassageHeight = 1.98f;
         const float Jitter = 0.48f; // darüber könnten sich Zellen nach innen falten
 
         [Tooltip("Breite, Höhe, Dicke in Metern")] public Vector3 size = new Vector3(2f, 2.7f, 0.12f);
@@ -30,6 +32,9 @@ namespace CalmBreach
         GameObject grid;
         int chunkColumns, chunkRows;
         readonly HashSet<int> dirty = new HashSet<int>();
+        readonly List<Vector2> passages = new List<Vector2>(); // links und rechts in eigenen Koordinaten
+        readonly List<BoxCollider> frame = new List<BoxCollider>();
+        readonly List<NavMeshLinkInstance> links = new List<NavMeshLinkInstance>();
 
         static readonly List<Vector3> vertices = new List<Vector3>();
         static readonly List<Vector3> normals = new List<Vector3>();
@@ -40,9 +45,13 @@ namespace CalmBreach
         public Color SurfaceColor => surface.GetColor("_BaseColor");
         public Color CoreColor => core.GetColor("_BaseColor");
         public int HoleCells { get; private set; }
+        public int Passages => passages.Count;
+
+        BoxCollider whole;
 
         void Awake()
         {
+            whole = GetComponent<BoxCollider>();
             columns = Mathf.Max(1, Mathf.RoundToInt(size.x / cell));
             rows = Mathf.Max(1, Mathf.RoundToInt(size.y / cell));
             solid = new bool[columns * rows];
@@ -81,6 +90,7 @@ namespace CalmBreach
 
         void OnDestroy()
         {
+            foreach (var link in links) NavMesh.RemoveLink(link);
             if (chunks == null) return;
             foreach (var chunk in chunks)
                 if (chunk != null) Destroy(chunk.sharedMesh);
@@ -110,6 +120,7 @@ namespace CalmBreach
 
         public void Repair()
         {
+            Close();
             for (int i = 0; i < solid.Length; i++) solid[i] = true;
             HoleCells = 0;
             if (chunks == null) return;
@@ -140,6 +151,102 @@ namespace CalmBreach
             DropIslands();
             Rebuild();
             return true;
+        }
+
+        // --- Durchgang ---------------------------------------------------------------
+
+        /// <summary>Hier passt ein mannshohes Loch bis fast zum Boden hin.</summary>
+        public bool Passable(Vector3 point)
+        {
+            if (wood || size.x < 0.85f || size.y < 1.9f || Mathf.Abs(transform.up.y) < 0.99f) return false;
+            // Brüstungen und Stürze reichen nicht bis zum Boden.
+            var foot = transform.TransformPoint(new Vector3(transform.InverseTransformPoint(point).x, -size.y * 0.5f, 0f));
+            return Physics.Raycast(foot + transform.forward * (size.z * 0.5f + 0.25f) + Vector3.up * 0.5f, Vector3.down, 0.85f, Layers.ShotMask & ~(1 << Layers.Target), QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>Reißt ein Loch auf, durch das Spieler und Gegner gehen können. Eine Fußleiste bleibt als flache Schwelle liegen.</summary>
+        public void OpenPassage(Vector3 point, Vector3 direction)
+        {
+            float half = Mathf.Min(PassageWidth, size.x) * 0.5f, edge = size.x * 0.5f;
+            float middle = Mathf.Clamp(transform.InverseTransformPoint(point).x, half - edge, edge - half);
+            float left = middle - half, right = middle + half;
+            // Ein schmaler Rest neben dem Loch hielte nicht.
+            if (left + edge < 0.14f) left = -edge;
+            if (edge - right < 0.14f) right = edge;
+
+            ShowWhole(false);
+            float dx = size.x / columns, dy = size.y / rows, seed = Random.value * 50f;
+            for (int y = 0; y < rows; y++)
+            {
+                float up = (y + 0.5f) * dy;
+                for (int x = 0; x < columns; x++)
+                {
+                    float at = (x + 0.5f) * dx - edge;
+                    // Ausgefranster Rand nach außen, oben abgerundet
+                    float ragged = 0.11f * Mathf.PerlinNoise(at * 5f + seed, up * 5f) + 0.05f * Random.value;
+                    float over = Mathf.Max(0f, up - (PassageHeight - 0.35f)), round = over * over * 0.9f;
+                    if (at > left - ragged + round && at < right + ragged - round && up < PassageHeight + ragged) Clear(x, y);
+                }
+            }
+            DropIslands();
+            Rebuild();
+
+            // Überlappende Durchgänge werden einer.
+            for (int i = passages.Count - 1; i >= 0; i--)
+            {
+                if (passages[i].x > right + 0.14f || passages[i].y < left - 0.14f) continue;
+                left = Mathf.Min(left, passages[i].x);
+                right = Mathf.Max(right, passages[i].y);
+                passages.RemoveAt(i);
+            }
+            passages.Add(new Vector2(left, right));
+            passages.Sort((a, b) => a.x.CompareTo(b.x));
+            BuildFrame();
+            Link(transform.TransformPoint(new Vector3(middle, -size.y * 0.5f, 0f)), direction);
+        }
+
+        /// <summary>Statt eines ganzen Kastens stehen danach einzelne um die Durchgänge herum.</summary>
+        void BuildFrame()
+        {
+            foreach (var part in frame) DestroyImmediate(part);
+            frame.Clear();
+            void Add(float from, float to, float bottom)
+            {
+                if (to - from < 0.02f || size.y - bottom < 0.02f) return;
+                var part = gameObject.AddComponent<BoxCollider>();
+                part.center = new Vector3((from + to) * 0.5f, bottom * 0.5f, 0f);
+                part.size = new Vector3(to - from, size.y - bottom, size.z);
+                frame.Add(part);
+            }
+            float at = -size.x * 0.5f;
+            foreach (var gap in passages)
+            {
+                Add(at, gap.x, 0f);
+                Add(gap.x, gap.y, PassageHeight);
+                at = gap.y;
+            }
+            Add(at, size.x * 0.5f, 0f);
+            whole.enabled = false;
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>Das Wegenetz kennt die Wand nur als Hindernis, eine Verbindung führt hindurch.</summary>
+        void Link(Vector3 foot, Vector3 direction)
+        {
+            direction = Vector3.ProjectOnPlane(direction, Vector3.up).normalized * (size.z * 0.5f + 0.4f);
+            if (!NavMesh.SamplePosition(foot - direction, out var from, 0.7f, NavMesh.AllAreas) || !NavMesh.SamplePosition(foot + direction, out var to, 0.7f, NavMesh.AllAreas)) return;
+            if (Mathf.Abs(from.position.y - to.position.y) > 0.4f || Vector3.Dot(from.position - foot, direction) >= 0f || Vector3.Dot(to.position - foot, direction) <= 0f) return;
+            links.Add(NavMesh.AddLink(new NavMeshLinkData { startPosition = from.position, endPosition = to.position, width = 0.3f, bidirectional = true, costModifier = -1f, area = 0 }));
+        }
+
+        void Close()
+        {
+            foreach (var link in links) NavMesh.RemoveLink(link);
+            links.Clear();
+            passages.Clear();
+            foreach (var part in frame) DestroyImmediate(part);
+            frame.Clear();
+            whole.enabled = true;
         }
 
         /// <summary>Ist die Fläche an dieser Stelle durchbrochen?</summary>

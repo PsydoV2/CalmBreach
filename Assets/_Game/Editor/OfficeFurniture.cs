@@ -1109,8 +1109,8 @@ namespace CalmBreach.EditorTools
         static Enemy[] OfficeEnemies(Transform posts)
         {
             Enemy rifle = Prefab<Enemy>("Gegner Gewehr"), pistol = Prefab<Enemy>("Gegner Pistole"), armored = Prefab<Enemy>("Gegner Gepanzert");
-            // Zielperson: Sobald es das Prefab gibt, hier Prefab<Enemy>("Gegner Zielperson") einsetzen. Das Ziel dazu legt BuildOffice an.
-            var boss = pistol;
+            // Das Ziel dazu legt BuildOffice an.
+            var boss = Prefab<Enemy>("Gegner Zielperson");
             var ground = Empty(posts, "Unten");
             var upper = Empty(posts, "Oben", Vector3.up * Storey);
             var none = new (float, float)[0];

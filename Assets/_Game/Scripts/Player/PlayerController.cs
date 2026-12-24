@@ -106,6 +106,17 @@ namespace CalmBreach
             }
 
             input.Read();
+            if (interaction.doorCamera.Drive(input.Peek.IsPressed(), input.LookDelta, stick.Step(input.Stick, 1f, Time.unscaledDeltaTime)))
+            {
+                motor.SetInput(Vector2.zero, false, false, false);
+                look.SetLean(0f);
+                item.SetAim(false);
+                item.SetTrigger(false, false);
+                interaction.SetInput(false);
+                if (input.Goggles.WasPressedThisFrame()) Game.I.nightVision.Toggle();
+                return;
+            }
+
             ReadEquipment();
             item = arsenal.Current;
             bool fire = input.Fire.IsPressed() && !waitForFireRelease;
@@ -209,6 +220,8 @@ namespace CalmBreach
             var grenades = arsenal.grenades;
             if (input.Frag.WasPressedThisFrame()) grenades.Prepare(GrenadeKind.Splitter);
             if (input.Flash.WasPressedThisFrame()) grenades.Prepare(GrenadeKind.Blend);
+            if (input.Smoke.WasPressedThisFrame()) grenades.Prepare(GrenadeKind.Rauch);
+            if (input.Smoke.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Rauch);
             if (input.Frag.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Splitter);
             if (input.Flash.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Blend);
 
@@ -223,12 +236,13 @@ namespace CalmBreach
             else ResetRange();
         }
 
-        /// <summary>Puppen aufstellen, Türen schließen, Wände flicken, Spuren entfernen, Munition auffüllen.</summary>
+        /// <summary>Puppen aufstellen, Türen schließen, Wände flicken, Spuren und Rauch entfernen, Munition auffüllen.</summary>
         public void ResetRange()
         {
             foreach (var door in FindObjectsByType<Door>()) door.Close();
             foreach (var panel in FindObjectsByType<PerforatedPanel>()) panel.Repair();
             Game.I.fx.ClearDecals();
+            SmokeCloud.ClearAll();
             foreach (var group in targetGroups) group.ResetAll();
             arsenal.Refill();
         }

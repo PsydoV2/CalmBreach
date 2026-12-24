@@ -15,6 +15,7 @@ namespace CalmBreach
         public Transform eye;
         public Arsenal arsenal;
         public PlayerMotor motor;
+        public DoorCamera doorCamera;
         [Tooltip("Bein, das beim Eintreten ins Bild kommt")] public Transform leg;
 
         Door door;

@@ -55,6 +55,10 @@ namespace CalmBreach.EditorTools
             Add("Magazin 10", AttachmentSlot.Magazin, "10 Schuss", "Kurz, stört auch liegend nicht.");
             Add("Magazin 20", AttachmentSlot.Magazin, "20 Schuss", "Doppelter Vorrat, dauert länger beim Wechseln.", a => { a.magazineSize = 20; a.reloadTime = 1.2f; });
 
+            Add("Choke", AttachmentSlot.Mündung, "Choke", "Hält die Garbe enger, trifft auch durch den Flur.", a => { a.pelletSpread = 0.6f; a.aimTime = 1.04f; });
+            Add("Rohr 7", AttachmentSlot.Magazin, "7 Schuss", "Schließt mit dem Vorderschaft ab, handlich.");
+            Add("Rohr 9", AttachmentSlot.Magazin, "9 Schuss", "Langes Rohr bis zur Mündung, etwas träger im Anschlag.", a => { a.magazineSize = 9; a.aimTime = 1.1f; });
+
             Add("Seite frei", AttachmentSlot.Seite, "Frei", "Nichts montiert.");
             Add("Lampe", AttachmentSlot.Seite, "Lampe", "Leuchtet dunkle Ecken aus. L schaltet.");
             Add("Laser", AttachmentSlot.Seite, "Laser", "Zeigt den Treffpunkt, viel genauer aus der Hüfte. L schaltet.", a => a.hipSpread = 0.35f);
@@ -188,13 +192,15 @@ namespace CalmBreach.EditorTools
             {
                 Gun(BuildRifle(eye.transform, rifleData, motion)),
                 Gun(BuildSmg(eye.transform, Asset<WeaponData>("Maschinenpistole", FillSmg), motion)),
-                Gun(BuildMarksman(eye.transform, Asset<WeaponData>("Präzisionsgewehr", FillMarksman), motion))
+                Gun(BuildMarksman(eye.transform, Asset<WeaponData>("Präzisionsgewehr", FillMarksman), motion)),
+                Gun(BuildMainShotgun(eye.transform, MainShotgunData(), motion))
             };
             arsenal.outfit = BuildOutfit(eye.transform, motion);
             arsenal.secondary = Gun(BuildPistol(eye.transform, pistolData, motion, out var supportHand));
             arsenal.shotgun = Gun(BuildShotgun(eye.transform, shotgunData));
             arsenal.ram = BuildRam(eye.transform, motion);
             arsenal.shield = BuildShield(eye.transform, motion, arsenal.secondary, supportHand);
+            arsenal.charge = BuildCharge(eye.transform, motion);
             arsenal.grenades = BuildGrenadeHand(eye.transform, motion);
 
             look.body = root.transform;
@@ -221,6 +227,7 @@ namespace CalmBreach.EditorTools
             foreach (var visual in eye.GetComponentsInChildren<Renderer>(true)) visual.shadowCastingMode = ShadowCastingMode.Off;
             MeshMerger.Merge(root, "Spieler");
             SetLayer(root, Layers.Player);
+            BuildDoorCamera(player, camera);
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, $"{Prefabs}/Spieler.prefab", InteractionMode.AutomatedAction);
             return player;
         }
@@ -794,7 +801,7 @@ namespace CalmBreach.EditorTools
 
         static GameObject GrenadeModel(GrenadeKind kind)
         {
-            var root = new GameObject(kind == GrenadeKind.Splitter ? "Splittergranate" : "Blendgranate");
+            var root = new GameObject(kind == GrenadeKind.Splitter ? "Splittergranate" : kind == GrenadeKind.Blend ? "Blendgranate" : "Rauchgranate");
             var model = root.transform;
             if (kind == GrenadeKind.Splitter)
             {
@@ -803,6 +810,7 @@ namespace CalmBreach.EditorTools
                 foreach (float y in new[] { -0.012f, 0.004f }) Part(model, "Naht", MeshFactory.Cylinder(10, 0.0322f, 0.0322f, 0.003f), black, Vector3.up * y);
                 Part(model, "Markierung", MeshFactory.Cylinder(10, 0.026f, 0.023f, 0.006f), amber, Vector3.up * 0.021f);
             }
+            else if (kind == GrenadeKind.Rauch) SmokeCan(model);
             else
             {
                 Part(model, "Körper", MeshFactory.Cylinder(10, 0.024f, 0.024f, 0.085f), gunLight, Vector3.down * 0.012f);
@@ -847,6 +855,11 @@ namespace CalmBreach.EditorTools
                 grenade.fuse = 1.6f;
                 grenade.radius = 8f;
             }
+            if (kind == GrenadeKind.Rauch)
+            {
+                grenade.fuse = 1.3f;
+                grenade.cloud = BuildSmokeCloud();
+            }
             MeshMerger.Merge(root, root.name);
             SetLayer(root, Layers.Debris);
             return SavePrefab(root).GetComponent<Grenade>();
@@ -864,7 +877,9 @@ namespace CalmBreach.EditorTools
             hand.flashPrefab = BuildGrenadePrefab(GrenadeKind.Blend);
             hand.fragModel = GrenadeModel(GrenadeKind.Splitter);
             hand.flashModel = GrenadeModel(GrenadeKind.Blend);
-            foreach (var model in new[] { hand.fragModel, hand.flashModel }) model.transform.SetParent(root, false);
+            hand.smokePrefab = BuildGrenadePrefab(GrenadeKind.Rauch);
+            hand.smokeModel = GrenadeModel(GrenadeKind.Rauch);
+            foreach (var model in new[] { hand.fragModel, hand.flashModel, hand.smokeModel }) model.transform.SetParent(root, false);
 
             var palm = Empty(root, "Rechte Hand");
             Block(palm, "Handfläche", new Vector3(0.026f, 0.076f, 0.07f), new Vector3(0.042f, -0.004f, -0.012f), glove, 0.01f, new Vector3(0f, 14f, 0f));

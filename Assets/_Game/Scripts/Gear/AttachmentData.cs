@@ -21,12 +21,13 @@ namespace CalmBreach
         [Tooltip("Sichtfeld beim Zielen, kleiner vergrößert")] [Range(0.2f, 1f)] public float zoom = 1f;
         [Tooltip("0 lässt das Magazin der Waffe")] [Min(0)] public int magazineSize;
         public bool suppressed;
+        [Tooltip("Streukreis der Schrotkugeln, kleiner ist enger")] [Range(0.3f, 2f)] public float pelletSpread = 1f;
     }
 
     /// <summary>Werte einer Waffe mit allen gewählten Anbauteilen.</summary>
     public struct WeaponStats
     {
-        public float damage, rate, recoil, hipSpread, aimTime, reloadTime, zoom;
+        public float damage, rate, recoil, hipSpread, aimTime, reloadTime, zoom, pelletSpread;
         public int magazineSize;
         public bool suppressed;
 
@@ -35,7 +36,7 @@ namespace CalmBreach
             var stats = new WeaponStats
             {
                 damage = data.damage * data.pellets, rate = data.roundsPerMinute, recoil = data.recoilFactor, hipSpread = data.hipSpread, aimTime = data.aimTimeFactor,
-                reloadTime = data.reloadTime, zoom = 1f, magazineSize = data.magazineSize
+                reloadTime = data.reloadTime, zoom = 1f, magazineSize = data.magazineSize, pelletSpread = data.pelletSpread
             };
             foreach (var part in parts)
             {
@@ -44,15 +45,18 @@ namespace CalmBreach
                 stats.aimTime *= part.aimTime;
                 stats.reloadTime *= part.reloadTime;
                 stats.zoom *= part.zoom;
+                stats.pelletSpread *= part.pelletSpread;
                 if (part.magazineSize > 0) stats.magazineSize = part.magazineSize;
                 stats.suppressed |= part.suppressed;
             }
+            // Einzeln geladen dauert ein größeres Magazin von selbst länger.
+            if (data.shellTime > 0f) stats.reloadTime = Weapon.ShellLift + Weapon.ShellClose + data.shellTime * stats.magazineSize;
             return stats;
         }
     }
 
-    public enum GrenadeKit { Splitter, Blend, Gemischt }
-    public enum SpecialKind { Türschrotflinte, Ramme, Schild }
+    public enum GrenadeKit { Splitter, Blend, Gemischt, Rauch, Vielseitig }
+    public enum SpecialKind { Türschrotflinte, Ramme, Schild, Sprengladung }
 
     public enum Vest { Leicht, Standard, Schwer }
     public enum Helmet { Nachtsicht, Visier, Gehörschutz }
@@ -80,8 +84,23 @@ namespace CalmBreach
         public Vest vest = Vest.Standard;
         public Helmet helmet = Helmet.Nachtsicht;
 
-        public int Frags => grenades == GrenadeKit.Splitter ? 3 : grenades == GrenadeKit.Blend ? 0 : 2;
-        public int Flashes => grenades == GrenadeKit.Blend ? 3 : grenades == GrenadeKit.Splitter ? 0 : 1;
+        public int Frags => Count(grenades, GrenadeKind.Splitter);
+        public int Flashes => Count(grenades, GrenadeKind.Blend);
+        public int Smokes => Count(grenades, GrenadeKind.Rauch);
+
+        /// <summary>So viele Granaten einer Art stecken in einem Satz.</summary>
+        public static int Count(GrenadeKit kit, GrenadeKind kind)
+        {
+            var (frags, flashes, smokes) = kit switch
+            {
+                GrenadeKit.Splitter => (3, 0, 0),
+                GrenadeKit.Blend => (0, 3, 0),
+                GrenadeKit.Rauch => (0, 1, 2),
+                GrenadeKit.Vielseitig => (1, 1, 1),
+                _ => (2, 1, 0)
+            };
+            return kind == GrenadeKind.Splitter ? frags : kind == GrenadeKind.Blend ? flashes : smokes;
+        }
 
         /// <summary>Faktor auf das Lauftempo.</summary>
         public float Speed => vest == Vest.Leicht ? 1.07f : vest == Vest.Schwer ? 0.92f : 1f;

@@ -89,7 +89,7 @@ namespace CalmBreach.EditorTools
                 PrefabUtility.RecordPrefabInstancePropertyModifications(hostages[i].transform);
             }
             PlaceEvidence(posts);
-            // Sobald es ArrestTarget gibt: Empty(null, "Zielperson").gameObject.AddComponent<ArrestTarget>().person = enemies.First(e => e.name == "Gegner Chefbüro");
+            Empty(null, "Zielperson").gameObject.AddComponent<ArrestTarget>().person = enemies.First(e => e.name == "Gegner Chefbüro");
 
             const string asset = "Einsatz Büro";
             AssetDatabase.LoadAssetAtPath<MissionInfo>($"{Data}/{asset}.asset").goals = new[] { "Beweise sichern", "Zielperson festnehmen" };

@@ -6,7 +6,7 @@ namespace CalmBreach
     [DefaultExecutionOrder(-90)]
     public sealed class PlayerLook : MonoBehaviour
     {
-        const float DegreesPerCount = 0.06f;
+        public const float DegreesPerCount = 0.06f;
         const float HeadRadius = 0.16f;
         const float DipFrequency = 2.4f, PullFrequency = 2.2f;
 

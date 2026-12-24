@@ -27,6 +27,7 @@ namespace CalmBreach
         VisualElement prompt;
         KeyCap promptKey;
         Label promptText;
+        VisualElement promptMore;
         VisualElement promptFill;
         ThinBar focus, health;
         VisualElement edge;
@@ -35,7 +36,7 @@ namespace CalmBreach
         Label enemiesLeft, hostagesFree;
         Label[] objectives;
         ResultScreen result;
-        VisualElement blind, goggles;
+        VisualElement blind, goggles, lens;
         LoadoutMenu loadout;
         FeelPanel panel;
         PauseMenu pause;
@@ -136,6 +137,8 @@ namespace CalmBreach
 
             blind = Ui.Still("screen blind");
             goggles = Ui.Still("screen goggles");
+            lens = Ui.Still("lens");
+            lens.style.backgroundImage = LensTexture();
             reticle = new Reticle { lineColor = textColor };
             gear = new GearStrip(Arsenal);
             tips = Ui.Still("tips");
@@ -148,7 +151,7 @@ namespace CalmBreach
             promptKey = new KeyCap(Act.Nachladen);
             promptText = Ui.Text("Nachladen", "text");
             promptFill = Ui.Still("prompt__fill");
-            prompt = Ui.Still("prompt").Holding(Ui.Still("prompt__box").Holding(promptFill, promptKey, promptText));
+            prompt = Ui.Still("prompt").Holding(Ui.Still("prompt__box").Holding(promptFill, promptKey, promptText), promptMore = Ui.Still("prompt__more").Holding(new KeyCap(Act.Türkamera), Ui.Text("Türkamera", "text small soft")));
             focus = new ThinBar("bar--focus", accentColor);
             health = new ThinBar("bar--health", textColor);
             threats = new ThreatRing { notice = accentColor, hurt = hurtColor };
@@ -183,7 +186,7 @@ namespace CalmBreach
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, goggles, blind, playing, reticle, arrival, panel, loadout, pause, missions, settings, result);
+            root.Holding(edge, lens, goggles, blind, playing, reticle, arrival, panel, loadout, pause, missions, settings, result);
             foreach (var screen in new VisualElement[] { panel, loadout, pause, missions, settings, result }) Ui.Open(screen, false);
             menuFocus = new MenuFocus(root);
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
@@ -195,9 +198,25 @@ namespace CalmBreach
             settings?.Close();
             if (player != null && player.health != null) player.health.Hurt -= threats.AddHit;
             if (edgeTexture != null) Destroy(edgeTexture);
+            if (lensTexture != null) Destroy(lensTexture);
         }
 
-        Texture2D edgeTexture;
+        Texture2D edgeTexture, lensTexture;
+
+        /// <summary>Runder, weicher Rand der Türkamera.</summary>
+        Texture2D LensTexture()
+        {
+            const int size = 256;
+            lensTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float far = new Vector2((x + 0.5f) / size * 2f - 1f, (y + 0.5f) / size * 2f - 1f).magnitude;
+                    lensTexture.SetPixel(x, y, new Color(0.03f, 0.03f, 0.04f, 0.94f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.5f, 0.84f, far))));
+                }
+            lensTexture.Apply();
+            return lensTexture;
+        }
 
         /// <summary>Weicher dunkler Rand, der bei Verletzung stärker wird. Kein Rot, kein Blinken.</summary>
         Texture2D EdgeTexture()
@@ -266,12 +285,13 @@ namespace CalmBreach
 
             blindness = Mathf.MoveTowards(blindness, 0f, Time.deltaTime / 1.6f);
             blind.style.opacity = blindness * (2f - blindness);
-            goggles.style.opacity = Game.I.nightVision.Cover;
+            goggles.style.opacity = Mathf.Max(Game.I.nightVision.Cover, DoorCamera.Cover);
+            lens.style.opacity = Mathf.SmoothStep(0f, 1f, DoorCamera.Reached * 1.6f);
 
             var item = Arsenal.Current;
             var gun = item.Gun;
             bool reloading = gun != null && gun.Reloading;
-            reticle.crosshairAlpha = hidden || reloading ? 0f : Mathf.Clamp01(1f - item.AimBlend * 2f);
+            reticle.crosshairAlpha = hidden || reloading || DoorCamera.Showing ? 0f : Mathf.Clamp01(1f - item.AimBlend * 2f);
             reticle.reload = reloading && !hidden ? gun.ReloadProgress : -1f;
             reticle.MarkDirtyRepaint();
 
@@ -296,12 +316,21 @@ namespace CalmBreach
         {
             var reach = player.interaction;
             string hint = reach != null ? reach.Hint : null;
+            var key = Act.Benutzen;
             float progress = reach != null ? reach.Progress : 0f;
-            bool show = hint != null || empty;
+            // Mit der Sprengladung in der Hand zählt zuerst, was die Maustaste tut.
+            if (Arsenal.Current is Charge charge && charge.Prompt != null)
+            {
+                hint = charge.Prompt;
+                progress = charge.Progress;
+                key = Act.Schießen;
+            }
+            bool show = (hint != null || empty) && !DoorCamera.Showing;
+            promptMore.style.display = show && reach != null && key == Act.Benutzen && DoorCamera.Offers(reach) ? DisplayStyle.Flex : DisplayStyle.None;
             prompt.EnableInClassList("prompt--on", show);
             promptFill.style.width = Length.Percent(100f * Mathf.Clamp01(progress));
             if (!show) return;
-            promptKey.Act = hint != null ? Act.Benutzen : Act.Nachladen;
+            promptKey.Act = hint != null ? key : Act.Nachladen;
             promptText.text = hint ?? "Nachladen";
         }
 

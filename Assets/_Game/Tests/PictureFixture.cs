@@ -69,7 +69,8 @@ namespace CalmBreach.Tests
             float scale = Time.timeScale;
             Game.I.clock.enabled = false;
             Time.timeScale = 0.0001f;
-            Look.cam.targetTexture = world;
+            var eye = DoorCamera.Eye;
+            eye.targetTexture = world;
             settings.targetTexture = ui;
             settings.clearColor = true;
             settings.colorClearValue = Color.clear;
@@ -102,7 +103,7 @@ namespace CalmBreach.Tests
                 File.WriteAllBytes($"TestResults/{name}.png", image.EncodeToPNG());
             }
 
-            Look.cam.targetTexture = null;
+            eye.targetTexture = null;
             settings.targetTexture = null;
             settings.clearColor = false;
             Time.timeScale = scale;

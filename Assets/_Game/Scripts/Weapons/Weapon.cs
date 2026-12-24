@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    public enum ReloadStage { Start, MagOut, MagIn, BoltBack, BoltForward, Done }
+    public enum ReloadStage { Start, MagOut, MagIn, BoltBack, BoltForward, Done, Shell }
 
     /// <summary>Schießen, Zielen und Nachladen. Das Aussehen übernimmt WeaponView.</summary>
     [DefaultExecutionOrder(-80)]
@@ -18,6 +18,11 @@ namespace CalmBreach
         public const float MagInAt = 0.78f;
         public const float BoltBackAt = 0.25f;
         public const float BoltForwardAt = 0.6f;
+        // Patrone für Patrone: Anheben, dann je Patrone ein Takt, am Ende die Hand zurück an den Vorderschaft
+        public const float ShellInAt = 0.6f;
+        public const float ShellLift = 0.24f;
+        public const float ShellClose = 0.2f;
+        const float ShellBackAt = 0.42f, ShellForwardAt = 0.72f;
 
         public WeaponData data;
         public Transform eye;
@@ -32,6 +37,8 @@ namespace CalmBreach
         float nextShot;
         float reloadClock;
         bool reloadCharges;
+        float shellClock, closeClock;
+        bool interrupted;
         Door breached;
         ReloadStage stage = ReloadStage.Done;
 
@@ -53,7 +60,16 @@ namespace CalmBreach
         /// <summary>Sekunden seit Beginn des Nachladens.</summary>
         public float ReloadClock => reloadClock;
 
-        public float ReloadProgress => reloadClock / (Stats.reloadTime + (reloadCharges ? data.chargeTime : 0f));
+        /// <summary>Lädt Patrone für Patrone.</summary>
+        public bool Shells => data.shellTime > 0f;
+        /// <summary>Fortschritt der Patrone in der Hand, unter 0 greift die Hand erst danach.</summary>
+        public float ShellPhase => shellClock / data.shellTime;
+        /// <summary>Die letzte Patrone steckt, die Hand kehrt zurück.</summary>
+        public bool Closing { get; private set; }
+        /// <summary>0 bis 1, solange nach dem Laden repetiert wird.</summary>
+        public float PumpProgress => Closing && reloadCharges ? closeClock / data.chargeTime : 0f;
+
+        public float ReloadProgress => Shells ? (Ammo + (stage == ReloadStage.Shell || Closing ? 0f : Mathf.Clamp01(ShellPhase / ShellInAt))) / Stats.magazineSize : reloadClock / (Stats.reloadTime + (reloadCharges ? data.chargeTime : 0f));
 
         /// <summary>Baut die gewählten Teile an und übernimmt ihre Werte.</summary>
         public void Configure(List<AttachmentData> parts)
@@ -79,6 +95,7 @@ namespace CalmBreach
         {
             // Beim Wegstecken bricht das Nachladen ab.
             stage = ReloadStage.Done;
+            Closing = false;
             aimBlend = aimSpeed = 0f;
             fireBuffer = 0f;
             aimHeld = triggerHeld = false;
@@ -100,6 +117,7 @@ namespace CalmBreach
             if (!pressed) return;
 
             fireBuffer = FireBuffer;
+            if (Reloading && Shells) interrupted = true;
             if (Ammo == 0 && !Reloading && Ready)
                 Game.I.sound.Play(data.dryFire, Game.I.feel.volumeMechanics, 0.03f);
         }
@@ -109,6 +127,8 @@ namespace CalmBreach
             if (!Ready || Reloading || Ammo == Stats.magazineSize) return;
             reloadCharges = Ammo == 0;
             reloadClock = 0f;
+            shellClock = -ShellLift;
+            Closing = interrupted = false;
             Reach(ReloadStage.Start);
         }
 
@@ -122,7 +142,8 @@ namespace CalmBreach
 
             if (Reloading)
             {
-                UpdateReload();
+                if (Shells) UpdateShells();
+                else UpdateReload();
                 return;
             }
 
@@ -162,7 +183,7 @@ namespace CalmBreach
             var best = HitResult.None;
             for (int i = 0; i < data.pellets; i++)
             {
-                var scatter = UnityEngine.Random.insideUnitCircle * data.pelletSpread;
+                var scatter = UnityEngine.Random.insideUnitCircle * Stats.pelletSpread;
                 var path = Quaternion.LookRotation(direction, eye.up) * Quaternion.Euler(scatter.y, scatter.x, 0f) * Vector3.forward;
                 var end = Travel(eye.position, path, ref best);
                 if (i < 3) game.fx.Tracer(muzzle.position, end);
@@ -292,6 +313,50 @@ namespace CalmBreach
             }
         }
 
+        /// <summary>Eine Patrone nach der anderen. Wer dabei abdrückt, schießt, sobald die Hand wieder am Vorderschaft ist.</summary>
+        void UpdateShells()
+        {
+            float dt = Game.I.clock.PlayerDelta;
+            reloadClock += dt;
+            if (!Closing)
+            {
+                shellClock += dt;
+                float phase = ShellPhase;
+                bool pushed = stage == ReloadStage.Shell;
+                if (!pushed && phase >= ShellInAt)
+                {
+                    Ammo++;
+                    Reach(ReloadStage.Shell);
+                }
+                else if (pushed && phase >= 1f)
+                {
+                    shellClock = 0f;
+                    stage = ReloadStage.Start;
+                }
+                // Eine Patrone, die schon am Rohr ist, geht noch hinein.
+                bool idle = stage == ReloadStage.Shell || phase < ShellInAt * 0.45f;
+                if (Ammo == Stats.magazineSize || interrupted && idle && Ammo > 0)
+                {
+                    Closing = true;
+                    closeClock = 0f;
+                }
+                return;
+            }
+
+            closeClock += dt;
+            if (reloadCharges)
+            {
+                float charge = closeClock / data.chargeTime;
+                if (stage != ReloadStage.BoltBack && stage != ReloadStage.BoltForward && charge >= ShellBackAt) Reach(ReloadStage.BoltBack);
+                if (stage == ReloadStage.BoltBack && charge >= ShellForwardAt) Reach(ReloadStage.BoltForward);
+                if (charge < 1f) return;
+            }
+            else if (closeClock < ShellClose) return;
+            Closing = false;
+            if (interrupted) fireBuffer = FireBuffer;
+            Reach(ReloadStage.Done);
+        }
+
         void Reach(ReloadStage reached)
         {
             stage = reached;
@@ -303,6 +368,7 @@ namespace CalmBreach
                     Ammo = Stats.magazineSize;
                     Game.I.sound.Play(data.magIn, volume, 0.03f);
                     break;
+                case ReloadStage.Shell: Game.I.sound.Play(data.magIn, volume * 0.85f, 0.06f); break;
                 case ReloadStage.BoltBack: Game.I.sound.Play(data.boltBack, volume, 0.03f); break;
                 case ReloadStage.BoltForward: Game.I.sound.Play(data.boltForward, volume, 0.03f); break;
             }

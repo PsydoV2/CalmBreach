@@ -71,7 +71,7 @@ namespace CalmBreach
                 + 0.3f * (all - left) / all + (left == 1 && all > 2 ? 0.3f : 0f)
                 + (cornered ? 0.12f : 0f)
                 + (evasive && Sees ? 0.25f * Mathf.InverseLerp(6f, 2.5f, distance) : 0f);
-            if (Fear < Nerve + Mission.Challenge.Grit) return false;
+            if (Fear < Nerve + Mission.Challenge.Grit || dummy.Tumbling) return false; // erst wieder aufrappeln
             // Nur vor den Augen des Spielers, sonst kniete im Nebenzimmer plötzlich jemand.
             return pointed > 0.3f || (hurt && distance < 16f || evasive && distance < 3.2f) && Sight.Clear(Mission.Eye, Head);
         }
