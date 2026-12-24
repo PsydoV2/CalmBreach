@@ -3,7 +3,11 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Geworfene Granate. Splitter reißt Wände auf und wirft um, Blend macht handlungsunfähig, Rauch nimmt die Sicht.</summary>
+    /// <summary>
+    /// Geworfene oder verschossene Granate. Splitter reißt Wände auf und wirft um, Blend macht handlungsunfähig, Rauch nimmt die Sicht,
+    /// Tränengas den Atem. Geschosse aus dem Werfer fliegen im Bogen, durchschlagen Glas und zünden beim Aufschlag, aber erst nach ein
+    /// paar Metern. Davor prallen sie ab.
+    /// </summary>
     public sealed class Grenade : MonoBehaviour
     {
         const int SolidMask = Layers.ShotMask & ~(1 << Layers.Target);
@@ -15,7 +19,9 @@ namespace CalmBreach
         [Min(0f)] public float damage = 190f;
         [Tooltip("So weit reißt die Explosion Trockenbau und Türen auf")] [Min(0f)] public float breachRadius = 1.9f;
         [Min(0f)] public float stunTime = 4f;
-        [Tooltip("Nur Rauch")] public SmokeCloud cloud;
+        [Tooltip("Rauch und Tränengas")] public SmokeCloud cloud;
+        [Tooltip("Geschoss aus dem Werfer: So weit muss es fliegen, bis es scharf ist. 0 = geworfen")] [Min(0f)] public float armed;
+        [Tooltip("Aus, solange ein Geschoss fliegt")] public Collider shape;
         /// <summary>Von einem Gegner geworfen: verletzt nur den Spieler.</summary>
         [System.NonSerialized] public bool hostile;
 
@@ -45,6 +51,13 @@ namespace CalmBreach
         float explodeAt = float.PositiveInfinity;
         float nextSound;
         bool noticed;
+        bool flying;
+        Vector3 flight;
+        float flown;
+
+        bool Clouds => kind == GrenadeKind.Rauch || kind == GrenadeKind.Gas;
+        /// <summary>Unterwegs aus dem Werfer.</summary>
+        public bool Flying => flying;
 
         public void Launch(Vector3 velocity)
         {
@@ -52,7 +65,77 @@ namespace CalmBreach
             body.angularVelocity = Random.insideUnitSphere * 14f;
             explodeAt = Time.time + fuse;
             if (hostile) thrown.Add(this);
-            else if (kind != GrenadeKind.Rauch) live.Add(this);
+            else if (!Clouds) live.Add(this);
+        }
+
+        // --- Geschoss aus dem Werfer -------------------------------------------------
+
+        const float ShellRadius = 0.02f, DudFuse = 1.3f;
+
+        public void Shoot(Vector3 velocity)
+        {
+            flying = true;
+            flight = velocity;
+            shape.enabled = false;
+            body.isKinematic = true;
+        }
+
+        void Fly()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            flight += Physics.gravity * dt;
+            var way = flight.normalized;
+            var at = transform.position;
+            float left = flight.magnitude * dt;
+            for (int guard = 0; guard < 8; guard++)
+            {
+                if (!Physics.SphereCast(at, ShellRadius, way, out var hit, left, Layers.ShotMask, QueryTriggerInteraction.Ignore))
+                {
+                    at += way * left;
+                    flown += left;
+                    break;
+                }
+                float skip;
+                if (hit.collider.GetComponentInParent<Breakable>() is Breakable pane && pane.glass)
+                {
+                    pane.TakeHit(new HitInfo { Point = hit.point, Normal = hit.normal, Direction = way, Damage = damage });
+                    skip = hit.distance + 0.05f;
+                }
+                else if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && panel.IsOpen(hit.point)) skip = hit.distance + 0.22f;
+                else
+                {
+                    flown += hit.distance;
+                    transform.position = at + way * Mathf.Max(0f, hit.distance - 0.03f);
+                    Strike(hit, way);
+                    return;
+                }
+                at += way * skip;
+                flown += skip;
+                left -= skip;
+                if (left <= 0f) break;
+            }
+            transform.SetPositionAndRotation(at, Quaternion.LookRotation(way) * Quaternion.Euler(0f, 0f, flown * 90f));
+            if (flown > 150f) Destroy(gameObject);
+        }
+
+        void Strike(RaycastHit hit, Vector3 way)
+        {
+            flying = false;
+            shape.enabled = true;
+            body.isKinematic = false;
+            body.linearVelocity = Vector3.Reflect(flight, hit.normal) * 0.16f;
+            body.angularVelocity = Random.insideUnitSphere * 14f;
+            if (flown >= armed)
+            {
+                Burst();
+                return;
+            }
+            // Noch nicht scharf: Es prallt ab und geht erst nach einem Moment hoch. Wen es trifft, den haut es um.
+            hit.collider.GetComponentInParent<TargetDummy>()?.Knock(way, 1.4f);
+            Game.I.sound.Play(Game.I.sounds.grenadeBounce, Game.I.feel.volumeMechanics, 0.08f, transform.position);
+            explodeAt = Time.time + DudFuse;
+            if (!Clouds) live.Add(this);
         }
 
         void OnCollisionEnter(Collision collision)
@@ -60,16 +143,25 @@ namespace CalmBreach
             float speed = collision.relativeVelocity.magnitude;
             if (speed < 0.8f || Time.time < nextSound) return;
             nextSound = Time.time + 0.08f;
-            if (!noticed && !hostile && kind != GrenadeKind.Rauch && Game.I.mission != null) Game.I.mission.Warn(transform.position);
+            if (!noticed && !hostile && !Clouds && Game.I.mission != null) Game.I.mission.Warn(transform.position);
             noticed = true;
             Game.I.sound.Play(Game.I.sounds.grenadeBounce, Game.I.feel.volumeMechanics * Mathf.Clamp01(speed / 7f), 0.08f, transform.position);
         }
 
         void Update()
         {
-            if (Time.time < explodeAt) return;
+            if (flying)
+            {
+                Fly();
+                return;
+            }
+            if (Time.time >= explodeAt) Burst();
+        }
+
+        void Burst()
+        {
             explodeAt = float.PositiveInfinity;
-            if (kind == GrenadeKind.Rauch)
+            if (Clouds)
             {
                 Smoke();
                 return;

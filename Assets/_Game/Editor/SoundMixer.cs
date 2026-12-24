@@ -34,6 +34,7 @@ namespace CalmBreach.EditorTools
             Shotgun();
             Arrest();
             Devices();
+            Launcher();
             Goals();
         }
 
@@ -321,6 +322,44 @@ namespace CalmBreach.EditorTools
             var cable = Mix(0.8, (S("schleifen").Pitch(0.42).High(250).Low(2600).Swell(0.1, 0.12).Level(), 0, 0), (S("tuete").Cut(0.1, 0.7).High(500).Low(3000).Swell(0.15, 0.2).Level(), 0.05, -9), (Rustle(218, 0.6), 0.05, -14));
             SaveEven("camera_in", Mix(0.85, (cable, 0, 0), (S("tick").High(300).Low(4000).Level(), 0.6, -4), (S("holz_hohl").Pitch(1.2).Low(1200).Level(), 0.03, -11)), -23);
             SaveEven("camera_out", Mix(0.7, (cable.Pitch(1.25), 0.04, 0), (S("raste_c").High(300).Low(4500).Level(), 0.52, -4)), -23);
+        }
+
+        /// <summary>Granatwerfer, Gasmaske und Stromkasten.</summary>
+        static void Launcher()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                // Hohler, tiefer Abschuss: Luftstoß aus einem weiten Rohr, kein Knall
+                var shot = Mix(0.8, (S("plopp").Pitch(0.42 + 0.03 * i).Low(1500).Env(0, 0.06, 0.12).Norm(), 0, 0), (S("nova_mitte").Pitch(0.62 + 0.04 * i).Low(1700).Env(0, 0.03, 0.07).Norm(), 0, -4),
+                    (S("koerper_b").Pitch(0.7).Low(500).Env(0, 0.05, 0.09).Norm(), 0.002, -3), (S("gas_stoss").High(350).Low(4200).Env(0, 0.04, 0.09).Norm(), 0.006, -12), (S("raste_b").High(400).Low(5000), 0.045, -14));
+                Save("launcher_shot_" + i, shot.High(45).Drive(3), -2);
+                Save("launcher_tail_" + i, shot.Mono().In(hall, 2).Drive(4).High(60).Low(4200), -4);
+                SaveEven("launcher_turn_" + i, Mix(0.3, (S("ratsche").Pitch(0.8 + 0.05 * i).High(250).Low(4800).Cut(0.02, 0.12).Swell(0.005, 0.03).Level(), 0, -5), (S("raste_" + (i == 0 ? "a" : "c")).Pitch(0.85).High(200).Low(5000).Level(), 0.1, 0), (S("metall_1").Pitch(1.1).High(200).Low(3000).Env(0, 0.012, 0.03).Level(), 0.102, -8)), -19);
+            }
+            SaveEven("launcher_open", Mix(0.55, (S("raste_b").Pitch(0.8).High(180).Low(4800).Level(), 0, 0), (S("metall_0").Pitch(0.95).High(160).Low(3200).Env(0, 0.03, 0.06).Level(), 0.09, -3), (Rustle(230, 0.4), 0.02, -13)), -17);
+            for (int i = 0; i < 3; i++)
+                SaveEven("launcher_load_" + i, Mix(0.4, (S("patrone_" + i).Pitch(0.62).High(140).Low(4200).Level(), 0, 0), (S("holz_hohl").Pitch(1.3 + 0.05 * i).Low(1100).Env(0, 0.02, 0.05).Level(), 0.02, -5), (Rustle(232 + i, 0.25), 0, -14)), -18);
+            SaveEven("launcher_close", Mix(0.5, (S("metall_2").Pitch(0.85).High(130).Low(3600).Env(0, 0.03, 0.07).Level(), 0, 0), (S("verschluss_schlag").Pitch(0.8).High(90).Low(4500).Level(), 0.012, -3)), -15.5);
+
+            // Husten: zwei bis drei kurze Stöße, jeder mit Luft davor
+            for (int i = 0; i < 6; i++)
+            {
+                var voice = S("schmerz_" + (i * 2 + 1)).Pitch(0.86 + 0.02 * (i % 3));
+                Sound Bark(double at, double pitch) => Mix(0.3, (voice.Cut(at, 0.13).Pitch(pitch).High(160).Low(2600).Env(0.004, 0.035, 0.035).Level(), 0, 0), (S("rauschen").Cut(0.3 + 0.2 * i, 0.12).High(500).Low(3200).Env(0.003, 0.03, 0.03).Level(), 0, -7),
+                    (S("koerper_a").Pitch(1.1).Low(600).Env(0, 0.02, 0.03).Level(), 0, -11));
+                SaveEven("cough_" + i, i % 2 == 0 ? Mix(0.85, (Bark(0.02, 1), 0, 0), (Bark(0.05, 0.94), 0.25, -1.5)) : Mix(1.1, (Bark(0.02, 1.04), 0, -1), (Bark(0.05, 0.98), 0.21, 0), (Bark(0.03, 0.9), 0.5, -3)), -19);
+            }
+
+            SaveEven("mask_on", Mix(0.95, (Rustle(236, 0.8), 0, -7), (S("tuete").Cut(0.2, 0.4).Pitch(0.6).High(200).Low(2600).Swell(0.1, 0.15).Level(), 0.1, -6), (S("klett").Pitch(0.9).High(300).Low(4200).Cut(0.05, 0.25).Swell(0.03, 0.08).Level(), 0.42, -6), (S("raste_c").High(200).Low(4000).Level(), 0.7, -5), (S("rauschen").Cut(1, 0.35).High(200).Low(1300).Swell(0.08, 0.2).Level(), 0.55, -11)), -20);
+            SaveEven("mask_off", Mix(0.8, (S("klett").High(300).Low(4500).Cut(0.1, 0.3).Swell(0.02, 0.1).Level(), 0, -5), (Rustle(238, 0.7), 0.05, -8), (S("rauschen").Cut(1.6, 0.4).High(250).Low(2200).Swell(0.03, 0.3).Level(), 0.28, -9)), -21);
+            // Ein Zug hinein durch den Filter, einer hinaus durchs Ventil
+            for (int i = 0; i < 3; i++)
+                SaveEven("mask_breath_" + i, Mix(2.5, (S("rauschen").Cut(0.2 + 0.5 * i, 1).Pitch(0.8).High(420).Low(1900).Swell(0.35, 0.35).Level(), 0, 0), (S("raste_a").Pitch(1.4).High(300).Low(2500).Env(0, 0.006, 0.012).Level(), 1.12, -16),
+                    (S("rauschen").Cut(0.9 + 0.4 * i, 1.1).Pitch(0.55).High(160).Low(900).Swell(0.18, 0.7).Level(), 1.18, -2)), -27);
+
+            // Schwerer Hebel, dann fällt die Spannung ab
+            SaveEven("power_off", Mix(1.5, (S("kippschalter_0").Pitch(0.55).High(110).Low(3600).Level(), 0, 0), (S("metall_dumpf").Pitch(0.9).Low(1800).Level(), 0.015, -3), (S("druckwelle").Notch(1090).Pitch(0.7).Low(320).Env(0.01, 0.25, 0.4).Level(), 0.05, -5), (S("metall_klang").Pitch(0.42).High(70).Low(700).Env(0.02, 0.3, 0.4).Level(), 0.06, -10)), -16);
+            SaveEven("power_on", Mix(1.2, (S("kippschalter_1").Pitch(0.6).High(110).Low(3800).Level(), 0, 0), (S("metall_schlag").Pitch(0.8).Low(2000).Env(0, 0.05, 0.1).Level(), 0.015, -4), (S("metall_klang").Pitch(0.55).High(90).Low(900).Env(0.15, 0.2, 0.3).Level(), 0.05, -9)), -16.5);
         }
 
         static void Goals()

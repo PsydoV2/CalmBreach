@@ -66,7 +66,7 @@ namespace CalmBreach
     }
 
     public enum GrenadeKit { Splitter, Blend, Gemischt, Rauch, Vielseitig }
-    public enum SpecialKind { Türschrotflinte, Ramme, Schild, Sprengladung }
+    public enum SpecialKind { Türschrotflinte, Ramme, Schild, Sprengladung, Granatwerfer }
 
     public enum Vest { Leicht, Standard, Schwer }
     public enum Helmet { Nachtsicht, Visier, Gehörschutz }
@@ -93,6 +93,7 @@ namespace CalmBreach
         public SpecialKind special = SpecialKind.Türschrotflinte;
         public Vest vest = Vest.Standard;
         public Helmet helmet = Helmet.Nachtsicht;
+        [Tooltip("Gasmaske in der Tasche am Bein")] public bool mask = true;
 
         public int Frags => Count(grenades, GrenadeKind.Splitter);
         public int Flashes => Count(grenades, GrenadeKind.Blend);
@@ -109,11 +110,11 @@ namespace CalmBreach
                 GrenadeKit.Vielseitig => (3, 3, 2),
                 _ => (5, 3, 0)
             };
-            return kind == GrenadeKind.Splitter ? frags : kind == GrenadeKind.Blend ? flashes : smokes;
+            return kind switch { GrenadeKind.Splitter => frags, GrenadeKind.Blend => flashes, GrenadeKind.Rauch => smokes, _ => 0 };
         }
 
         /// <summary>Faktor auf das Lauftempo.</summary>
-        public float Speed => vest == Vest.Leicht ? 1.07f : vest == Vest.Schwer ? 0.92f : 1f;
+        public float Speed => (vest == Vest.Leicht ? 1.07f : vest == Vest.Schwer ? 0.92f : 1f) * (mask ? 1f : 1.03f);
         /// <summary>Faktor auf erlittenen Schaden.</summary>
         public float Hurt => (vest == Vest.Leicht ? 1.2f : vest == Vest.Schwer ? 0.65f : 1f) * (helmet == Helmet.Visier ? 0.85f : 1f);
         /// <summary>Faktor auf die eigene Blendung.</summary>

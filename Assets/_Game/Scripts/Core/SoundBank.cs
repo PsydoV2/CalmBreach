@@ -91,6 +91,18 @@ namespace CalmBreach
         [Tooltip("Türsprengung Nachhall")] public AudioClip chargeTail;
         [Tooltip("Türkamera durchschieben")] public AudioClip cameraIn;
         [Tooltip("Türkamera zurückziehen")] public AudioClip cameraOut;
+        [Header("Granatwerfer und Gas")]
+        [Tooltip("Granatwerfer nah")] public AudioClip[] launcherShot;
+        [Tooltip("Granatwerfer Nachhall")] public AudioClip[] launcherTail;
+        [Tooltip("Trommel eine Kammer weiter")] public AudioClip[] launcherTurn;
+        [Tooltip("Zum Laden aufklappen")] public AudioClip launcherOpen;
+        [Tooltip("Patrone einschieben")] public AudioClip[] launcherLoad;
+        [Tooltip("Zuklappen")] public AudioClip launcherClose;
+        [Tooltip("Husten im Tränengas")] public AudioClip[] cough;
+        [Tooltip("Gasmaske aufsetzen")] public AudioClip maskOn;
+        [Tooltip("Gasmaske absetzen")] public AudioClip maskOff;
+        [Tooltip("Ein Atemzug durch den Filter")] public AudioClip[] maskBreath;
+        [Tooltip("Stromkasten: aus und an")] public AudioClip powerOff, powerOn;
         [Header("Ziele")]
         [Tooltip("Beweis einstecken")] public AudioClip[] evidenceTake;
         [Tooltip("Leises mechanisches Ticken, ein Schlag")] public AudioClip bombTick;

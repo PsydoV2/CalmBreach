@@ -93,6 +93,11 @@ namespace CalmBreach
         [Feel("Wurfweite (m/s)", 5f, 22f)] public float throwSpeed = 12.5f;
         [Feel("Eigene Blendung", 0f, 1f, "0 = Blendgranaten blenden dich nie")] public float selfFlash = 0.6f;
 
+        [Header("Granatwerfer und Tränengas")]
+        [Feel("Flugtempo (m/s)", 15f, 60f, "Schneller fliegt flacher")] public float launcherSpeed = 32f;
+        [Feel("Rückstoß des Werfers", 0f, 2f)] public float launcherKick = 1f;
+        [Feel("Tränen im Gas", 0f, 1f, "Bildwirkung ohne Maske, 0 = klare Sicht")] public float gasTears = 0.9f;
+
         [Header("Fokus (Mausrad drücken)")]
         [Feel("Tempo der Welt", 0.05f, 1f, "Kleiner ist langsamer")] public float focusWorld = 0.22f;
         [Feel("Eigenes Tempo", 0.1f, 1f, "Wie schnell du in der Zeitlupe gehst, schießt und nachlädst")] public float focusPlayer = 0.5f;

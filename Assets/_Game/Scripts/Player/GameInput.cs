@@ -14,7 +14,7 @@ namespace CalmBreach
         readonly int version = Keys.Version;
 
         public readonly InputAction Move, Look, Turn, Fire, Aim, Cant, Sprint, Jump, Reload, LeanLeft, LeanRight, Crouch, Prone, Sneak;
-        public readonly InputAction Primary, Secondary, Special, NextWeapon, PreviousWeapon, Frag, Flash, Smoke, Peek, Bash, Lamp, Goggles, Focus;
+        public readonly InputAction Primary, Secondary, Special, NextWeapon, PreviousWeapon, Frag, Flash, Smoke, Peek, Bash, Lamp, Goggles, Mask, Focus;
         public readonly InputAction ResetTargets, Overview, Loadout, Missions, Pause;
         /// <summary>Nur in Menüs, fest belegt.</summary>
         public readonly InputAction Navigate, Submit, Back, TabLeft, TabRight;
@@ -75,6 +75,7 @@ namespace CalmBreach
             Bash = Button("Bash", Act.Benutzen);
             Lamp = Button("Lamp", Act.Licht);
             Goggles = Button("Goggles", Act.Nachtsicht);
+            Mask = Button("Mask", Act.Gasmaske);
             Focus = Button("Focus", Act.Fokus);
             ResetTargets = Button("ResetTargets", Act.Neustart);
             Overview = Button("Overview", Act.Übersicht);

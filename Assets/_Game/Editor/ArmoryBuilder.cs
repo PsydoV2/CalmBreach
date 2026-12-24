@@ -508,6 +508,13 @@ namespace CalmBreach.EditorTools
             Slab(ears, "Mikrofonarm", new Vector3(0.01f, 0.01f, 0.15f), new Vector3(-0.118f, 0.082f, -0.07f), black, 0.003f, new Vector3(0f, 22f, 0f));
             Part(ears, "Mikrofon", MeshFactory.Ball(0.015f), black, new Vector3(-0.088f, 0.082f, -0.142f));
 
+            // Am linken Bein griffbereit
+            outfit.mask = BuildMask(chest);
+            outfit.mask.transform.SetLocalPositionAndRotation(new Vector3(0.185f, -0.27f, -0.05f), Quaternion.Euler(6f, -34f, 8f));
+            outfit.mask.transform.localScale = Vector3.one * 0.86f;
+            Slab(outfit.mask.transform, "Tasche", new Vector3(0.17f, 0.2f, 0.08f), new Vector3(0f, 0.1f, -0.03f), leather, 0.02f);
+            outfit.mask.SetActive(true);
+
             outfit.vests = new[] { light.gameObject, standard.gameObject, heavy.gameObject };
             outfit.helmets = new[] { night.gameObject, visor.gameObject, ears.gameObject };
             return outfit;

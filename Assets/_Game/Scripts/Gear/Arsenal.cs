@@ -15,6 +15,7 @@ namespace CalmBreach
         public Ram ram;
         public Shield shield;
         public Charge charge;
+        public Launcher launcher;
         public GrenadeHand grenades;
         public Outfit outfit;
         public HandMotion hands;
@@ -37,12 +38,12 @@ namespace CalmBreach
         /// <summary>Aus welcher Höhe gezielt wird, liest PlayerLook hier ab.</summary>
         public float AimBlend => shown != null ? shown.AimBlend : 0f;
         public float Zoom => shown != null ? shown.Zoom : 1f;
-        public float SpeedFactor => Current.SpeedFactor * Loadout.Speed;
+        public float SpeedFactor => Current.SpeedFactor * Loadout.Speed * Game.I.gasMask.Pace;
 
         void Start()
         {
             foreach (var gun in primaries) gun.Show(false);
-            foreach (var item in new HeldItem[] { secondary, shotgun, ram, shield, charge, grenades, outfit }) item.Show(false);
+            foreach (var item in new HeldItem[] { secondary, shotgun, ram, shield, charge, launcher, grenades, outfit }) item.Show(false);
             var mission = Game.I.mission;
             Apply(mission != null && mission.Training ? Tutorial.Kit() : LoadoutStore.Load());
         }
@@ -54,7 +55,7 @@ namespace CalmBreach
             _ => Special(Loadout.special)
         };
 
-        public HeldItem Special(SpecialKind kind) => kind switch { SpecialKind.Ramme => ram, SpecialKind.Schild => shield, SpecialKind.Sprengladung => charge, _ => shotgun };
+        public HeldItem Special(SpecialKind kind) => kind switch { SpecialKind.Ramme => ram, SpecialKind.Schild => shield, SpecialKind.Sprengladung => charge, SpecialKind.Granatwerfer => launcher, _ => shotgun };
 
         /// <summary>Übernimmt eine Auswahl. Magazine und Granaten sind danach voll.</summary>
         public void Apply(Loadout loadout)
@@ -64,7 +65,7 @@ namespace CalmBreach
             primary.Configure(Loadout.Resolve(primary.data, loadout.PartsOf(primary.data)));
             secondary.Configure(Loadout.Resolve(secondary.data, loadout.secondaryParts));
             shotgun.Configure(new List<AttachmentData>());
-            outfit.Wear(loadout.vest, loadout.helmet);
+            outfit.Wear(loadout.vest, loadout.helmet, loadout.mask);
             Game.I.sound.KeenEars = loadout.helmet == Helmet.Gehörschutz;
             Refill();
             if (inspected == null) Swap();
@@ -76,17 +77,29 @@ namespace CalmBreach
             secondary.Refill();
             shotgun.Refill();
             charge.Refill();
+            launcher.Refill();
             grenades.Refill(Loadout.Frags, Loadout.Flashes, Loadout.Smokes);
         }
 
         public void Select(int index)
         {
-            if (index == slot || grenades.Busy) return;
+            if (grenades.Busy) return;
+            if (index == slot)
+            {
+                // Noch einmal dieselbe Taste wechselt beim Werfer die Munition.
+                if (Current == launcher && !Switching) launcher.Choose(1, true);
+                return;
+            }
             if (!Switching) Game.I.sound.Play(Game.I.sounds.gearSwitch, Game.I.feel.volumeMechanics * 0.7f, 0.06f);
             slot = index;
         }
 
-        public void Cycle(int step) => Select((slot + step + SlotCount) % SlotCount);
+        /// <summary>Weiter zur nächsten Waffe. Beim Werfer kommen zuerst seine Munitionsarten an die Reihe.</summary>
+        public void Cycle(int step)
+        {
+            if (Current == launcher && !Switching && !grenades.Busy && launcher.Choose(step, false)) return;
+            Select((slot + step + SlotCount) % SlotCount);
+        }
 
         /// <summary>Zeigt einen Gegenstand groß im Menü. null beendet die Ansicht.</summary>
         public void Inspect(HeldItem item)

@@ -12,7 +12,7 @@ namespace CalmBreach
     public enum Act
     {
         Vorwärts, Rückwärts, Links, Rechts, Sprinten, Schleichen, Ducken, Hinlegen, LehnenLinks, LehnenRechts, Springen,
-        Schießen, Zielen, Kippen, Nachladen, Benutzen, Türkamera, Licht, Nachtsicht, Fokus,
+        Schießen, Zielen, Kippen, Nachladen, Benutzen, Türkamera, Licht, Nachtsicht, Gasmaske, Fokus,
         Primärwaffe, Zweitwaffe, Spezialgerät, NächsteWaffe, VorigeWaffe, Splitter, Blend, Rauch,
         Einsätze, Ausrüstung, Übersicht, Neustart, Pause
     }
@@ -64,6 +64,7 @@ namespace CalmBreach
             new Entry(Act.Türkamera, "Kämpfen", "Türkamera", "z", "", "buttonSouth"), // Y auf deutschen Tastaturen
             new Entry(Act.Licht, "Kämpfen", "Licht und Laser", "l", "", "dpad/down"),
             new Entry(Act.Nachtsicht, "Kämpfen", "Nachtsicht", "n", "", "select"),
+            new Entry(Act.Gasmaske, "Kämpfen", "Gasmaske", "j", "", ""),
             new Entry(Act.Fokus, "Kämpfen", "Fokus", "Maus/middleButton", "capsLock", "rightStickPress"),
             new Entry(Act.Primärwaffe, "Ausrüstung", "Primärwaffe", "1", "", ""),
             new Entry(Act.Zweitwaffe, "Ausrüstung", "Zweitwaffe", "2", "", ""),

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    public enum GrenadeKind { Splitter, Blend, Rauch }
+    public enum GrenadeKind { Splitter, Blend, Rauch, Gas }
 
     /// <summary>Granate in der Hand: Taste halten holt aus, loslassen wirft.</summary>
     [DefaultExecutionOrder(50)]
@@ -27,6 +27,7 @@ namespace CalmBreach
         public Grenade fragPrefab;
         public Grenade flashPrefab;
         public Grenade smokePrefab;
+        [Tooltip("Werfen nur Gegner mit Maske, der Spieler verschießt Gas")] public Grenade gasPrefab;
         public GameObject fragModel;
         public GameObject flashModel;
         public GameObject smokeModel;

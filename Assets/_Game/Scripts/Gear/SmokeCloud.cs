@@ -21,6 +21,8 @@ namespace CalmBreach
         [Tooltip("Ballen vor der Kamera")] public Material outside;
         [Tooltip("Ballen, in denen die Kamera steckt")] public Material inside;
         public Color color = new Color(0.86f, 0.85f, 0.82f);
+        [Tooltip("Tränengas: reizt jeden ohne Maske")] public bool gas;
+        [Tooltip("Wie dicht er ist. 1 = nach gut einem Meter ist nichts mehr zu sehen")] [Range(0.05f, 1f)] public float veil = 1f;
         [Tooltip("Rauminhalt in Zellen von einem halben Meter")] [Min(10)] public int cells = 380;
         [Min(0.5f)] public float growTime = 5f;
         [Tooltip("Ab dann vergeht der Rauch")] [Min(0f)] public float holdTime = 14f;
@@ -120,6 +122,25 @@ namespace CalmBreach
             return sum;
         }
 
+        /// <summary>So viel Tränengas liegt an dieser Stelle in der Luft, 0 bis 1.</summary>
+        public static float GasAt(Vector3 point) => GasAt(point, out _);
+
+        /// <summary>from: Mitte der Wolke, von dort weht es her.</summary>
+        public static float GasAt(Vector3 point, out Vector3 from)
+        {
+            float most = 0f;
+            from = point;
+            foreach (var cloud in all)
+            {
+                if (!cloud.gas || !cloud.bounds.Contains(point)) continue;
+                float here = cloud.Thickness(point);
+                if (here <= most) continue;
+                most = here;
+                from = cloud.origin;
+            }
+            return most;
+        }
+
         float Thickness(Vector3 point)
         {
             var way = (point - origin) / Cell;
@@ -139,7 +160,7 @@ namespace CalmBreach
                 const float step = 0.25f;
                 for (float at = step * 0.5f; at < length; at += step)
                 {
-                    sum += cloud.Thickness(from + way * (at / length)) * step;
+                    sum += cloud.Thickness(from + way * (at / length)) * step * cloud.veil;
                     if (sum > Opaque) return true;
                 }
             }
@@ -241,7 +262,7 @@ namespace CalmBreach
             foreach (var cloud in all)
             {
                 area.Encapsulate(cloud.bounds);
-                float left = cloud.Remaining;
+                float left = cloud.Remaining * cloud.veil;
                 foreach (var puff in cloud.puffs) order.Add(((puff.Center - eye).sqrMagnitude, puff, left * (1f - Mathf.Exp(-(Time.time - puff.Born) * cloud.swell))));
             }
             order.Sort((a, b) => b.distance.CompareTo(a.distance));

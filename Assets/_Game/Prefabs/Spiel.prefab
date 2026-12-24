@@ -110,6 +110,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7740940909288444976}
+  - {fileID: 6979502744808616773}
   - {fileID: 6085371508837259672}
   - {fileID: 531463374422409652}
   - {fileID: 5212668813888609975}
@@ -138,12 +139,14 @@ MonoBehaviour:
   hud: {fileID: 6724740723126934261}
   look: {fileID: 0}
   nightVision: {fileID: 2985639194524437931}
+  gasMask: {fileID: 8983431933028518301}
   mission: {fileID: 0}
   missions:
   - {fileID: 11400000, guid: 2ac7e28b98bc3e246ab209a192ab5b41, type: 2}
   - {fileID: 11400000, guid: 48f20ff18145cb745911b8238e43443d, type: 2}
   - {fileID: 11400000, guid: d654bdd0c8353654bbb8339c69abb4fa, type: 2}
   - {fileID: 11400000, guid: 311d4a206af32754f987a479e16a9f98, type: 2}
+  - {fileID: 11400000, guid: 2999d5d27e3f7974d881fecc2d11e3b3, type: 2}
 --- !u!114 &631877566774438083
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -600,3 +603,69 @@ MonoBehaviour:
   textColor: {r: 0.9647059, g: 0.9019608, b: 0.78431374, a: 1}
   accentColor: {r: 0.9607843, g: 0.7176471, b: 0.23137255, a: 1}
   hurtColor: {r: 0.96, g: 0.45, b: 0.32, a: 1}
+--- !u!1 &7078944075336381961
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6979502744808616773}
+  - component: {fileID: 8983431933028518301}
+  - component: {fileID: 3579087744369528956}
+  m_Layer: 0
+  m_Name: Gasmaske
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6979502744808616773
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7078944075336381961}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5042887306989687158}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8983431933028518301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7078944075336381961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 067787af2a482ae40b5a932df853b90d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CalmBreach::CalmBreach.GasMask
+  tears: {fileID: 3579087744369528956}
+--- !u!114 &3579087744369528956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7078944075336381961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 5
+  blendDistance: 0
+  weight: 0
+  sharedProfile: {fileID: 11400000, guid: 63197432721d5fb49b6dde5a83347813, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}

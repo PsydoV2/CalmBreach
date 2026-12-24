@@ -234,6 +234,7 @@ namespace CalmBreach.EditorTools
             arsenal.ram = BuildRam(eye.transform, motion);
             arsenal.shield = BuildShield(eye.transform, motion, arsenal.secondary, supportHand);
             arsenal.charge = BuildCharge(eye.transform, motion);
+            arsenal.launcher = BuildLauncher(eye.transform, motion);
             arsenal.grenades = BuildGrenadeHand(eye.transform, motion);
 
             look.body = root.transform;
@@ -905,7 +906,7 @@ namespace CalmBreach.EditorTools
 
         static GameObject GrenadeModel(GrenadeKind kind)
         {
-            var root = new GameObject(kind == GrenadeKind.Splitter ? "Splittergranate" : kind == GrenadeKind.Blend ? "Blendgranate" : "Rauchgranate");
+            var root = new GameObject(kind == GrenadeKind.Splitter ? "Splittergranate" : kind == GrenadeKind.Blend ? "Blendgranate" : kind == GrenadeKind.Rauch ? "Rauchgranate" : "Gasgranate");
             var model = root.transform;
             if (kind == GrenadeKind.Splitter)
             {
@@ -914,7 +915,7 @@ namespace CalmBreach.EditorTools
                 foreach (float y in new[] { -0.012f, 0.004f }) Part(model, "Naht", MeshFactory.Cylinder(10, 0.0322f, 0.0322f, 0.003f), black, Vector3.up * y);
                 Part(model, "Markierung", MeshFactory.Cylinder(10, 0.026f, 0.023f, 0.006f), amber, Vector3.up * 0.021f);
             }
-            else if (kind == GrenadeKind.Rauch) SmokeCan(model);
+            else if (kind != GrenadeKind.Blend) SmokeCan(model, kind == GrenadeKind.Gas ? GasColor : teal);
             else
             {
                 Part(model, "Körper", MeshFactory.Cylinder(10, 0.024f, 0.024f, 0.085f), gunLight, Vector3.down * 0.012f);
@@ -938,6 +939,12 @@ namespace CalmBreach.EditorTools
         {
             var root = GrenadeModel(kind);
             foreach (string pin in new[] { "Ring", "Splint" }) Object.DestroyImmediate(root.transform.Find(pin).gameObject); // schon gezogen
+            return Armed(root, kind);
+        }
+
+        /// <summary>Macht aus dem Modell eine Granate, die fliegt und zündet.</summary>
+        static Grenade Armed(GameObject root, GrenadeKind kind)
+        {
             var bounce = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(Data + "/Granate.physicMaterial");
             if (bounce == null)
             {
@@ -956,6 +963,7 @@ namespace CalmBreach.EditorTools
             var grenade = root.AddComponent<Grenade>();
             grenade.kind = kind;
             grenade.body = body;
+            grenade.shape = shape;
             if (kind == GrenadeKind.Blend)
             {
                 grenade.fuse = 1.6f;
@@ -965,6 +973,11 @@ namespace CalmBreach.EditorTools
             {
                 grenade.fuse = 1.3f;
                 grenade.cloud = BuildSmokeCloud();
+            }
+            if (kind == GrenadeKind.Gas)
+            {
+                grenade.fuse = 1.3f;
+                grenade.cloud = BuildGasCloud();
             }
             MeshMerger.Merge(root, root.name);
             SetLayer(root, Layers.Debris);
@@ -981,6 +994,7 @@ namespace CalmBreach.EditorTools
             hand.inspect = new InspectPose { center = Vector3.zero, distance = 0.36f, turn = -20f };
             hand.fragPrefab = BuildGrenadePrefab(GrenadeKind.Splitter);
             hand.flashPrefab = BuildGrenadePrefab(GrenadeKind.Blend);
+            hand.gasPrefab = BuildGrenadePrefab(GrenadeKind.Gas);
             hand.fragModel = GrenadeModel(GrenadeKind.Splitter);
             hand.flashModel = GrenadeModel(GrenadeKind.Blend);
             hand.smokePrefab = BuildGrenadePrefab(GrenadeKind.Rauch);

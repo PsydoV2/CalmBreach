@@ -258,6 +258,7 @@ namespace CalmBreach
             if (input.Frag.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Splitter);
             if (input.Flash.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Blend);
 
+            if (input.Mask.WasPressedThisFrame()) Game.I.gasMask.Toggle();
             interaction.SetInput(input.Bash.IsPressed());
             ReadTilt();
         }

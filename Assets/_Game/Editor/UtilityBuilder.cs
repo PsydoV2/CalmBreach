@@ -11,11 +11,11 @@ namespace CalmBreach.EditorTools
         // --- Rauch -----------------------------------------------------------------
 
         /// <summary>Schlanke Dose mit Petrolband und Austrittslöchern oben.</summary>
-        static void SmokeCan(Transform model)
+        static void SmokeCan(Transform model, Material band)
         {
             Part(model, "Körper", MeshFactory.Cylinder(12, 0.026f, 0.026f, 0.092f), Palette.Lit("Rauchdose", Palette.Hex("8E9489"), 0.3f), Vector3.down * 0.016f);
             foreach (float y in new[] { -0.062f, 0.03f }) Part(model, "Rand", MeshFactory.Cylinder(12, 0.0275f, 0.0275f, 0.006f), gunLight, Vector3.up * y);
-            Part(model, "Band", MeshFactory.Cylinder(12, 0.0266f, 0.0266f, 0.026f), teal, Vector3.down * 0.026f);
+            Part(model, "Band", MeshFactory.Cylinder(12, 0.0266f, 0.0266f, 0.026f), band, Vector3.down * 0.026f);
             Part(model, "Streifen", MeshFactory.Cylinder(12, 0.0268f, 0.0268f, 0.004f), cream, Vector3.down * 0.008f);
             for (int i = 0; i < 6; i++)
             {
@@ -25,6 +25,9 @@ namespace CalmBreach.EditorTools
         }
 
         static SmokeCloud BuildSmokeCloud() => SaveCloud("Rauchwolke", c => { });
+
+        /// <summary>Tränengas: dünner als Rauch und gelblich, man sieht noch hindurch.</summary>
+        static SmokeCloud BuildGasCloud() => SaveCloud("Gaswolke", c => { c.gas = true; c.veil = 0.2f; c.cells = 460; c.holdTime = 16f; c.color = new Color(0.9f, 0.87f, 0.66f); });
 
         static SmokeCloud BuildDustCloud() => SaveCloud("Staubwolke", c => { c.holdTime = 0.35f; c.fadeTime = 2.6f; c.swell = 9f; });
 

@@ -40,7 +40,7 @@ namespace CalmBreach.EditorTools
                         EditorUtility.SetDirty(fitting.data);
                     }
             }
-            foreach (var item in new HeldItem[] { arsenal.ram, arsenal.shield })
+            foreach (var item in new HeldItem[] { arsenal.ram, arsenal.shield, arsenal.launcher })
             {
                 item.icon = Item(item, item.name);
                 item.hudIcon = Outline(item, item.name);
@@ -49,6 +49,7 @@ namespace CalmBreach.EditorTools
             var front = new Vector3(-6f, 24f, 0f);
             outfit.vestIcons = outfit.vests.Select((v, i) => Photograph(outfit, v, "Weste " + (Vest)i, 256, 256, front, false)).ToArray();
             outfit.helmetIcons = outfit.helmets.Select((h, i) => Photograph(outfit, h, "Helm " + (Helmet)i, 256, 256, front, false)).ToArray();
+            outfit.maskIcon = Photograph(outfit, outfit.mask, "Gasmaske", 256, 256, new Vector3(-6f, 58f, 0f), false);
             var hand = arsenal.grenades;
             hand.fragIcon = Photograph(hand, hand.fragModel, "Splittergranate", 160, 200, new Vector3(-8f, -60f, 0f), false);
             hand.flashIcon = Photograph(hand, hand.flashModel, "Blendgranate", 160, 200, new Vector3(-8f, -60f, 0f), false);

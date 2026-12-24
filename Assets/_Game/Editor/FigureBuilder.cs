@@ -87,6 +87,7 @@ namespace CalmBreach.EditorTools
             enemy.gun = weapon;
             enemy.agent = agent;
             enemy.evasive = person;
+            if (!person) enemy.mask = BuildMask(dummy.head);
             root.AddComponent<Arrest>().enemy = enemy;
             enemy.places = enemy.patrol = enemy.covers = new Transform[0];
 
