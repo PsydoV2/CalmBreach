@@ -28,11 +28,11 @@ namespace CalmBreach.EditorTools
         static Enemy BuildTargetPersonPrefab() => BuildEnemyPrefab("Gegner Zielperson", false, false, true);
 
         /// <summary>armored = Helm und schwere Weste. Hält auf die Brust einen Treffer mehr aus, ein Kopftreffer genügt weiter.</summary>
-        static Enemy BuildEnemyPrefab(string label, bool rifle, bool armored = false, bool person = false)
+        static Enemy BuildEnemyPrefab(string label, bool rifle, bool armored = false, bool person = false, Role role = Role.Wache)
         {
             var root = new GameObject(label);
             var wine = Palette.Lit("Jacke Zielperson", Palette.Hex("7B2F45"), 0.1f);
-            var dummy = Mount(root, person ? Figure("Figur", wine, Palette.Lit("Jacke Zielperson dunkel", Palette.Hex("54202F"), 0.1f), black, Palette.Lit("Haar grau", Palette.Hex("B9B4AC"), 0.1f), Civil) : Figure("Figur", jacket, jacketDark, trousers, coral, armored ? new[] { "Zielmarke", "Holster", "Pistolengriff", "Mütze", "Mützenbund", "Weste vorn", "Weste hinten", "Funkgerät", "Antenne" } : rifle ? new[] { "Zielmarke", "Holster", "Pistolengriff" } : new[] { "Zielmarke", "Rucksack", "Magazintasche", "Lasche" }));
+            var dummy = Mount(root, person ? Figure("Figur", wine, Palette.Lit("Jacke Zielperson dunkel", Palette.Hex("54202F"), 0.1f), black, Palette.Lit("Haar grau", Palette.Hex("B9B4AC"), 0.1f), Civil) : Figure("Figur", jacket, jacketDark, trousers, coral, armored ? new[] { "Zielmarke", "Holster", "Pistolengriff", "Mütze", "Mützenbund", "Weste vorn", "Weste hinten", "Funkgerät", "Antenne" } : role == Role.Scharfschütze ? new[] { "Zielmarke", "Holster", "Pistolengriff", "Mütze", "Mützenbund", "Rucksack" } : rifle ? new[] { "Zielmarke", "Holster", "Pistolengriff" } : new[] { "Zielmarke", "Rucksack", "Magazintasche", "Lasche" }));
 
             if (armored)
             {
@@ -70,7 +70,11 @@ namespace CalmBreach.EditorTools
                 return tie.gameObject;
             }).ToArray();
 
-            var weapon = rifle ? BuildEnemyRifle(root.transform) : BuildEnemyPistol(root.transform);
+            bool sniper = role == Role.Scharfschütze, bearer = role == Role.Schildträger;
+            if (sniper) DressSniper(dummy);
+            EnemyScope scope = null;
+            var weapon = sniper ? BuildEnemySniper(root.transform, out scope) : rifle ? BuildEnemyRifle(root.transform) : BuildEnemyPistol(root.transform);
+            var shield = bearer ? BuildEnemyShield(root.transform) : null;
             var body = root.AddComponent<EnemyBody>();
             body.dummy = dummy;
             body.gun = weapon.transform;
@@ -78,7 +82,12 @@ namespace CalmBreach.EditorTools
             body.supportGrip = rifle ? new Vector3(0f, -0.01f, 0.3f) : new Vector3(0.025f, -0.075f, 0.015f);
             body.hold = rifle ? new Vector3(-0.13f, 0.4f, -0.27f) : new Vector3(-0.04f, 0.43f, -0.46f);
             body.legs = BonesOf(dummy, "Oberschenkel links", "Oberschenkel rechts", "Unterschenkel links", "Unterschenkel rechts");
-            body.oneHanded = !rifle;
+            body.oneHanded = !rifle && !bearer;
+            if (bearer)
+            {
+                body.hold = new Vector3(-0.27f, 0.36f, -0.42f);
+                body.shield = shield;
+            }
             body.ties = ties;
 
             var enemy = root.AddComponent<Enemy>();
@@ -87,6 +96,11 @@ namespace CalmBreach.EditorTools
             enemy.gun = weapon;
             enemy.agent = agent;
             enemy.evasive = person;
+            enemy.role = role;
+            enemy.shield = shield;
+            enemy.scope = scope;
+            enemy.viewRange = sniper ? 42f : 24f;
+            if (shield != null) shield.enemy = enemy;
             if (!person) enemy.mask = BuildMask(dummy.head);
             root.AddComponent<Arrest>().enemy = enemy;
             enemy.places = enemy.patrol = enemy.covers = new Transform[0];
@@ -94,6 +108,7 @@ namespace CalmBreach.EditorTools
             MeshMerger.Merge(root, label);
             SetLayer(dummy.gameObject, Layers.Target);
             SetLayer(weapon.gameObject, Layers.Debris);
+            if (shield != null) SetLayer(shield.gameObject, Layers.Target);
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Prefabs}/{label}.prefab");
             Object.DestroyImmediate(root);
             return prefab.GetComponent<Enemy>();

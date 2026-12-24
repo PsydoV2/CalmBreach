@@ -62,6 +62,8 @@ namespace CalmBreach.EditorTools
             Add("Seite frei", AttachmentSlot.Seite, "Frei", "Nichts montiert.");
             Add("Lampe", AttachmentSlot.Seite, "Lampe", "Leuchtet dunkle Ecken aus. L schaltet.");
             Add("Laser", AttachmentSlot.Seite, "Laser", "Zeigt den Treffpunkt, viel genauer aus der Hüfte. L schaltet.", a => a.hipSpread = 0.35f);
+            AddHeavyAttachments(Add);
+            AddCamos(Add);
         }
 
         static AttachmentData[] Attachments(params string[] names) => System.Array.ConvertAll(names, n => attachments[n]);
@@ -226,13 +228,16 @@ namespace CalmBreach.EditorTools
                 Gun(BuildRifle(eye.transform, rifleData, motion)),
                 Gun(BuildSmg(eye.transform, Asset<WeaponData>("Maschinenpistole", FillSmg), motion)),
                 Gun(BuildMarksman(eye.transform, Asset<WeaponData>("Präzisionsgewehr", FillMarksman), motion)),
-                Gun(BuildMainShotgun(eye.transform, MainShotgunData(), motion))
+                Gun(BuildMainShotgun(eye.transform, MainShotgunData(), motion)),
+                Gun(BuildSniper(eye.transform, Asset<WeaponData>("Scharfschützengewehr", FillSniper), motion)),
+                Gun(BuildLmg(eye.transform, Asset<WeaponData>("Leichtes MG", FillLmg), motion))
             };
             arsenal.outfit = BuildOutfit(eye.transform, motion);
-            arsenal.secondary = Gun(BuildPistol(eye.transform, pistolData, motion, out var supportHand));
+            arsenal.secondaries = new[] { Gun(BuildPistol(eye.transform, pistolData, motion, out var supportHand)), Gun(BuildRevolver(eye.transform, Asset<WeaponData>("Revolver", FillRevolver), motion)) };
+            foreach (var gun in arsenal.primaries.Concat(arsenal.secondaries)) Coat(gun);
             arsenal.shotgun = Gun(BuildShotgun(eye.transform, shotgunData));
             arsenal.ram = BuildRam(eye.transform, motion);
-            arsenal.shield = BuildShield(eye.transform, motion, arsenal.secondary, supportHand);
+            arsenal.shield = BuildShield(eye.transform, motion, arsenal.secondaries[0], supportHand);
             arsenal.charge = BuildCharge(eye.transform, motion);
             arsenal.launcher = BuildLauncher(eye.transform, motion);
             arsenal.grenades = BuildGrenadeHand(eye.transform, motion);
@@ -260,6 +265,7 @@ namespace CalmBreach.EditorTools
             IconBuilder.Build(arsenal);
             foreach (var visual in eye.GetComponentsInChildren<Renderer>(true)) visual.shadowCastingMode = ShadowCastingMode.Off;
             MeshMerger.Merge(root, "Spieler");
+            KeepCoats(root);
             SetLayer(root, Layers.Player);
             BuildDoorCamera(player, camera);
             PrefabUtility.SaveAsPrefabAssetAndConnect(root, $"{Prefabs}/Spieler.prefab", InteractionMode.AutomatedAction);
@@ -610,6 +616,27 @@ namespace CalmBreach.EditorTools
             return weapon;
         }
 
+        /// <summary>Linke Hand um die rechte, wie man Kurzwaffen hält.</summary>
+        static Transform SupportHand(Transform root, Transform eye)
+        {
+            var left = Empty(root, "Linke Hand", new Vector3(-0.014f, -0.058f, -0.004f));
+            Block(left, "Handrücken", new Vector3(0.03f, 0.082f, 0.056f), new Vector3(-0.018f, 0f, -0.018f), glove, 0.012f, new Vector3(16f, 12f, 0f));
+            Block(left, "Knöchelschutz", new Vector3(0.012f, 0.062f, 0.034f), new Vector3(-0.034f, 0.002f, -0.006f), black, 0.005f, new Vector3(16f, 12f, 0f));
+            var knuckles = new Vector3(-0.014f, 0f, 0.018f);
+            var fingers = Empty(left, "Finger", knuckles);
+            for (int i = 0; i < 4; i++)
+                Block(fingers, "Fingerglied", new Vector3(0.05f, 0.0185f, 0.022f), new Vector3(0.012f, 0.03f - i * 0.0205f, 0.028f - i * 0.0055f) - knuckles, glove, 0.006f, new Vector3(0f, 10f, 0f));
+            var ball = new Vector3(-0.008f, 0.052f, -0.018f);
+            var thumb = Empty(left, "Daumen", ball);
+            Block(thumb, "Daumenglied", new Vector3(0.017f, 0.019f, 0.066f), new Vector3(-0.006f, 0.056f, 0.012f) - ball, glove, 0.006f, new Vector3(-4f, 4f, 0f));
+            var support = Arm(left, eye, new Vector3(-0.022f, -0.026f, -0.045f), -1f);
+            support.fingers = fingers;
+            support.fingersOpen = new Vector3(0f, -58f, 0f);
+            support.thumb = thumb;
+            support.thumbOpen = new Vector3(-12f, -34f, 0f);
+            return left;
+        }
+
         // --- Pistole --------------------------------------------------------------------
 
         static Weapon BuildPistol(Transform eye, WeaponData data, HandMotion motion, out GameObject supportHand)
@@ -686,21 +713,7 @@ namespace CalmBreach.EditorTools
             Pipe(compensator, "Kompensatorbohrung", 0.006f, 0.002f, new Vector3(0f, 0.005f, 0.016f), black);
 
             var right = RightHand(root, new Vector3(0f, -0.045f, -0.03f), new Vector3(0f, -0.02f, 0.012f));
-            var left = Empty(root, "Linke Hand", new Vector3(-0.014f, -0.058f, -0.004f));
-            Block(left, "Handrücken", new Vector3(0.03f, 0.082f, 0.056f), new Vector3(-0.018f, 0f, -0.018f), glove, 0.012f, new Vector3(16f, 12f, 0f));
-            Block(left, "Knöchelschutz", new Vector3(0.012f, 0.062f, 0.034f), new Vector3(-0.034f, 0.002f, -0.006f), black, 0.005f, new Vector3(16f, 12f, 0f));
-            var knuckles = new Vector3(-0.014f, 0f, 0.018f);
-            var fingers = Empty(left, "Finger", knuckles);
-            for (int i = 0; i < 4; i++)
-                Block(fingers, "Fingerglied", new Vector3(0.05f, 0.0185f, 0.022f), new Vector3(0.012f, 0.03f - i * 0.0205f, 0.028f - i * 0.0055f) - knuckles, glove, 0.006f, new Vector3(0f, 10f, 0f));
-            var ball = new Vector3(-0.008f, 0.052f, -0.018f);
-            var thumb = Empty(left, "Daumen", ball);
-            Block(thumb, "Daumenglied", new Vector3(0.017f, 0.019f, 0.066f), new Vector3(-0.006f, 0.056f, 0.012f) - ball, glove, 0.006f, new Vector3(-4f, 4f, 0f));
-            var support = Arm(left, eye, new Vector3(-0.022f, -0.026f, -0.045f), -1f);
-            support.fingers = fingers;
-            support.fingersOpen = new Vector3(0f, -58f, 0f);
-            support.thumb = thumb;
-            support.thumbOpen = new Vector3(-12f, -34f, 0f);
+            var left = SupportHand(root, eye);
             supportHand = left.gameObject;
             Hold(weapon, right, left);
             view.joinsLate = true;

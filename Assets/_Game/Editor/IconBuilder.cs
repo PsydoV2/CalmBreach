@@ -29,7 +29,7 @@ namespace CalmBreach.EditorTools
             key.color = Palette.Hex("FFF1DC");
 
             var done = new System.Collections.Generic.HashSet<AttachmentData>();
-            foreach (var gun in arsenal.primaries.Append(arsenal.secondary).Append(arsenal.shotgun))
+            foreach (var gun in arsenal.primaries.Concat(arsenal.secondaries).Append(arsenal.shotgun))
             {
                 gun.icon = Item(gun, gun.name);
                 gun.hudIcon = Outline(gun, gun.name);

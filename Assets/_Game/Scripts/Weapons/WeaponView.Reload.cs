@@ -30,6 +30,8 @@ namespace CalmBreach
         [Tooltip("Hand am Ladegriff oder Schlitten")] public Vector3 chargePoint, chargeEuler;
         [Tooltip("Oberste Patrone im Magazin")] public GameObject round;
         [Tooltip("Sichtfenster im Magazin, das unterste zuerst")] public GameObject[] gauge = new GameObject[0];
+        [Tooltip("Patronen im Gurt, die vorderste zuerst")] public GameObject[] belt = new GameObject[0];
+        [Tooltip("Klappe über der Zuführung, schwenkt beim Wechseln auf")] public Transform cover;
 
         Curve swapHand, emptyHand;
         Vector3 magazineHand, handleRest;
@@ -38,7 +40,7 @@ namespace CalmBreach
         /// <summary>Legt die Wege der linken Hand für das gewählte Magazin fest.</summary>
         void PlanReload()
         {
-            if (weapon.data.shellTime > 0f) return;
+            if (weapon.data.shellTime > 0f || drum != null) return;
             var bounds = MagazineBounds();
             bool wide = bounds.size.z > 0.1f; // Trommel: von unten tragen
             magazineHold = magazineUpright || wide ? Quaternion.identity : Grab;
@@ -49,6 +51,8 @@ namespace CalmBreach
             swapHand = new Curve((0f, handRest), (GrabAt, at), (Weapon.MagOutAt, at), (0.27f, at + Vector3.down * 0.075f), (StowedAt, pouch), (PouchAt, pouch), (0.64f, under + new Vector3(-0.01f, -0.02f, -0.006f)), (0.7f, under), (Weapon.MagInAt, at), (0.84f, at), (1f, handRest));
             emptyHand = new Curve((0f, handRest), (StowedAt - 0.04f, pouch), (PouchAt, pouch), (0.64f, under + new Vector3(-0.01f, -0.02f, -0.006f)), (0.7f, under), (Weapon.MagInAt, at), (0.86f, at),
                 (ChargeAt, chargePoint), (ChargeAt + 0.05f, chargePoint), (PulledAt, pulled), (LetGoAt, pulled + new Vector3(-0.012f, 0f, -0.006f)), (2f, handRest));
+            // Beim Repetiergewehr lädt die rechte Hand durch, die linke geht gleich zurück.
+            if (Cycles) emptyHand = new Curve((0f, handRest), (StowedAt - 0.04f, pouch), (PouchAt, pouch), (0.64f, under + new Vector3(-0.01f, -0.02f, -0.006f)), (0.7f, under), (Weapon.MagInAt, at), (0.86f, at), (1.08f, handRest), (2f, handRest));
         }
 
         Bounds MagazineBounds()
@@ -71,12 +75,15 @@ namespace CalmBreach
             magazine.gameObject.SetActive(true);
             magazine.SetLocalPositionAndRotation(magazineRest, magazineTurn);
             if (handle != null) handle.localPosition = handleRest;
+            if (cover != null) cover.localRotation = Quaternion.identity;
+            if (Cycles) PoseBolt(1f);
             ShowRounds(weapon.Ammo);
         }
 
         void ShowRounds(int count)
         {
             if (round != null) round.SetActive(count > 0);
+            for (int i = 0; i < belt.Length; i++) belt[i].SetActive(count > i);
             for (int i = 0; i < gauge.Length; i++) gauge[i].SetActive(count * gauge.Length > (gauge.Length - 1 - i) * weapon.Stats.magazineSize);
         }
 
@@ -88,14 +95,14 @@ namespace CalmBreach
 
             var hand = (empty ? emptyHand : swapHand).At(t);
             float hold = empty ? Curve.Window(PouchAt - 0.1f, PouchAt, 0.86f, 1.08f, t) : Curve.Window(0f, GrabAt, 0.86f, 0.98f, t);
-            float charge = empty ? Curve.Window(0.9f, ChargeAt - 0.04f, LetGoAt, 1.9f, t) : 0f;
+            float charge = empty && !Cycles ? Curve.Window(0.9f, ChargeAt - 0.04f, LetGoAt, 1.9f, t) : 0f;
             // Unterwegs neigt sich das frische Magazin und richtet sich erst am Schacht auf.
             var tilt = Quaternion.Euler(22f * Curve.Window(StowedAt, PouchAt, 0.52f, 0.69f, t), 0f, 14f * Curve.Window(StowedAt, PouchAt, 0.52f, 0.69f, t));
             var turn = Quaternion.Slerp(Quaternion.Slerp(Quaternion.identity, tilt * magazineHold, hold), charging, charge);
             leftHand.SetLocalPositionAndRotation(hand, turn);
             if (left != null)
                 left.Open = Mathf.Max(empty ? Curve.Window(0f, 0.08f, PouchAt - 0.04f, PouchAt, t) : Mathf.Max(Curve.Window(0f, 0.06f, GrabAt - 0.05f, GrabAt, t), Curve.Window(StowedAt, StowedAt + 0.03f, PouchAt - 0.03f, PouchAt, t)),
-                    0.25f * Curve.Window(GrabAt, GrabAt, 0.8f, 0.82f, t), empty ? Mathf.Max(Curve.Window(0.82f, 0.88f, 1.12f, ChargeAt, t), Curve.Window(LetGoAt - 0.04f, LetGoAt, 1.85f, 1.98f, t)) : Curve.Window(0.82f, 0.86f, 0.93f, 0.99f, t));
+                    0.25f * Curve.Window(GrabAt, GrabAt, 0.8f, 0.82f, t), empty && !Cycles ? Mathf.Max(Curve.Window(0.82f, 0.88f, 1.12f, ChargeAt, t), Curve.Window(LetGoAt - 0.04f, LetGoAt, 1.85f, 1.98f, t)) : Curve.Window(0.82f, 0.86f, 0.93f, 0.99f, t));
 
             bool fresh = t > (StowedAt + PouchAt) * 0.5f, inside = t < Weapon.MagOutAt || t >= Weapon.MagInAt;
             if (inside) magazine.SetLocalPositionAndRotation(magazineRest, magazineTurn);
@@ -117,7 +124,9 @@ namespace CalmBreach
             float pull = empty ? Curve.Step(ChargeAt + 0.05f, PulledAt, t) : 0f, away = Mathf.InverseLerp(LetGoAt, 1f + Weapon.BoltForwardAt, t);
             if (handle != null) handle.localPosition = handleRest + Vector3.back * (handleTravel * pull * (1f - away));
             // Nach dem letzten Schuss steht der Verschluss schon offen.
-            bolt.localPosition = boltRest + Vector3.back * (empty ? boltTravel * (1f + 0.27f * pull) * (1f - away) : 0f);
+            if (cover != null) cover.localRotation = Quaternion.Euler(0f, 0f, -74f * Curve.Window(0.06f, 0.15f, 0.84f, 0.93f, t));
+            if (Cycles) PoseBolt(empty ? Mathf.Clamp01(t - 1f) : 1f);
+            else bolt.localPosition = boltRest + Vector3.back * (empty ? boltTravel * (1f + 0.27f * pull) * (1f - away) : 0f);
 
             euler = (empty ? EmptyTurn : SwapTurn).At(t);
             return (empty ? EmptyShift : SwapShift).At(t);

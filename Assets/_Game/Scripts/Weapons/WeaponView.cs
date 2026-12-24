@@ -73,6 +73,7 @@ namespace CalmBreach
             magazineRest = magazine.localPosition;
             boltRest = bolt.localPosition;
             handRest = leftHand.localPosition;
+            if (right != null) rightRest = right.transform.localPosition;
             magazineTurn = magazine.localRotation;
             if (pump != null) pumpRest = pump.localPosition;
             if (handle != null) handleRest = handle.localPosition;
@@ -85,6 +86,7 @@ namespace CalmBreach
         public void Mount(List<AttachmentData> parts)
         {
             if (bareMuzzle == null) bareMuzzle = weapon.muzzle;
+            Paint(parts);
             weapon.muzzle = bareMuzzle;
             optic = null;
             foreach (var fitting in fittings)
@@ -104,6 +106,7 @@ namespace CalmBreach
         /// <summary>Wo ein Anbauplatz sitzt, in Koordinaten der Waffe. Ist nichts angebaut, zählt die Stelle, an der etwas säße.</summary>
         public Vector3 AnchorOf(AttachmentSlot slot)
         {
+            if (slot == AttachmentSlot.Tarnung) return new Vector3(-0.018f, 0.03f, 0.005f);
             Fitting best = null;
             foreach (var fitting in fittings)
                 if (fitting.data.slot == slot && fitting.part != null && (best == null || fitting.part.activeSelf)) best = fitting;
@@ -125,6 +128,22 @@ namespace CalmBreach
                 if (point.sqrMagnitude < nearest.sqrMagnitude) nearest = point;
             }
             return nearest;
+        }
+
+        [Header("Tarnung")]
+        [Tooltip("Lacke, die eine Tarnfarbe überdeckt")] public Material[] coats = new Material[0];
+        List<(Renderer part, Material plain)> painted;
+
+        void Paint(List<AttachmentData> parts)
+        {
+            if (painted == null)
+            {
+                painted = new List<(Renderer, Material)>();
+                foreach (var part in GetComponentsInChildren<MeshRenderer>(true))
+                    if (Array.IndexOf(coats, part.sharedMaterial) >= 0) painted.Add((part, part.sharedMaterial));
+            }
+            var camo = parts.Find(p => p.slot == AttachmentSlot.Tarnung)?.camo;
+            foreach (var (part, plain) in painted) part.sharedMaterial = camo != null ? camo : plain;
         }
 
         Vector3 InWeapon(MeshFilter filter, Vector3 local) => weapon.transform.InverseTransformPoint(filter.transform.TransformPoint(local));
@@ -149,6 +168,7 @@ namespace CalmBreach
         void OnEnable()
         {
             pumpClock = 10f;
+            drumAngle = drumTarget;
             shellPose = shellSpeed = 0f;
             boltKick = rise = riseSpeed = 0f;
             kickPosition = kickRotation = default;
@@ -178,6 +198,7 @@ namespace CalmBreach
             boltKick = 1f;
             pumpClock = 0f;
             sinceShot = 0f;
+            if (drum != null) SpinDrum();
 
             flashClock = 0f;
             flash.SetActive(!weapon.Stats.suppressed);
@@ -185,7 +206,7 @@ namespace CalmBreach
             flash.transform.localScale = Vector3.one * Random.Range(0.8f, 1.25f) * Mathf.Lerp(1f, 0.55f, weapon.AimBlend);
             flashLight.enabled = !weapon.Stats.suppressed;
 
-            if (pump == null) Eject();
+            if (pump == null && drum == null && !Cycles) Eject();
             Game.I.fx.MuzzleSmoke(weapon.muzzle.position, weapon.muzzle.forward);
         }
 
@@ -197,6 +218,11 @@ namespace CalmBreach
             if (stage == ReloadStage.Start && pump != null)
             {
                 if (pumpClock < PumpBackAt + 0.09f) Eject();
+                pumpClock = 10f;
+            }
+            if (stage == ReloadStage.Start && Cycles)
+            {
+                if (pumpClock < CycleAt + EjectAt * CycleTime) Eject();
                 pumpClock = 10f;
             }
             if (stage == ReloadStage.Shell)
@@ -244,13 +270,15 @@ namespace CalmBreach
             rise = Mathf.SmoothDamp(rise, weapon.Heat * weapon.Hold.x, ref riseSpeed, 0.09f, Mathf.Infinity, dt + 1e-6f);
             Vector3 busy, turn;
             if (weapon.Shells) busy = LoadShells(dt, out turn);
+            else if (drum != null) busy = TurnDrum(dt, out turn);
             else if (weapon.Reloading) busy = SwapMagazine(out turn);
             else
             {
                 busy = turn = Vector3.zero;
                 RestMagazine();
                 // Bei leerem Magazin bleibt der Verschluss hinten stehen.
-                bolt.localPosition = boltRest + Vector3.back * (boltTravel * (weapon.Ammo == 0 ? 1f : boltKick));
+                if (Cycles) busy = AnimateCycle(dt, out turn);
+                else bolt.localPosition = boltRest + Vector3.back * (boltTravel * (weapon.Ammo == 0 ? 1f : boltKick));
                 float late = joinsLate ? Curve.Step(0f, 0.75f, motion.Drop) : 0f;
                 leftHand.SetLocalPositionAndRotation(handRest + new Vector3(-0.1f, -0.2f, -0.12f) * late, Quaternion.identity);
                 if (left != null) left.Open = late;
@@ -269,7 +297,7 @@ namespace CalmBreach
 
             if (right != null)
             {
-                bool idle = run > 0.3f || weapon.Reloading || !weapon.Ready || tuck > 0.5f;
+                bool idle = Cycling || run > 0.3f || weapon.Reloading || !weapon.Ready || tuck > 0.5f;
                 right.OnTrigger = idle ? 0f : 1f;
                 right.Squeeze = Mathf.Clamp01(1f - sinceShot / 0.12f);
             }

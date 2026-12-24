@@ -24,6 +24,7 @@ namespace CalmBreach.EditorTools
             hall = Room(new Random(7), 14, 5, 42, 1.2);
 
             Guns();
+            HeavyGuns();
             Handling();
             Impacts();
             Body();
@@ -93,6 +94,44 @@ namespace CalmBreach.EditorTools
                 Save("shotgun_shot_" + i, Mix(0.6, (shot, 0, 0), (shot.In(hall, 0.13), 0, -9)).Bell(3600, 0.7, -5).Drive(8).Shelf(7500, -2), -0.3);
                 if (i < 2) Save("shotgun_tail_" + i, shot.In(hall, 2).Drive(12).High(65).Low(8000), -1);
             }
+        }
+
+        /// <summary>Revolver, Scharfschützengewehr und leichtes MG.</summary>
+        static void HeavyGuns()
+        {
+            var weight = S("holz_hammer").Low(500).Norm();
+            // Revolver: runder, schwerer Schlag ohne mechanisches Nachklappern
+            for (int i = 0; i < 4; i++)
+            {
+                var shot = Shot("colt_nah_" + i % 2, "daly_nah_" + i / 2, "nova_mitte", 0.86 + 0.014 * i, 0.94, 0.74, 0.085);
+                Save("revolver_shot_" + i, Mix(0.5, (shot, 0, 0), (shot.In(hall, 0.12), 0, -10)).Drive(5).Shelf(7000, -1.5), -0.4);
+                if (i < 2) Save("revolver_tail_" + i, shot.In(hall, 1.8).Drive(11).High(75).Low(8500), -1.8);
+            }
+            SaveEven("revolver_open", Mix(0.26, (S("pistole_raste").High(260).Low(8000), 0, 0), (S("ratsche").Cut(0, 0.09).High(500).Low(7000).Norm(), 0.045, -10), (weight.Pitch(1.4), 0.07, -10)), -19);
+            SaveEven("revolver_eject", Mix(0.24, (S("schleifen").Pitch(1.2).High(500).Low(7000).Env(0.002, 0.02, 0.03), 0, -4), (S("raste_b").High(300).Low(7000), 0.02, 0)), -20);
+            SaveEven("revolver_load", Mix(0.36, (S("patrone_0").Cut(0.38, 0.2).Env(0.004, 1, 1).High(300).Low(8000).Level(), 0, 0), (S("patrone_1").Cut(0.42, 0.2).Env(0.004, 1, 1).High(300).Low(7000).Level(), 0.03, -3),
+                (S("raste_a").High(300).Low(7000).Level(), 0.075, -2), (weight.Pitch(1.3).Level(), 0.02, -8)), -18);
+            SaveEven("revolver_close", Mix(0.3, (S("pistole_schlitten_vor").Pitch(1.12).High(160).Shelf(4500, -8), 0, 0), (S("raste_c").High(300).Low(7000), 0.012, -6), (weight.Pitch(1.2), 0.004, -9)), -17);
+            // Scharfschützengewehr: das größte Kaliber, der Raum rollt lange nach
+            for (int i = 0; i < 3; i++)
+            {
+                var shot = Shot("ak_nah_" + (i + 1), "daly_nah_" + i % 2, "nova_mitte", 0.8 + 0.012 * i, 0.84, 0.58, 0.15);
+                Save("sniper_shot_" + i, Mix(0.75, (shot, 0, 0), (shot.In(hall, 0.18), 0, -8)).Drive(7).Shelf(6500, -2), -0.3);
+                if (i < 2) Save("sniper_tail_" + i, shot.In(hall, 2.7).Drive(13).High(55).Low(7000), -0.8);
+                Save("sniper_quiet_" + i, Quiet("ak_nah_" + (i + 1), "nova_mitte", 0.74 + 0.02 * i).Drive(2.5), -1.5);
+            }
+            SaveEven("sniper_bolt_back", Mix(0.36, (S("raste_a").Pitch(0.85).High(250).Low(7000).Level(), 0, -3), (S("schleifen").Pitch(0.85).High(350).Low(6500).Level(), 0.03, -5), (S("ar_verschluss").Pitch(0.82).High(180).Low(8000).Level(), 0.13, 0), (weight.Level(), 0.135, -9)), -17);
+            SaveEven("sniper_bolt_forward", Mix(0.38, (S("ar_schlag").Pitch(0.84).High(160).Low(8000).Level(), 0, 0), (S("schleifen").Pitch(0.95).High(400).Low(6000).Level(), 0, -9), (weight.Pitch(0.95).Level(), 0.006, -6), (S("raste_b").Pitch(0.85).High(250).Low(7000).Level(), 0.1, -4)), -16);
+            // Leichtes MG: satt und tief, dazu klappert leise der Gurt
+            for (int i = 0; i < 4; i++)
+            {
+                var shot = Shot("ak_nah_" + i, "ar_mitte_" + i % 2, "nova_mitte", 0.93 + 0.012 * i, 0.84, 0.72, 0.07);
+                Save("lmg_shot_" + i, Mix(0.46, (shot, 0, 0), (S("ar_verschluss").Pitch(0.9).High(400).Low(6000), 0.03, -17), (S("messing_" + i).High(900).Low(8000).Norm(), 0.045, -24), (shot.In(hall, 0.11), 0, -11)).Drive(5).Shelf(7500, -1.5), -0.6);
+                if (i < 2) Save("lmg_tail_" + i, shot.In(hall, 1.8).Drive(11).High(75).Low(8500), -1.8);
+                Save("lmg_quiet_" + i, Mix(0.32, (Quiet("ak_nah_" + i, "ar_mitte_" + i % 2, 0.88 + 0.02 * i), 0, 0), (S("ar_verschluss").Pitch(0.9).High(400).Low(6500), 0.014, -8)).Drive(2.5), -1.5);
+            }
+            SaveEven("lmg_mag_out", Mix(0.5, (S("raste_a").Pitch(0.85).High(250).Level(), 0, -3), (S("ar_magazin_raus").Pitch(0.82).High(200).Low(8000).Level(), 0.04, 0), (S("messing_1").Pitch(0.9).High(700).Low(7000).Level(), 0.12, -13), (Rustle(61, 0.35), 0.08, -20)), -17);
+            SaveEven("lmg_mag_in", Mix(0.5, (S("ar_magazin_rein").Pitch(0.8).High(140).Low(8500).Level(), 0, 0), (weight.Pitch(0.85).Level(), 0.01, -6), (S("messing_2").Pitch(0.9).High(700).Low(7000).Level(), 0.06, -13), (S("raste_b").Pitch(0.85).High(300).Level(), 0.13, -4)), -16);
         }
 
         /// <summary>Schrotflinte als Hauptwaffe: größer und runder als die kurze für Türschlösser, mit schwerem Vorderschaft und einzelnen Patronen.</summary>

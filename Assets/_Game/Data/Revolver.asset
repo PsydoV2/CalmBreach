@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 343732191f3beba49a7f92a7bca056a9, type: 3}
+  m_Name: Revolver
+  m_EditorClassIdentifier: CalmBreach::CalmBreach.WeaponData
+  displayName: Revolver
+  automatic: 0
+  roundsPerMinute: 170
+  magazineSize: 6
+  damage: 88
+  range: 90
+  hipSpread: 0.55
+  aimSpread: 0.02
+  pellets: 1
+  pelletSpread: 0
+  breachRange: 0
+  maxLayers: 3
+  holeRadius: 0.036
+  recoilFactor: 2.9
+  recoilSideFactor: 0.8
+  recoilDrift: 0.25
+  recoilHeat: 0.4
+  recoilStay: 0.35
+  recoilRecovery: 0.85
+  bloom: 1.2
+  kickFactor: 1.25
+  kickFlip: 2.6
+  kickSpeed: 0.85
+  impactFactor: 1.35
+  aimTimeFactor: 0.9
+  casingScale: 0.85
+  speedFactor: 1
+  reloadTime: 2.2
+  chargeTime: 0
+  shellTime: 0
+  attachments:
+  - {fileID: 11400000, guid: aa87c6baafdb47c4583c59306d4f3dde, type: 2}
+  - {fileID: 11400000, guid: 084078e50c5d59d4d92864d31907e4be, type: 2}
+  - {fileID: 11400000, guid: 653915fd67ecbd5449aafb6425b6c818, type: 2}
+  - {fileID: 11400000, guid: f1401c79734543549a28849811d81f7e, type: 2}
+  - {fileID: 11400000, guid: a94fd030dec25344bb62dbb2546fba93, type: 2}
+  - {fileID: 11400000, guid: 7d93327fc8f6c2542a055b3c2466abed, type: 2}
+  - {fileID: 11400000, guid: b6d0b425b82231e47b82747dec2e1dfa, type: 2}
+  - {fileID: 11400000, guid: 19f577ffab4db914bad4addddb2ebdaf, type: 2}
+  - {fileID: 11400000, guid: a99aceea34a12b8469c97f2187ba6799, type: 2}
+  - {fileID: 11400000, guid: 929bec782d383c64c9488fff3147ec93, type: 2}
+  - {fileID: 11400000, guid: acb09e5c890165440b8d6c53ea3fd414, type: 2}
+  - {fileID: 11400000, guid: 6263fd4687dff6a43927af260f2b8fdd, type: 2}
+  - {fileID: 11400000, guid: a760a7fdbd03c854d8baa7b14437e6c2, type: 2}
+  - {fileID: 11400000, guid: 6e71c9fa242d3f044b1d38fd6c5b7b08, type: 2}
+  shot:
+  - {fileID: 8300000, guid: 3ae94058b67497b4a99086738e782ace, type: 3}
+  - {fileID: 8300000, guid: 7494cf2c870723d4bacb13acd9b9bd8f, type: 3}
+  - {fileID: 8300000, guid: 8a7f94481346b1842ac6ac4ccd875815, type: 3}
+  - {fileID: 8300000, guid: 99ff56077cc51b74b8e7e655a5ee7cfb, type: 3}
+  shotTail:
+  - {fileID: 8300000, guid: 0b9e6241f0c95334789b61e2adb8b36a, type: 3}
+  - {fileID: 8300000, guid: cc8db1d4aca13a94b8461c9ba5626872, type: 3}
+  shotSuppressed:
+  - {fileID: 8300000, guid: 3ae94058b67497b4a99086738e782ace, type: 3}
+  - {fileID: 8300000, guid: 7494cf2c870723d4bacb13acd9b9bd8f, type: 3}
+  - {fileID: 8300000, guid: 8a7f94481346b1842ac6ac4ccd875815, type: 3}
+  - {fileID: 8300000, guid: 99ff56077cc51b74b8e7e655a5ee7cfb, type: 3}
+  dryFire: {fileID: 8300000, guid: d176d12b170bf4f479a791877a8c7d49, type: 3}
+  magOut: {fileID: 8300000, guid: 9065a3992db20184ca095c1bfd8224e9, type: 3}
+  magIn: {fileID: 8300000, guid: ebe3ebd2c8ae56b489aa399e01123518, type: 3}
+  boltBack: {fileID: 8300000, guid: 0801a7385a0927e4bbb5aa4fb25fd6fc, type: 3}
+  boltForward: {fileID: 8300000, guid: da65755db09a20c47816cc2b066ed6bb, type: 3}
+  casing:
+  - {fileID: 8300000, guid: 5b82ee7a86ace324f9ca5d444e90983c, type: 3}
+  - {fileID: 8300000, guid: 5424d782406dfce44b74eab01f230e54, type: 3}
+  - {fileID: 8300000, guid: 6076652c6aa25114fa60c7ba25d85d51, type: 3}
+  - {fileID: 8300000, guid: 44fbd020e69cc7141bb7e907c54fa644, type: 3}
+  plasticCasing: 0

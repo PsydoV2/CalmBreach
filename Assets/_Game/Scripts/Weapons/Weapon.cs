@@ -162,7 +162,7 @@ namespace CalmBreach
             if (!Ready || Reloading) return;
             Stocking = Ammo == Stats.magazineSize;
             if (Stocking && (!Shells || Spare == SpareSize)) return;
-            reloadCharges = Ammo == 0;
+            reloadCharges = Ammo == 0 && data.chargeTime > 0f;
             reloadClock = 0f;
             shellClock = -ShellLift;
             Closing = interrupted = holding = false;
@@ -279,6 +279,14 @@ namespace CalmBreach
                     damage *= thin.damageFactor;
                     layer++;
                     exit = back.point;
+                }
+                else if (data.maxLayers >= EnemyShield.PierceLayers && hit.collider.TryGetComponent<EnemyShield>(out var plate) && !plate.Dropped)
+                {
+                    // Nur das schwerste Kaliber geht durch einen Schild.
+                    plate.TakeHit(new HitInfo { Point = hit.point, Normal = hit.normal, Direction = direction, Damage = damage });
+                    damage *= 0.7f;
+                    layer++;
+                    exit = hit.point + direction * 0.09f;
                 }
                 else
                 {
