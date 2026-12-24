@@ -155,6 +155,28 @@ namespace CalmBreach.Tests
                 yield return new WaitForSeconds(1f);
             }
 
+            yield return Next("Gekippt zielen");
+            Assert.IsFalse(Tutorial.gates[0].Open);
+            Assert.IsFalse(Arsenal.secondary.LightOn, "den Laser schaltet man selbst ein");
+            yield return For(0.1f, Key.Digit2);
+            yield return new WaitForSeconds(1f);
+            yield return For(0.1f, Key.L);
+            yield return new WaitForSeconds(0.2f);
+            yield return For(0.1f, Key.Digit4);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(Arsenal.secondary.LaserShown);
+            for (int i = 0; i < 12 && Tutorial.lane.members[0].Alive; i++)
+            {
+                Look.LookAt(Center(Bone(Tutorial.lane.members[0], "Brust")));
+                Click(MouseButton.Left);
+                yield return Frames(2);
+                Click();
+                yield return new WaitForSeconds(0.22f);
+            }
+            Assert.IsFalse(Tutorial.lane.members[0].Alive);
+            yield return For(0.1f, Key.Digit4);
+            yield return For(0.1f, Key.Digit1);
+
             yield return Next("Türkamera");
             Assert.IsTrue(Tutorial.gates[0].Open);
             Move(-3.5f, 11.8f, -3.5f, 1.2f, 13f);
