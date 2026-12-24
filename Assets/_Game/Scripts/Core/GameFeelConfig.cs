@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using UnityEngine;
 
@@ -7,7 +6,7 @@ namespace CalmBreach
 {
     /// <summary>
     /// Zentrale Stelle für alles, was das Spielgefühl bestimmt. Jedes Feld mit [Feel] erscheint
-    /// automatisch als Regler im Spiel (Tab oder F1) und im Inspector.
+    /// automatisch als Regler im Inspector und wirkt dort auch im laufenden Spiel sofort.
     /// </summary>
     [CreateAssetMenu(menuName = "CalmBreach/Game Feel Config", fileName = "GameFeelConfig")]
     public sealed class GameFeelConfig : ScriptableObject
@@ -137,26 +136,6 @@ namespace CalmBreach
             var fresh = CreateInstance<GameFeelConfig>();
             foreach (var (field, _, _) in Entries()) field.SetValue(this, field.GetValue(fresh));
             DestroyImmediate(fresh);
-        }
-
-        // Im Editor ist das Asset selbst der Speicherort, im fertigen Spiel eine JSON-Datei.
-        static string FilePath => Path.Combine(Application.persistentDataPath, "gamefeel.json");
-
-        public void Save()
-        {
-#if UNITY_EDITOR
-            UnityEditor.EditorUtility.SetDirty(this);
-            UnityEditor.AssetDatabase.SaveAssetIfDirty(this);
-#else
-            File.WriteAllText(FilePath, JsonUtility.ToJson(this, true));
-#endif
-        }
-
-        public void LoadSaved()
-        {
-#if !UNITY_EDITOR
-            if (File.Exists(FilePath)) JsonUtility.FromJsonOverwrite(File.ReadAllText(FilePath), this);
-#endif
         }
     }
 }

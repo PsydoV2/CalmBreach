@@ -39,14 +39,13 @@ namespace CalmBreach
         public float padSensitivity = 1f, padDeadzone = 0.12f;
         public bool aimHelp = true, rumble = true;
 
-        /// <summary>Hier geänderte Werte der GameFeelConfig. Was fehlt, kommt weiter aus gamefeel.json.</summary>
+        /// <summary>Hier geänderte Werte der GameFeelConfig. Was fehlt, behält den Wert aus dem Asset.</summary>
         public List<Tuned> feel = new List<Tuned>();
         public List<Binding> keys = new List<Binding>();
     }
 
     /// <summary>
-    /// Einstellungen des Spielers. Lautstärken, Empfindlichkeit und Sichtfeld leben weiter nur in GameFeelConfig, damit dieses Menü
-    /// und das Reglerfenster (Tab) immer denselben Wert zeigen. Hier steht nur, welche davon der Spieler im Menü geändert hat.
+    /// Einstellungen des Spielers. Lautstärken, Empfindlichkeit und Sichtfeld leben weiter nur in GameFeelConfig. Hier steht nur, welche davon der Spieler im Menü geändert hat.
     /// </summary>
     public static class Settings
     {
@@ -56,7 +55,7 @@ namespace CalmBreach
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Forget() => Now = new SettingsData();
 
-        /// <summary>Zu Beginn jeder Szene, nachdem gamefeel.json gelesen ist.</summary>
+        /// <summary>Zu Beginn jeder Szene.</summary>
         public static void Load(GameFeelConfig feel)
         {
             Now = File.Load();
@@ -67,21 +66,13 @@ namespace CalmBreach
 
         public static void Save() => File.Save(Now);
 
-        /// <summary>Ändert einen Wert der GameFeelConfig und merkt sich nur diesen. Ungespeichertes aus dem Reglerfenster bleibt ungespeichert.</summary>
+        /// <summary>Ändert einen Wert der GameFeelConfig und merkt sich nur diesen.</summary>
         public static void Tune(FieldInfo field, float value)
         {
             field.SetValue(Game.I.feel, value);
             var tuned = Now.feel.Find(t => t.field == field.Name);
             if (tuned == null) Now.feel.Add(tuned = new SettingsData.Tuned { field = field.Name });
             tuned.value = value;
-        }
-
-        /// <summary>Das Reglerfenster hat alles gespeichert: Seine Werte gelten auch hier.</summary>
-        public static void Adopt(GameFeelConfig feel)
-        {
-            foreach (var tuned in Now.feel)
-                if (typeof(GameFeelConfig).GetField(tuned.field)?.GetValue(feel) is float value) tuned.value = value;
-            Save();
         }
     }
 }

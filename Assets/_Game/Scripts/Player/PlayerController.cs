@@ -13,10 +13,11 @@ namespace CalmBreach
         public Interaction interaction;
         public TargetGroup[] targetGroups;
 
-        const float HoldForProne = 0.4f;
+        const float HoldForProne = 0.4f, HoldForOverview = 0.3f;
 
         GameInput input;
         readonly StickLook stick = new StickLook();
+        float viewHeld = -1f; // ebenso Nachtsicht und Übersicht
         float crouchHeld = -1f; // Ducken und Hinlegen auf demselben Knopf: läuft, solange er gedrückt ist
         bool crouchLater, rise;
         bool waitForFireRelease;
@@ -84,7 +85,7 @@ namespace CalmBreach
             {
                 input.Release();
                 stick.Stop();
-                crouchHeld = -1f;
+                crouchHeld = viewHeld = -1f;
                 motor.SetInput(Vector2.zero, false, false, false);
                 item.SetTrigger(false, false);
                 item.SetAim(false);
@@ -98,7 +99,7 @@ namespace CalmBreach
             {
                 TurnHead(1f);
                 look.SetLean(0f);
-                if (input.Goggles.WasPressedThisFrame()) Game.I.nightVision.Toggle();
+                ReadView();
                 if (input.Jump.WasPressedThisFrame() || input.Fire.WasPressedThisFrame() && !waitForFireRelease) Game.I.mission.insertion.Skip();
                 waitForFireRelease |= input.Fire.IsPressed();
                 interaction.SetInput(false);
@@ -113,7 +114,7 @@ namespace CalmBreach
                 item.SetAim(false);
                 item.SetTrigger(false, false);
                 interaction.SetInput(false);
-                if (input.Goggles.WasPressedThisFrame()) Game.I.nightVision.Toggle();
+                ReadView();
                 return;
             }
 
@@ -133,7 +134,7 @@ namespace CalmBreach
             motor.SetInput(move, sprint, sneak, jump);
             item.SetAim(aim);
             item.SetTrigger(fire, input.Fire.WasPressedThisFrame() && !waitForFireRelease);
-            if (input.Goggles.WasPressedThisFrame()) Game.I.nightVision.Toggle();
+            ReadView();
             if (input.Focus.WasPressedThisFrame()) Game.I.clock.ToggleFocus();
             // Ebenso geht Benutzen dem Nachladen vor, wenn beides auf einem Knopf liegt und etwas in Reichweite ist.
             if (input.Reload.WasPressedThisFrame() && !(GameInput.Doubles(input.Reload, input.Bash) && (interaction.Hint != null || item == arsenal.shield))) item.Reload();
@@ -144,6 +145,29 @@ namespace CalmBreach
         {
             look.AddLook(input.LookDelta);
             look.AddTurn(stick.Step(input.Stick, drag, Time.unscaledDeltaTime));
+        }
+
+        /// <summary>Nachtsicht und Einsatzübersicht. Am Gamepad teilen sie sich einen Knopf: antippen oder halten.</summary>
+        void ReadView()
+        {
+            var mission = Game.I.mission;
+            if (input.Goggles.WasPressedThisFrame())
+            {
+                if (mission != null && GameInput.Doubles(input.Goggles, input.Overview)) viewHeld = 0f;
+                else Game.I.nightVision.Toggle();
+            }
+            if (viewHeld >= 0f)
+            {
+                viewHeld += Time.unscaledDeltaTime;
+                if (input.Goggles.IsPressed())
+                {
+                    if (viewHeld >= HoldForOverview) Game.I.hud.ShowOverview(false);
+                    return;
+                }
+                if (viewHeld < HoldForOverview) Game.I.nightVision.Toggle();
+                viewHeld = -1f;
+            }
+            else if (input.Overview.IsPressed()) Game.I.hud.ShowOverview(input.Overview.WasPressedThisFrame());
         }
 
         void ReadStance()
@@ -195,17 +219,15 @@ namespace CalmBreach
                 if (back) hud.SettingsOpen = false;
                 return;
             }
-            if (input.Missions.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen && !hud.PanelOpen) hud.MissionsOpen = !hud.MissionsOpen;
+            if (input.Missions.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen) hud.MissionsOpen = !hud.MissionsOpen;
             if (hud.MissionsOpen)
             {
                 if (back) hud.MissionsOpen = false;
                 return;
             }
-            if (input.Panel.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen) hud.PanelOpen = !hud.PanelOpen;
-            if (input.Loadout.WasPressedThisFrame() && !hud.Typing && !hud.PauseOpen && !hud.PanelOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
+            if (input.Loadout.WasPressedThisFrame() && !hud.Typing && !hud.PauseOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
             if (!back) return;
-            if (hud.PanelOpen) hud.PanelOpen = false;
-            else if (hud.LoadoutOpen) hud.LoadoutOpen = false;
+            if (hud.LoadoutOpen) hud.LoadoutOpen = false;
             else hud.PauseOpen = !hud.PauseOpen;
         }
 

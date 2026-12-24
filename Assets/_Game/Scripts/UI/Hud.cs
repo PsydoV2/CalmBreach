@@ -38,7 +38,7 @@ namespace CalmBreach
         ResultScreen result;
         VisualElement blind, goggles, lens;
         LoadoutMenu loadout;
-        FeelPanel panel;
+        Overview overview;
         PauseMenu pause;
         SettingsMenu settings;
         MissionMenu missions;
@@ -52,15 +52,16 @@ namespace CalmBreach
 
         Arsenal Arsenal => player.arsenal;
 
-        public bool PanelOpen
+        /// <summary>Zeigt, was im Einsatz noch offen ist, dazu Munition und Granaten. Auf dem Schießstand gibt es nichts zu zeigen.</summary>
+        public void ShowOverview(bool pressed)
         {
-            get => Ui.IsOpen(panel);
-            set
-            {
-                if (value) panel.Refresh();
-                Ui.Open(panel, value);
-            }
+            if (overview == null || Game.I.mission.Arriving) return;
+            overview.Show(pressed);
+            gear.Show(pressed ? 3f : 0.1f);
         }
+
+        /// <summary>Deckkraft der Einsatzübersicht.</summary>
+        public float OverviewAlpha => overview?.Alpha ?? 0f;
 
         public bool PauseOpen
         {
@@ -85,7 +86,7 @@ namespace CalmBreach
         /// <summary>Was das Gamepad oder die Pfeiltasten im Menü gerade gewählt haben.</summary>
         public VisualElement Focused => menuFocus.At;
 
-        public void Navigate(GameInput input) => menuFocus.Update(ResultOpen ? result : SettingsOpen ? settings : PauseOpen ? pause : LoadoutOpen ? loadout : MissionsOpen ? missions : PanelOpen ? panel : null, input, Typing, Time.unscaledDeltaTime);
+        public void Navigate(GameInput input) => menuFocus.Update(ResultOpen ? result : SettingsOpen ? settings : PauseOpen ? pause : LoadoutOpen ? loadout : MissionsOpen ? missions : null, input, Typing, Time.unscaledDeltaTime);
 
         public bool LoadoutOpen
         {
@@ -117,7 +118,7 @@ namespace CalmBreach
         /// <summary>Im Namensfeld eines Speicherplatzes wird getippt.</summary>
         public bool Typing => LoadoutOpen && loadout.Typing;
         public bool ResultOpen => Ui.IsOpen(result);
-        public bool MenuOpen => PanelOpen || PauseOpen || SettingsOpen || LoadoutOpen || MissionsOpen || ResultOpen;
+        public bool MenuOpen => PauseOpen || SettingsOpen || LoadoutOpen || MissionsOpen || ResultOpen;
         public string PromptText => prompt.ClassListContains("prompt--on") ? promptText.text : null;
         public int ThreatArcs => threats.Arcs;
         public GearStrip Gear => gear;
@@ -172,6 +173,8 @@ namespace CalmBreach
             edge = Ui.Still("screen");
             edge.style.backgroundImage = EdgeTexture();
             playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt);
+            overview = onMission ? new Overview(Game.I.mission) : null;
+            if (onMission) playing.Add(overview);
 
             arrival = Ui.Still("arrival");
             if (onMission) arrival.Holding(
@@ -179,15 +182,14 @@ namespace CalmBreach
                 Ui.Text(stored.weather == Weather.Klar ? stored.time.ToString() : $"{stored.time}, {stored.weather}", "text arrival__line"),
                 Ui.Still("tip arrival__skip").Holding(new KeyCap(Act.Springen), Ui.Text("Überspringen", "text")));
 
-            panel = new FeelPanel(Game.I.feel, () => PanelOpen = false);
             loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
-            pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => SettingsOpen = true, () => Switch(() => PanelOpen = true),
+            pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => SettingsOpen = true,
                 () => { PauseOpen = false; player.StartOver(); }, () => { if (onMission) ToRange(); else Switch(() => MissionsOpen = true); }, Quit, onMission);
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, lens, goggles, blind, playing, reticle, arrival, panel, loadout, pause, missions, settings, result);
-            foreach (var screen in new VisualElement[] { panel, loadout, pause, missions, settings, result }) Ui.Open(screen, false);
+            root.Holding(edge, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, result);
+            foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, result }) Ui.Open(screen, false);
             menuFocus = new MenuFocus(root);
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
             if (player.health != null) player.health.Hurt += threats.AddHit;
@@ -196,6 +198,7 @@ namespace CalmBreach
         void OnDisable()
         {
             settings?.Close();
+            overview?.Release();
             if (player != null && player.health != null) player.health.Hurt -= threats.AddHit;
             if (edgeTexture != null) Destroy(edgeTexture);
             if (lensTexture != null) Destroy(lensTexture);
@@ -238,7 +241,7 @@ namespace CalmBreach
         public void ShowResult(Mission mission)
         {
             SettingsOpen = false;
-            PanelOpen = LoadoutOpen = PauseOpen = false;
+            LoadoutOpen = PauseOpen = false;
             result.Fill(mission);
             Ui.Open(result, true);
         }
@@ -296,11 +299,15 @@ namespace CalmBreach
             reticle.MarkDirtyRepaint();
 
             playing.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
-            // Links liegt sonst das Reglerfenster darüber.
-            tips.visible = goals.visible = !PanelOpen;
             gear.Refresh(dt);
             RefreshPrompt(gun != null && gun.Ammo == 0 && !reloading);
             RefreshMission(dt);
+            if (overview != null)
+            {
+                overview.Refresh(menu ? 0f : dt);
+                // Beides steht an derselben Stelle.
+                goals.visible = overview.Alpha <= 0f;
+            }
             if (!MenuOpen && !arriving)
             {
                 tipsFade.Update(dt);

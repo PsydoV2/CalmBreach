@@ -27,6 +27,10 @@ namespace CalmBreach
 
         public override string Label => "Bombe";
         public override string Status => status;
+        public override string Task => "Bombe entschärfen";
+        public override int Remaining => Done ? 0 : 1;
+        /// <summary>Wer danach fragt, bekommt die Restzeit immer zu sehen.</summary>
+        public override string Detail => Done || Limit <= 0f ? "" : $"noch {Mathf.CeilToInt(Left) / 60}:{Mathf.CeilToInt(Left) % 60:00}";
         public override bool Done => Cut == wires.Length;
         public override bool Failed => white >= 1f;
         public override bool Critical => true;

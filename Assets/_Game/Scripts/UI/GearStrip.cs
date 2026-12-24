@@ -43,6 +43,13 @@ namespace CalmBreach
             slots = new Fader(row);
         }
 
+        /// <summary>Munition und Granaten zeigen, auch wenn sich nichts geändert hat.</summary>
+        public void Show(float seconds)
+        {
+            number.Show(seconds);
+            slots.Show(seconds);
+        }
+
         public void Refresh(float dt)
         {
             var item = arsenal.Current;

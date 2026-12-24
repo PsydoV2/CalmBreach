@@ -220,11 +220,6 @@ namespace CalmBreach.Tests
             Assert.IsFalse(hud.PauseOpen);
             Press("fertig");
             hud.PauseOpen = true;
-            Press("zum-spielgefuehl");
-            Assert.IsTrue(hud.PanelOpen);
-            Assert.IsFalse(hud.PauseOpen);
-            hud.PanelOpen = false;
-            hud.PauseOpen = true;
             Press("zuruecksetzen");
             Assert.AreEqual(Weapon.Stats.magazineSize, Weapon.Ammo, "Zurücksetzen füllt auf");
             Assert.IsFalse(hud.MenuOpen);

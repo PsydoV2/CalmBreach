@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Beschriftung und Bereich eines Werts. Gilt für den Inspector und das Regler-Panel im Spiel.</summary>
+    /// <summary>Beschriftung und Bereich eines Werts. Gilt für den Inspector und das Einstellungsmenü.</summary>
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class FeelAttribute : PropertyAttribute
     {

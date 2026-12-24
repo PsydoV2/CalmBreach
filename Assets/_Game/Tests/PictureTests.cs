@@ -287,9 +287,7 @@ namespace CalmBreach.Tests
             yield return Capture("10_lehnen");
             Look.SetLean(0f);
 
-            Game.I.hud.PanelOpen = true;
-            yield return Capture("6_regler");
-            Assert.IsTrue(File.Exists("TestResults/6_regler.png"));
+            Assert.IsTrue(File.Exists("TestResults/10_lehnen.png"));
         }
     }
 }

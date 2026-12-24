@@ -12,7 +12,7 @@ namespace CalmBreach
     public sealed class MenuFocus
     {
         const float RepeatDelay = 0.38f, RepeatStep = 0.11f, Glide = 0.045f;
-        static readonly string[] Chosen = { "pick--on", "pause__item--on", "feel__tab--on" };
+        static readonly string[] Chosen = { "pick--on", "pause__item--on" };
 
         readonly VisualElement root;
         readonly VisualElement frame = Ui.Still("focus-frame"), legend = Ui.Still("focus-legend");

@@ -10,8 +10,14 @@ namespace CalmBreach
     {
         /// <summary>Kurz für Anzeige und Auswertung, zum Beispiel "Beweise".</summary>
         public abstract string Label { get; }
-        /// <summary>Stand, zum Beispiel "1/3" oder "offen".</summary>
+        /// <summary>Stand, zum Beispiel "1/3".</summary>
         public abstract string Status { get; }
+        /// <summary>Was in der Übersicht steht, zum Beispiel "Beweise sichern".</summary>
+        public abstract string Task { get; }
+        /// <summary>Wie viel davon noch offen ist, 0 = erledigt.</summary>
+        public abstract int Remaining { get; }
+        /// <summary>Zusatz in der Übersicht, zum Beispiel "von 3".</summary>
+        public virtual string Detail => "";
         public abstract bool Done { get; }
         /// <summary>Nicht mehr zu schaffen. Kostet den besten Rang.</summary>
         public virtual bool Failed => false;

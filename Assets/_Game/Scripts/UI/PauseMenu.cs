@@ -17,7 +17,7 @@ namespace CalmBreach
             }),
             ("Allgemein", new[]
             {
-                (new[] { Act.Einsätze }, "Einsätze (Schießstand)"), (new[] { Act.Ausrüstung }, "Ausrüstung"), (new[] { Act.Regler }, "Spielgefühl"), (new[] { Act.Neustart }, "Neu starten"), (new[] { Act.Pause }, "Pause")
+                (new[] { Act.Einsätze }, "Einsätze (Schießstand)"), (new[] { Act.Ausrüstung }, "Ausrüstung"), (new[] { Act.Übersicht }, "Übersicht im Einsatz"), (new[] { Act.Neustart }, "Neu starten"), (new[] { Act.Pause }, "Pause")
             })
         };
 
@@ -34,7 +34,7 @@ namespace CalmBreach
             })
         };
 
-        public PauseMenu(Action resume, Action loadout, Action settings, Action feel, Action reset, Action leave, Action quit, bool onMission)
+        public PauseMenu(Action resume, Action loadout, Action settings, Action reset, Action leave, Action quit, bool onMission)
         {
             name = "pause";
             this.With("screen fade pause");
@@ -49,7 +49,6 @@ namespace CalmBreach
             Item("weiter", "Weiter", resume, s => s.uiBack);
             Item("zur-ausruestung", "Ausrüstung", loadout, s => s.uiTab);
             Item("einstellungen", "Einstellungen", settings, s => s.uiTab);
-            Item("zum-spielgefuehl", "Spielgefühl", feel, s => s.uiTab);
             Item("zuruecksetzen", onMission ? "Einsatz neu starten" : "Schießstand zurücksetzen", reset, s => s.uiConfirm);
             Item("andere-karte", onMission ? "Zum Schießstand" : "Einsätze", leave, s => s.uiTab);
             menu.Add(Ui.Still("grow"));
@@ -78,9 +77,9 @@ namespace CalmBreach
                     // Am Gamepad liegt manches auf demselben Stick oder Knopf.
                     var caps = Ui.Still("controls__keys");
                     foreach (var key in acts.Select(Keys.Name).Distinct()) caps.Add(Ui.Key(key));
-                    // Teilen sich Ducken und Hinlegen einen Knopf, legt sich hin, wer ihn hält.
-                    bool held = acts[0] == Act.Hinlegen && Keys.Name(Act.Hinlegen) == Keys.Name(Act.Ducken);
-                    column.Add(Ui.Still("controls__line").Holding(caps, Ui.Text(held ? "Halten: hinlegen" : what, "text")));
+                    // Teilen sich zwei Dinge einen Knopf, gilt dieses fürs Halten.
+                    bool held = acts[0] == Act.Hinlegen && Keys.Name(Act.Hinlegen) == Keys.Name(Act.Ducken) || acts[0] == Act.Übersicht && Keys.Name(Act.Übersicht) == Keys.Name(Act.Nachtsicht);
+                    column.Add(Ui.Still("controls__line").Holding(caps, Ui.Text(held ? "Halten: " + (acts[0] == Act.Hinlegen ? "hinlegen" : what) : what, "text")));
                 }
             }
             return column;

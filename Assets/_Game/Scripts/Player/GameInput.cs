@@ -15,7 +15,7 @@ namespace CalmBreach
 
         public readonly InputAction Move, Look, Turn, Fire, Aim, Sprint, Jump, Reload, LeanLeft, LeanRight, Crouch, Prone, Sneak;
         public readonly InputAction Primary, Secondary, Special, NextWeapon, PreviousWeapon, Frag, Flash, Smoke, Peek, Bash, Lamp, Goggles, Focus;
-        public readonly InputAction ResetTargets, Panel, Loadout, Missions, Pause;
+        public readonly InputAction ResetTargets, Overview, Loadout, Missions, Pause;
         /// <summary>Nur in Menüs, fest belegt.</summary>
         public readonly InputAction Navigate, Submit, Back, TabLeft, TabRight;
 
@@ -76,7 +76,7 @@ namespace CalmBreach
             Goggles = Button("Goggles", Act.Nachtsicht);
             Focus = Button("Focus", Act.Fokus);
             ResetTargets = Button("ResetTargets", Act.Neustart);
-            Panel = Button("Panel", Act.Regler);
+            Overview = Button("Overview", Act.Übersicht);
             Loadout = Button("Loadout", Act.Ausrüstung);
             Missions = Button("Missions", Act.Einsätze);
             Pause = Button("Pause", Act.Pause);

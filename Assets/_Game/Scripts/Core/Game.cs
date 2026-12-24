@@ -26,7 +26,6 @@ namespace CalmBreach
         void Awake()
         {
             I = this;
-            feel.LoadSaved();
             Settings.Load(feel);
         }
 

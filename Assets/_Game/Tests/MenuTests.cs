@@ -55,7 +55,7 @@ namespace CalmBreach.Tests
             Assert.AreEqual(0.4f, Feel.volumeMaster, 0.001f);
             Assert.AreEqual(0.2f, Feel.volumeSteps, 0.001f);
             Assert.AreEqual(90f, Feel.fovHip, 0.001f);
-            Assert.AreEqual(0.33f, Feel.volumeShot, 0.001f, "Was hier nie geändert wurde, bleibt wie im Reglerfenster");
+            Assert.AreEqual(0.33f, Feel.volumeShot, 0.001f, "Was hier nie geändert wurde, bleibt, wie es war");
             Assert.AreEqual(0.5f, Settings.Now.brightness, 0.001f);
             Assert.IsNotNull(GameObject.Find("Helligkeit"));
             Assert.IsTrue(Settings.Now.aimToggle && Settings.Now.invertY);
@@ -72,28 +72,6 @@ namespace CalmBreach.Tests
             Assert.AreEqual(0.4f, Feel.volumeMaster, 0.001f, "nur dieser Reiter");
             Assert.IsTrue(Settings.Now.vSync);
             Assert.AreEqual(0, QualitySettings.vSyncCount, "ohne Fenster nie mit Abgleich");
-        }
-
-        [UnityTest]
-        public IEnumerator Beide_Oberflaechen_zeigen_denselben_Wert()
-        {
-            Hud.SettingsOpen = true;
-            yield return null;
-            Root.Q<Slider>("regler-mouseSensitivity").value = 1.2f;
-            Hud.SettingsOpen = false;
-            Hud.PauseOpen = false;
-            Hud.PanelOpen = true;
-            var tuner = Root.Q("regler").Q<Slider>("mouseSensitivity");
-            Assert.AreEqual(1.2f, tuner.value, 0.001f, "Reglerfenster kennt die Einstellung");
-            tuner.value = 0.7f;
-            yield return null;
-            Assert.AreEqual(0.7f, Feel.mouseSensitivity, 0.001f);
-            Hud.PanelOpen = false;
-            Hud.SettingsOpen = true;
-            Press("einstellung-steuerung");
-            Assert.AreEqual(0.7f, Root.Q<Slider>("regler-mouseSensitivity").value, 0.001f, "und umgekehrt");
-            Settings.Adopt(Feel);
-            Assert.AreEqual(0.7f, Settings.File.Load().feel.Single(t => t.field == "mouseSensitivity").value, 0.001f);
         }
 
         [UnityTest]
@@ -401,7 +379,7 @@ namespace CalmBreach.Tests
             yield return Frames(3);
             foreach (var (open, screen) in new (System.Action, string)[]
             {
-                (() => Hud.PauseOpen = true, "pause"), (() => Hud.MissionsOpen = true, "einsaetze"), (() => Hud.LoadoutOpen = true, "ausruestung"), (() => Hud.PanelOpen = true, "regler")
+                (() => Hud.PauseOpen = true, "pause"), (() => Hud.MissionsOpen = true, "einsaetze"), (() => Hud.LoadoutOpen = true, "ausruestung")
             })
             {
                 open();
@@ -416,8 +394,8 @@ namespace CalmBreach.Tests
                         if (direction == GamepadButton.DpadRight && Hud.Focused is Slider) break;
                         seen.Add(Hud.Focused);
                     }
-                Assert.Greater(seen.Count, 6, screen);
-                Hud.PauseOpen = Hud.MissionsOpen = Hud.LoadoutOpen = Hud.PanelOpen = false;
+                Assert.GreaterOrEqual(seen.Count, 6, screen);
+                Hud.PauseOpen = Hud.MissionsOpen = Hud.LoadoutOpen = false;
                 yield return Frames(3);
             }
         }

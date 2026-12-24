@@ -94,6 +94,15 @@
 .goals { position: absolute; left: 48px; top: 36px; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.6); }
 .goals__line { flex-direction: row; align-items: center; height: 26px; }
 .goals__count { width: 38px; font-size: 18px; margin: 0; padding: 0; -unity-text-align: middle-left; }
+.overview { position: absolute; left: 48px; top: 36px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75); }
+.overview__shade { position: absolute; left: -48px; top: -36px; right: -180px; bottom: -70px; }
+.overview__head { flex-direction: row; align-items: flex-end; margin-bottom: 10px; }
+.overview__head .heading { margin-right: 16px; }
+.overview__line { flex-direction: row; align-items: center; height: 40px; }
+.overview__count { width: 52px; font-size: 32px; -unity-font-style: bold; color: var(--amber); margin: 0; padding: 0; -unity-text-align: middle-left; }
+.overview__what { font-size: 22px; margin: 0 14px 0 0; padding: 0; }
+.overview__line--done { opacity: 0.55; }
+.overview__line--done .overview__count { color: var(--cream); }
 
 /* --- Auswertung --- */
 .result { width: 620px; padding: 60px 56px 44px 64px; background-color: var(--ink-panel); }
@@ -284,17 +293,7 @@
 .stat__bar--worse { background-color: var(--coral); }
 .sound-note { margin-top: 22px; padding-top: 18px; border-top-width: 1px; border-color: var(--line); }
 
-/* --- Regler --- */
-.feel { position: absolute; left: 32px; top: 32px; bottom: 32px; width: 640px; padding: 28px 30px 24px 30px; background-color: var(--ink-panel); border-radius: 8px; color: var(--cream); font-size: 17px; }
-.feel__tabs { flex-direction: row; flex-wrap: wrap; margin: 14px 0 10px 0; }
-.feel__tab { height: 36px; padding: 0 13px; margin: 0 8px 8px 0; font-size: 16px; }
-.feel__tab--on { color: var(--ink); background-color: var(--cream); border-color: var(--cream); -unity-font-style: bold; }
-.feel__tab--on:hover { background-color: var(--cream); }
-.feel__list { flex-grow: 1; }
-.feel__foot { flex-direction: row; align-items: center; margin-top: 14px; }
-.feel__foot .button { margin-right: 12px; }
-.feel__tip { font-size: 15px; color: var(--cream-soft); margin: -2px 0 6px 0; padding: 0; white-space: normal; }
-
+/* --- Schieberegler und Rollbalken --- */
 .unity-base-slider { margin: 7px 0; height: 32px; }
 .unity-base-slider__label { min-width: 236px; width: 236px; font-size: 17px; color: var(--cream); padding: 0; margin: 0; -unity-text-align: middle-left; }
 .unity-base-slider__tracker { height: 6px; margin-top: -3px; top: 50%; border-width: 0; border-radius: 3px; background-color: var(--fill-hover); }

@@ -235,19 +235,6 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
-        public IEnumerator Regler_aendern_die_Config_sofort()
-        {
-            Game.I.hud.PanelOpen = true;
-            yield return null;
-            var root = Game.I.hud.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
-            var sliders = UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.Slider>(root).ToList().Where(s => !string.IsNullOrEmpty(s.label)).ToList();
-            Assert.AreEqual(GameFeelConfig.Entries().Count(), sliders.Count);
-            sliders.First(s => s.name == "hitstopKillMs").value = 90f;
-            yield return null;
-            Assert.AreEqual(90f, Game.I.feel.hitstopKillMs, 0.01f);
-        }
-
-        [UnityTest]
         public IEnumerator Maus_und_Tastatur_steuern_den_Spieler()
         {
             var background = InputSystem.settings.backgroundBehavior;
@@ -290,7 +277,7 @@ namespace CalmBreach.Tests
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
                 yield return null;
                 yield return null;
-                Assert.IsTrue(Game.I.hud.PanelOpen, "Tab öffnet die Regler");
+                Assert.IsFalse(Game.I.hud.MenuOpen, "Tab öffnet kein Menü");
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             }
             finally

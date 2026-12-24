@@ -13,6 +13,9 @@ namespace CalmBreach
         public int Taken => items.Count(i => i.Taken);
         public override string Label => "Beweise";
         public override string Status => $"{Taken}/{items.Length}";
+        public override string Task => "Beweise sichern";
+        public override int Remaining => items.Length - Taken;
+        public override string Detail => $"von {items.Length}";
         public override bool Done => Taken == items.Length;
 
         void Awake() => Scatter();
