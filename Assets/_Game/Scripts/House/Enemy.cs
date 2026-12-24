@@ -162,7 +162,7 @@ namespace CalmBreach
                 return;
             }
             bool fresh = Mood == Mood.Ruhig, elsewhere = (point - heardAt).sqrMagnitude > 2f;
-            if (fresh && !silent) voice.Say(loud ? Sounds.voiceAlert : Sounds.voiceHold, 0.7f);
+            if (fresh && !silent) voice.Say(loud ? Sounds.voiceAlert : Sounds.voiceHold, 0.6f);
             Mood = Mood.Aufmerksam;
             heardAt = point;
             calmAt = Mathf.Max(calmAt, Time.time + (loud ? 25f : 10f));
@@ -247,7 +247,7 @@ namespace CalmBreach
                     // Wieder aufgetaucht: Auch dann bleibt dem Spieler die volle Reaktionszeit.
                     readyAt = Mathf.Max(readyAt, Time.time + Mission.ReactionTime);
                     gun.Announce();
-                    voice.Say(Sounds.voiceNotice, 0.5f);
+                    voice.Say(Sounds.voiceNotice, 0.35f);
                 }
                 seenAt = Time.time;
                 lastSeen = aimAt;
@@ -365,7 +365,7 @@ namespace CalmBreach
             var corners = path.corners;
             for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
             if (length < 1f || length > 18f) return false;
-            if (!Searching) voice.Say(Sounds.voiceMove, 0.4f);
+            if (!Searching) voice.Say(Sounds.voiceMove, 0.35f);
             Searching = true;
             searchUntil = Time.time + 15f;
             agent.speed = 1.6f;
@@ -516,7 +516,7 @@ namespace CalmBreach
         void Open()
         {
             Stop();
-            if (!Sees) voice.Say(Sounds.voiceFire, 0.7f);
+            if (!Sees) voice.Say(Sounds.voiceFire, 0.5f);
             shotsLeft = gun.burst;
             nextShot = Time.time;
         }
@@ -529,7 +529,7 @@ namespace CalmBreach
             if (spots.Length == 0) return;
             var spot = spots[Random.Range(0, spots.Length)];
             if (Mission.Taken(spot, this)) return;
-            voice.Say(Sounds.voiceMove, 0.7f);
+            voice.Say(Sounds.voiceMove, 0.5f);
             Walk(spot.position, 2.4f);
         }
 
@@ -553,7 +553,7 @@ namespace CalmBreach
             if (cover == null) return;
             hidden = false;
             hideUntil = Time.time + 3.5f;
-            voice.Say(Sounds.voiceCover, 0.6f);
+            voice.Say(Sounds.voiceCover, 0.35f);
             Walk(cover.position, 2.6f);
         }
 

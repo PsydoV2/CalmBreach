@@ -50,9 +50,71 @@ namespace CalmBreach.Tests
             Mission.VoicesFreeAt = 0f;
             Stand(0f, -7f, Vector3.zero);
             yield return new WaitForSeconds(4.2f);
+            // Einer sucht inzwischen vielleicht nebenan. Zeuge ist nur, wer es sieht.
+            second.Post(first.transform.position + Vector3.right * 1.5f, 270f);
+            yield return null;
             Mission.VoicesFreeAt = 0f;
             Fell(first.dummy);
-            yield return Until(() => second.Voice.Speaking && Sounds.voiceDown.Contains(second.Voice.Last), 1.5f, "Zeuge ruft");
+            yield return Until(() => second.Voice.Speaking && Sounds.voiceDown.Contains(second.Voice.Last), 3f, "Zeuge ruft");
+        }
+
+        static string Word(AudioClip line) => line.name.Substring(0, line.name.LastIndexOf('_'));
+
+        [UnityTest]
+        public IEnumerator Kein_Ruf_kommt_gleich_noch_einmal()
+        {
+            foreach (var enemy in Mission.enemies) enemy.enabled = false;
+            yield return null;
+            var said = new List<string>();
+            int words = Sounds.voiceNotice.Length / EnemyVoice.Speakers;
+            Assert.GreaterOrEqual(words, 4);
+            foreach (var enemy in Mission.enemies.Take(words + 1))
+            {
+                Mission.VoicesFreeAt = 0f;
+                Assert.IsTrue(enemy.Voice.Say(Sounds.voiceNotice));
+                said.Add(Word(enemy.Voice.Last));
+                yield return new WaitForSeconds(0.1f);
+            }
+            Assert.AreEqual(words, said.Take(words).Distinct().Count(), "lauter verschiedene: " + string.Join(", ", said));
+            Assert.AreEqual(said[0], said[words], "Wichtiges nimmt den ältesten");
+
+            var quiet = Mission.enemies[words + 1];
+            Mission.VoicesFreeAt = -10f;
+            for (int i = 0; i < 20; i++) Assert.IsFalse(quiet.Voice.Say(Sounds.voiceNotice, 0.999f), "Nebensächliches bleibt ungesagt");
+            Assert.IsTrue(quiet.Voice.Say(Sounds.voiceCover), "etwas Neues darf er sagen");
+        }
+
+        [UnityTest]
+        public IEnumerator Jeder_Gegner_behaelt_seine_Stimme_und_klagt_nie_zweimal_gleich()
+        {
+            foreach (var enemy in Mission.enemies) enemy.enabled = false;
+            yield return null;
+            foreach (var set in new[] { Sounds.voiceNotice, Sounds.voiceHold, Sounds.voiceAlert, Sounds.voiceFire, Sounds.voiceMove, Sounds.voiceCover, Sounds.voiceDown, Sounds.voiceGrenade, Sounds.voiceThreaten })
+            {
+                int own = set.Length / EnemyVoice.Speakers;
+                Assert.GreaterOrEqual(own, 2);
+                for (int i = 0; i < set.Length; i++) Assert.IsTrue(set[i].name.EndsWith("_" + i / own), $"{set[i].name} steht beim falschen Sprecher");
+            }
+            var speaker = Mission.enemies[0];
+            var voices = new HashSet<char>();
+            foreach (var set in new[] { Sounds.voiceNotice, Sounds.voiceMove, Sounds.voiceFire, Sounds.voiceDown })
+            {
+                speaker.Voice.Insist(set);
+                yield return Until(() => set.Contains(speaker.Voice.Last), 3f, "gesagt");
+                voices.Add(speaker.Voice.Last.name.Last());
+                Mission.VoicesFreeAt = 0f;
+            }
+            Assert.AreEqual(1, voices.Count, "ein Mund, eine Stimme");
+
+            var cries = new List<string>();
+            for (int i = 0; i < Sounds.voiceHurt.Length; i++)
+            {
+                speaker.Voice.Cry(Sounds.voiceHurt);
+                cries.Add(speaker.Voice.Last.name);
+                yield return null;
+            }
+            Assert.GreaterOrEqual(cries.Count, 13);
+            Assert.AreEqual(cries.Count, cries.Distinct().Count(), string.Join(", ", cries));
         }
 
         [UnityTest]
@@ -141,7 +203,7 @@ namespace CalmBreach.Tests
             Stand(-5f, 1.2f, enemy.Head);
             enemy.enabled = false;
             yield return new WaitForSeconds(0.3f);
-            var every = new[] { Sounds.voiceNotice, Sounds.voiceHold, Sounds.voiceAlert, Sounds.voiceFire, Sounds.voiceMove, Sounds.voiceCover, Sounds.voiceDown, Sounds.voiceGrenade, Sounds.voiceHurt, Sounds.voiceDeath }.SelectMany(c => c);
+            var every = new[] { Sounds.voiceNotice, Sounds.voiceHold, Sounds.voiceAlert, Sounds.voiceFire, Sounds.voiceMove, Sounds.voiceCover, Sounds.voiceDown, Sounds.voiceGrenade, Sounds.voiceThreaten, Sounds.voiceHurt, Sounds.voiceDeath }.SelectMany(c => c).Distinct();
             yield return Record(0.1f);
             foreach (var line in every)
             {

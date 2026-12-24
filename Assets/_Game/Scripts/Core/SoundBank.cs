@@ -43,7 +43,7 @@ namespace CalmBreach
         [Header("Geiseln")]
         public AudioClip untie;
         public AudioClip freed;
-        [Header("Rufe der Gegner")]
+        [Header("Rufe der Gegner")] // jeweils erst alle vom ersten Sprecher, dann dieselben vom zweiten
         [Tooltip("Hat den Spieler gesehen")] public AudioClip[] voiceNotice;
         [Tooltip("Hat etwas gehört")] public AudioClip[] voiceHold;
         [Tooltip("Hat einen Schuss gehört")] public AudioClip[] voiceAlert;

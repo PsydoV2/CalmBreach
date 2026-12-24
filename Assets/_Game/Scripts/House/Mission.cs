@@ -202,6 +202,8 @@ namespace CalmBreach
 
         /// <summary>Ab dann darf wieder ein Gegner rufen.</summary>
         public float VoicesFreeAt { get; set; }
+        /// <summary>Wann welcher Ruf zuletzt zu hören war, von wem auch immer.</summary>
+        public Dictionary<string, float> Heard { get; } = new Dictionary<string, float>();
 
         /// <summary>Wer es sieht, ist gewarnt. Der Nächste ruft nach Hilfe.</summary>
         public void Fallen(Enemy fallen)

@@ -122,14 +122,14 @@ namespace CalmBreach.EditorTools
             bank.focusOut = SoundBuilder.Clip("focus_out");
             bank.untie = SoundBuilder.Clip("untie");
             bank.freed = SoundBuilder.Clip("freed");
-            bank.voiceNotice = SoundBuilder.Clips("voice_notice");
-            bank.voiceHold = SoundBuilder.Clips("voice_hold");
-            bank.voiceAlert = SoundBuilder.Clips("voice_alert");
-            bank.voiceFire = SoundBuilder.Clips("voice_fire");
-            bank.voiceMove = SoundBuilder.Clips("voice_move");
-            bank.voiceCover = SoundBuilder.Clips("voice_cover");
-            bank.voiceDown = SoundBuilder.Clips("voice_down");
-            bank.voiceGrenade = SoundBuilder.Clips("voice_grenade");
+            bank.voiceNotice = Calls("ziel", "achtung", "halt", "bereit", "verstaerkung");
+            bank.voiceHold = Calls("halt", "achtung", "bereit", "ruecken");
+            bank.voiceAlert = Calls("verstaerkung", "achtung", "runter", "bereit");
+            bank.voiceFire = Calls("feuer", "deckung", "vor");
+            bank.voiceMove = Calls("los", "beeilung", "deckung", "vor", "ruecken");
+            bank.voiceCover = Calls("nachladen", "deckung", "ruecken");
+            bank.voiceDown = Calls("sanitaeter", "ruecken", "verstaerkung", "deckung");
+            bank.voiceGrenade = Calls("runter", "achtung", "los");
             bank.voiceHurt = SoundBuilder.Clips("voice_hurt");
             bank.voiceDeath = SoundBuilder.Clips("voice_death");
             bank.birds = SoundBuilder.Clips("bird");
@@ -148,7 +148,7 @@ namespace CalmBreach.EditorTools
             bank.flashbang = SoundBuilder.Clip("flashbang");
             bank.flashbangTail = SoundBuilder.Clip("flashbang_tail");
             bank.voiceSurrender = SoundBuilder.Clips("voice_surrender");
-            bank.voiceThreaten = SoundBuilder.Clips("voice_threaten");
+            bank.voiceThreaten = Calls("runter", "halt");
             bank.voiceHostage = SoundBuilder.Clips("voice_hostage");
             bank.gunDrop = SoundBuilder.Clips("gun_drop");
             bank.zipTie = SoundBuilder.Clip("zip_tie");
@@ -175,6 +175,10 @@ namespace CalmBreach.EditorTools
             bank.uiBack = SoundBuilder.Clip("ui_back");
             bank.uiConfirm = SoundBuilder.Clip("ui_confirm");
         }
+
+        /// <summary>Rufe für eine Lage: erst alle vom ersten Sprecher, dann dieselben vom nächsten. So findet EnemyVoice die eigenen.</summary>
+        static AudioClip[] Calls(params string[] words) =>
+            Enumerable.Range(0, EnemyVoice.Speakers).SelectMany(speaker => words.Select(word => SoundBuilder.Clip($"voice_{word}_{speaker}"))).ToArray();
 
         static void CreateMaterials()
         {

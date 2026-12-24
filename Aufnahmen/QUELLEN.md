@@ -24,7 +24,7 @@ Alle Dateien in diesem Ordner sind kurze Ausschnitte aus Aufnahmen von [OpenGame
 | MoreSounds.zip | `huelse_plastik_*`, `tritt_*`, `stoff_*`, `ratsche`, `klett`, `tuete`, `schloss` |
 | ShotgunSounds.zip (First Shell, Subsequent Shells, Shell in Chamber) | `patrone_*` |
 | 03-footstep.ogg, 04-footstep.ogg, 06-footstep.ogg | `ferse_*` |
-| Voiceover Pack ([40 Lines](https://opengameart.org/content/voiceover-pack-40-lines), Kenney) | `stimme_*` |
+| Voiceover Pack ([40 Lines](https://opengameart.org/content/voiceover-pack-40-lines), Kenney) | `stimme_*`, `stimme2_*` |
 | yelling sounds ([Male Grunt/Yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds)) | `schmerz_*`, `getroffen_*` |
 | birds-isaiah658.ogg ([Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds)) | `vogel_0` bis `vogel_5` |
 | Forest Birds ([Forest Bird Sounds](https://opengameart.org/content/forest-bird-sounds)) | `vogel_6`, `vogel_7` |

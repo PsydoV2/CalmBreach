@@ -336,21 +336,14 @@ namespace CalmBreach.EditorTools
         /// <summary>Rufe und Laute der Gegner, so gefärbt, als kämen sie aus einem Zimmer.</summary>
         static void Voices()
         {
-            void Lines(string name, params string[] sources)
+            // Jeder Ruf einmal je Sprecher. Der zweite ist im Original eine Frau, tiefer gestimmt wird daraus ein anderer Mann.
+            foreach (var word in new[] { "ziel", "achtung", "halt", "verstaerkung", "deckung", "los", "feuer", "nachladen", "sanitaeter", "runter", "ruecken", "beeilung", "bereit", "vor" })
             {
-                for (int i = 0; i < sources.Length; i++) Save($"voice_{name}_{i}", Mix(1.5, (S(sources[i]).High(170).Low(5200).Drive(3), 0, 0)), -3);
+                Save($"voice_{word}_0", Mix(1.5, (S("stimme_" + word).High(170).Low(5200).Drive(3), 0, 0)), -3);
+                Save($"voice_{word}_1", Mix(1.6, (S("stimme2_" + word).Pitch(0.8).High(150).Low(4600).Drive(3), 0, 0)), -3);
             }
-            Lines("notice", "stimme_ziel", "stimme_achtung");
-            Lines("hold", "stimme_halt");
-            Lines("alert", "stimme_verstaerkung", "stimme_achtung");
-            Lines("fire", "stimme_feuer");
-            Lines("move", "stimme_los", "stimme_beeilung", "stimme_deckung");
-            Lines("cover", "stimme_nachladen", "stimme_deckung");
-            Lines("down", "stimme_sanitaeter", "stimme_ruecken");
-            Lines("grenade", "stimme_runter", "stimme_achtung");
-            Lines("threaten", "stimme_runter", "stimme_halt");
-            for (int i = 0; i < 5; i++) Save("voice_hurt_" + i, Mix(0.6, (S("schmerz_" + i).High(140).Low(3600), 0, 0)), -5);
-            for (int i = 0; i < 3; i++) Save("voice_death_" + i, Mix(0.8, (S("getroffen_" + i).Pitch(0.94).High(120).Low(2600), 0, 0)), -6);
+            for (int i = 0; i < 13; i++) Save("voice_hurt_" + i, Mix(0.6, (S("schmerz_" + i).High(140).Low(3600), 0, 0)), -5);
+            for (int i = 0; i < 9; i++) Save("voice_death_" + i, Mix(0.8, (S("getroffen_" + i).Pitch(0.94).High(120).Low(2600), 0, 0)), -6);
         }
 
         /// <summary>Einzelne Laute von draußen und aus dem Gebälk. Nur Regen und Rotor laufen als Schleife.</summary>
