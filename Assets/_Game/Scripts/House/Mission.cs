@@ -27,6 +27,7 @@ namespace CalmBreach
         public PlayerHealth health;
         public Sky sky;
         public Insertion insertion;
+        [Tooltip("Nur im Übungshaus")] public Tutorial tutorial;
         [Tooltip("Mehr Plätze als Geiseln: Jeder Anlauf verteilt sie neu")] public Transform[] hostageSpots;
 
         [Tooltip("Weite Halle: So viel länger dauert das Bemerken an der Grenze der Sichtweite. 0 = kein Unterschied")] public float farEase;
@@ -40,6 +41,8 @@ namespace CalmBreach
         public Outcome Outcome { get; private set; }
         /// <summary>Der Spieler ist noch in der Luft.</summary>
         public bool Arriving => insertion != null && insertion.Active;
+        /// <summary>Einweisung: ohne Auswertung und ohne Scheitern.</summary>
+        public bool Training => tutorial != null;
         /// <summary>Gegner halten still: vor Beginn, in Menüs und nach dem Ende.</summary>
         public bool Quiet => !started || Outcome != Outcome.Offen || Game.I.hud.MenuOpen;
         public Difficulty Level => player.arsenal.Loadout.difficulty;
@@ -128,6 +131,7 @@ namespace CalmBreach
                 return;
             }
             if (!Game.I.hud.MenuOpen) Seconds += Time.unscaledDeltaTime;
+            if (Training) return;
 
             if (health.Down || Objectives.Any(o => o.Failed && o.Critical)) End(Outcome.Abgebrochen);
             else if (AllSettled)

@@ -39,6 +39,7 @@ namespace CalmBreach
         VisualElement blind, goggles, lens;
         LoadoutMenu loadout;
         Overview overview;
+        Lesson lesson;
         PauseMenu pause;
         SettingsMenu settings;
         MissionMenu missions;
@@ -169,12 +170,14 @@ namespace CalmBreach
             goalsFade = new Fader(goals, 0.12f);
             focusFade = new Fader(focus);
             healthFade = new Fader(health);
-            tipsFade.Show(TipTime);
+            if (!(onMission && Game.I.mission.Training)) tipsFade.Show(TipTime);
             edge = Ui.Still("screen");
             edge.style.backgroundImage = EdgeTexture();
             playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt);
             overview = onMission ? new Overview(Game.I.mission) : null;
             if (onMission) playing.Add(overview);
+            lesson = onMission && Game.I.mission.Training ? new Lesson(Game.I.mission.tutorial) : null;
+            if (lesson != null) playing.Add(lesson);
 
             arrival = Ui.Still("arrival");
             if (onMission) arrival.Holding(
@@ -183,8 +186,7 @@ namespace CalmBreach
                 Ui.Still("tip arrival__skip").Holding(new KeyCap(Act.Springen), Ui.Text("Überspringen", "text")));
 
             loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
-            pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => SettingsOpen = true,
-                () => { PauseOpen = false; player.StartOver(); }, () => { if (onMission) ToRange(); else Switch(() => MissionsOpen = true); }, Quit, onMission);
+            pause = new PauseMenu(Quit, PauseItems());
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
@@ -199,6 +201,7 @@ namespace CalmBreach
         {
             settings?.Close();
             overview?.Release();
+            lesson?.Release();
             if (player != null && player.health != null) player.health.Hurt -= threats.AddHit;
             if (edgeTexture != null) Destroy(edgeTexture);
             if (lensTexture != null) Destroy(lensTexture);
@@ -234,6 +237,31 @@ namespace CalmBreach
                 }
             edgeTexture.Apply();
             return edgeTexture;
+        }
+
+        (string, string, System.Action, System.Func<SoundBank, AudioClip>)[] PauseItems()
+        {
+            void Reset()
+            {
+                PauseOpen = false;
+                player.StartOver();
+            }
+            (string, string, System.Action, System.Func<SoundBank, AudioClip>)
+                resume = ("weiter", "Weiter", () => PauseOpen = false, s => s.uiBack),
+                gear = ("zur-ausruestung", "Ausrüstung", () => Switch(() => LoadoutOpen = true), s => s.uiTab),
+                options = ("einstellungen", "Einstellungen", () => SettingsOpen = true, s => s.uiTab);
+            var mission = Game.I.mission;
+            if (mission == null) return new[]
+            {
+                resume, gear, options, ("zuruecksetzen", "Schießstand zurücksetzen", Reset, s => s.uiConfirm),
+                ("andere-karte", "Einsätze", () => Switch(() => MissionsOpen = true), s => s.uiTab), ("tutorial", "Tutorial", Tutorial.Play, s => s.uiTab)
+            };
+            if (mission.Training) return new[]
+            {
+                resume, ("ueberspringen", "Schritt überspringen", () => { PauseOpen = false; mission.tutorial.Skip(); }, s => s.uiConfirm), options,
+                ("zuruecksetzen", "Tutorial neu starten", Reset, s => s.uiConfirm), ("andere-karte", "Zum Schießstand", () => Tutorial.Leave(false), s => s.uiTab)
+            };
+            return new[] { resume, gear, options, ("zuruecksetzen", "Einsatz neu starten", Reset, s => s.uiConfirm), ("andere-karte", "Zum Schießstand", ToRange, s => s.uiTab) };
         }
 
         static void ToRange() => UnityEngine.SceneManagement.SceneManager.LoadScene(Game.RangeScene);
@@ -306,8 +334,9 @@ namespace CalmBreach
             {
                 overview.Refresh(menu ? 0f : dt);
                 // Beides steht an derselben Stelle.
-                goals.visible = overview.Alpha <= 0f;
+                goals.visible = overview.Alpha <= 0f && lesson == null;
             }
+            if (!hidden) lesson?.Refresh(dt);
             if (!MenuOpen && !arriving)
             {
                 tipsFade.Update(dt);

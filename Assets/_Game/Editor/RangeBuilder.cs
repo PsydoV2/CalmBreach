@@ -15,7 +15,7 @@ namespace CalmBreach.EditorTools
     {
         public const string ScenePath = "Assets/_Game/Scenes/Schiessstand.unity";
         /// <summary>Der Schießstand steht vorn, denn die erste Szene startet mit dem Spiel.</summary>
-        public static readonly string[] Scenes = { ScenePath, HousePath, HotelPath, OfficePath, WarehousePath };
+        public static readonly string[] Scenes = { ScenePath, HousePath, HotelPath, OfficePath, WarehousePath, TutorialPath };
         const string GamePrefab = "Assets/_Game/Prefabs/Spiel.prefab";
         const string Data = "Assets/_Game/Data";
         const string Prefabs = "Assets/_Game/Prefabs";

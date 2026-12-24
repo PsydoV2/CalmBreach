@@ -65,6 +65,11 @@ namespace CalmBreach
                 Mission.OpenLoadout = false;
                 hud.LoadoutOpen = true;
             }
+            if (Tutorial.OpenMissions)
+            {
+                Tutorial.OpenMissions = false;
+                hud.MissionsOpen = true;
+            }
             bool wasOpen = MenuOpen;
             if (!Keys.Listening) ToggleMenus(hud);
             hud.Navigate(input);
@@ -138,7 +143,7 @@ namespace CalmBreach
             if (input.Focus.WasPressedThisFrame()) Game.I.clock.ToggleFocus();
             // Ebenso geht Benutzen dem Nachladen vor, wenn beides auf einem Knopf liegt und etwas in Reichweite ist.
             if (input.Reload.WasPressedThisFrame() && !(GameInput.Doubles(input.Reload, input.Bash) && (interaction.Hint != null || item == arsenal.shield))) item.Reload();
-            if (input.ResetTargets.WasPressedThisFrame()) StartOver();
+            if (input.ResetTargets.WasPressedThisFrame() && !(Game.I.mission != null && Game.I.mission.Training)) StartOver();
         }
 
         void TurnHead(float drag)
@@ -219,13 +224,16 @@ namespace CalmBreach
                 if (back) hud.SettingsOpen = false;
                 return;
             }
+            var mission = Game.I.mission;
+            bool training = mission != null && mission.Training;
+            if (training && mission.tutorial.Over && input.Missions.WasPressedThisFrame() && !MenuOpen) Tutorial.Leave(true);
             if (input.Missions.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen) hud.MissionsOpen = !hud.MissionsOpen;
             if (hud.MissionsOpen)
             {
                 if (back) hud.MissionsOpen = false;
                 return;
             }
-            if (input.Loadout.WasPressedThisFrame() && !hud.Typing && !hud.PauseOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
+            if (input.Loadout.WasPressedThisFrame() && !training && !hud.Typing && !hud.PauseOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
             if (!back) return;
             if (hud.LoadoutOpen) hud.LoadoutOpen = false;
             else hud.PauseOpen = !hud.PauseOpen;

@@ -17,7 +17,7 @@ namespace CalmBreach
             }),
             ("Allgemein", new[]
             {
-                (new[] { Act.Einsätze }, "Einsätze (Schießstand)"), (new[] { Act.Ausrüstung }, "Ausrüstung"), (new[] { Act.Übersicht }, "Übersicht im Einsatz"), (new[] { Act.Neustart }, "Neu starten"), (new[] { Act.Pause }, "Pause")
+                (new[] { Act.Einsätze }, "Einsätze (Schießstand)"), (new[] { Act.Ausrüstung }, "Ausrüstung"), (new[] { Act.Übersicht }, "Übersicht"), (new[] { Act.Neustart }, "Neu starten"), (new[] { Act.Pause }, "Pause")
             })
         };
 
@@ -34,7 +34,8 @@ namespace CalmBreach
             })
         };
 
-        public PauseMenu(Action resume, Action loadout, Action settings, Action reset, Action leave, Action quit, bool onMission)
+        /// <summary>items: Name, Beschriftung, Aktion und Ton der Einträge über "Beenden".</summary>
+        public PauseMenu(Action quit, params (string id, string text, Action action, Func<SoundBank, AudioClip> sound)[] items)
         {
             name = "pause";
             this.With("screen fade pause");
@@ -46,11 +47,7 @@ namespace CalmBreach
                 button.name = id;
                 menu.Add(button);
             }
-            Item("weiter", "Weiter", resume, s => s.uiBack);
-            Item("zur-ausruestung", "Ausrüstung", loadout, s => s.uiTab);
-            Item("einstellungen", "Einstellungen", settings, s => s.uiTab);
-            Item("zuruecksetzen", onMission ? "Einsatz neu starten" : "Schießstand zurücksetzen", reset, s => s.uiConfirm);
-            Item("andere-karte", onMission ? "Zum Schießstand" : "Einsätze", leave, s => s.uiTab);
+            foreach (var (id, text, action, sound) in items) Item(id, text, action, sound);
             menu.Add(Ui.Still("grow"));
             Item("beenden", "Beenden", quit);
             Add(menu);

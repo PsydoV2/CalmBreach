@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CalmBreach
+{
+    /// <summary>Was die Einweisung zeigt, in der Reihenfolge des Rundgangs.</summary>
+    public sealed partial class Tutorial
+    {
+        /// <summary>Räume im Rundgang, passend zu rooms.</summary>
+        public enum Place { Schießbahn, Türen, Granaten, Dunkel, Festnahme, Geisel, Zugriff }
+
+        const int Suspect = 0, Guard = 1; // Plätze in mission.enemies
+
+        PlayerController Player => mission.player;
+        Arsenal Arsenal => mission.player.arsenal;
+        Hostage Hostage => mission.hostages[0];
+
+        Enemy suspectModel;
+        int fallen, fallenInFocus;
+        bool shotThrough;
+        float replaceAt;
+
+        static Line Do(Act key, string text, Func<bool> check) => Do(new[] { key }, () => text, check);
+        static Line Do(Act[] keys, Func<string> text, Func<bool> check) => new Line { Keys = keys, Text = text, Check = check };
+
+        /// <summary>Erst erfüllt, wenn etwas zusammengenommen so viele Sekunden lang so war.</summary>
+        static Func<bool> For(float seconds, Func<bool> state)
+        {
+            float held = 0f;
+            return () =>
+            {
+                if (state()) held += Time.unscaledDeltaTime;
+                return held >= seconds;
+            };
+        }
+
+        float Pace => Vector3.ProjectOnPlane(Player.motor.Velocity, Vector3.up).magnitude;
+        Rect At(Place place) => rooms[(int)place];
+
+        List<Step> Plan()
+        {
+            foreach (var dummy in lane.members) dummy.Died += _ =>
+            {
+                fallen++;
+                if (Game.I.clock.FocusOn) fallenInFocus++;
+            };
+            void Pierced(TargetDummy _) => shotThrough |= Player.transform.position.z < At(Place.Türen).yMax;
+            foreach (var dummy in behind.members)
+            {
+                dummy.Hurt += Pierced;
+                dummy.Died += Pierced;
+            }
+            Hostage.dummy.Hurt += _ => Warn("Vorsicht, nicht auf die Geisel schießen.");
+            suspectModel = mission.enemies[Suspect];
+
+            var plan = new List<Step>
+            {
+                new Step
+                {
+                    Title = "Bewegen",
+                    Note = () => Keys.PadUsed ? "Mit dem rechten Stick siehst du dich um." : "Mit der Maus siehst du dich um.",
+                    Lines = new[]
+                    {
+                        Do(new[] { Act.Vorwärts, Act.Links, Act.Rückwärts, Act.Rechts }, () => "Gehen", For(1.2f, () => Pace > 0.8f)),
+                        Do(Act.Sprinten, "Beim Gehen: rennen", For(0.8f, () => Player.motor.Sprinting))
+                    }
+                },
+                new Step
+                {
+                    Title = "Haltung",
+                    Note = () => "Geduckt und liegend fällst du später auf und schießt ruhiger. Schleichend hört dich kaum jemand.",
+                    Lines = new[]
+                    {
+                        Do(Act.Ducken, "Ducken", () => Player.motor.Stance == Stance.Geduckt),
+                        Do(new[] { Act.Hinlegen }, () => Keys.Name(Act.Hinlegen) == Keys.Name(Act.Ducken) ? "Halten: hinlegen" : "Hinlegen", () => Player.motor.Stance == Stance.Liegend),
+                        Do(Act.Schleichen, "Halten: schleichen", For(0.8f, () => Player.motor.Sneaking && Pace > 0.3f))
+                    }
+                },
+                new Step
+                {
+                    Title = "Lehnen",
+                    Note = () => "So siehst du um eine Ecke und zeigst kaum etwas von dir.",
+                    Lines = new[]
+                    {
+                        Do(Act.LehnenLinks, "Nach links lehnen", () => Player.look.Lean < -0.6f),
+                        Do(Act.LehnenRechts, "Nach rechts lehnen", () => Player.look.Lean > 0.6f)
+                    }
+                },
+                new Step
+                {
+                    Title = "Türen",
+                    Note = () => "Antippen öffnet leise. Halten tritt sie ein, das ist laut, dafür taumelt, wer dicht dahinter steht.",
+                    Lines = new[] { Do(Act.Benutzen, "Haustür öffnen", () => front.Open) }
+                },
+                new Step
+                {
+                    Title = "Schießen",
+                    Note = () => "Ein bis drei Treffer reichen, am Kopf genügt meist einer.",
+                    Room = At(Place.Schießbahn),
+                    Way = "Geh hinein.",
+                    Arrive = () => fallen = 0,
+                    Lines = new[]
+                    {
+                        Do(Act.Zielen, "Zielen", For(0.3f, () => Arsenal.AimBlend > 0.8f)),
+                        Do(new[] { Act.Schießen }, () => $"Zwei Puppen umlegen, {Mathf.Min(2, fallen)} von 2", () => fallen >= 2),
+                        Do(Act.Nachladen, "Nachladen", () => Arsenal.Current.Gun is Weapon gun && gun.Reloading)
+                    }
+                },
+                new Step
+                {
+                    Title = "Fokus",
+                    Note = () => "Um dich herum wird alles langsam. Jeder Ausgeschaltete lädt ihn wieder auf.",
+                    Begin = () => { lane.ResetAll(); fallenInFocus = 0; },
+                    Tick = () =>
+                    {
+                        // Beim Üben geht er nie aus.
+                        if (!Game.I.clock.FocusOn) Game.I.clock.AddCharge(1f);
+                    },
+                    Lines = new[]
+                    {
+                        Do(Act.Fokus, "Fokus einschalten", () => Game.I.clock.FocusOn),
+                        Do(Act.Schießen, "Im Fokus eine Puppe umlegen", () => fallenInFocus > 0)
+                    }
+                },
+                new Step
+                {
+                    Title = "Waffen wechseln",
+                    Note = () => "Die Pistole ist schneller gezogen als das Gewehr nachgeladen. Welches Spezialgerät du mitnimmst, bestimmst du vor dem Einsatz.",
+                    Lines = Weapons(),
+                    End = () => gates[0].Sink()
+                },
+                new Step
+                {
+                    Title = "Türkamera",
+                    Note = () => "Vor jeder geschlossenen Tür kannst du nachsehen, wer dahinter steht. " + (Keys.PadUsed ? "Der rechte Stick" : "Die Maus") + " dreht das Bild.",
+                    Room = At(Place.Türen),
+                    Lines = new[] { Do(Act.Türkamera, "Vor der Tür halten: durchsehen", For(0.7f, () => DoorCamera.Reached > 0.9f || inner.Breached)) }
+                },
+                new Step
+                {
+                    Title = "Durch Wände schießen",
+                    Note = () => "Türen und dünne Innenwände halten keine Kugel auf. Das gilt auch für die der Gegner.",
+                    Lines = new[] { Do(Act.Schießen, "Durch die Tür eine Puppe treffen", () => shotThrough) }
+                },
+                new Step
+                {
+                    Title = "Eintreten",
+                    Note = () => "Aus dem Rennen genügt antippen.",
+                    Lines = new[] { Do(new[] { Act.Benutzen }, () => inner.Open && !inner.Breached ? "Tür erst schließen, dann halten" : "Halten: Tür eintreten", () => inner.Breached) },
+                    End = () => gates[1].Sink()
+                },
+                new Step
+                {
+                    Title = "Granaten",
+                    Note = () => "Drücken holt sie hervor, loslassen wirft. Blend blendet auch dich, Rauch nimmt allen die Sicht, Splitter reißt dünne Wände auf.",
+                    Room = At(Place.Granaten),
+                    Arrive = () => Arsenal.grenades.Refill(1, 1, 1),
+                    Lines = new[]
+                    {
+                        Do(Act.Blend, "Blendgranate werfen", () => Arsenal.grenades.Left(GrenadeKind.Blend) == 0),
+                        Do(Act.Rauch, "Rauchgranate werfen", () => Arsenal.grenades.Left(GrenadeKind.Rauch) == 0),
+                        Do(Act.Splitter, "Splittergranate werfen", () => Arsenal.grenades.Left(GrenadeKind.Splitter) == 0)
+                    },
+                    End = () => gates[2].Sink()
+                },
+                new Step
+                {
+                    Title = "Im Dunkeln",
+                    Note = () => "Nachts ist in jedem Einsatz der Strom weg. Dein Licht zeigt dir den Weg und den Gegnern dich, das Nachtsichtgerät verrät niemanden.",
+                    Room = At(Place.Dunkel),
+                    Arrive = () => { Power(false); Douse(); },
+                    Lines = new[]
+                    {
+                        Do(Act.Licht, "Licht an der Waffe", For(0.5f, () => mission.Shining)),
+                        Do(Act.Nachtsicht, "Nachtsichtgerät", For(0.8f, () => Game.I.nightVision.On))
+                    },
+                    End = () =>
+                    {
+                        Power(true);
+                        if (Game.I.nightVision.On) Game.I.nightVision.Toggle();
+                        gates[3].Sink();
+                    }
+                },
+                new Step
+                {
+                    Title = "Festnehmen",
+                    Note = () => "Wer ruhig ins Visier genommen wird, gibt oft auf. Zielpersonen brauchst du lebend.",
+                    Room = At(Place.Festnahme),
+                    Begin = () => Wake(Suspect),
+                    Tick = WatchSuspect,
+                    Skip = () => { mission.enemies[Suspect].Surrender(); mission.enemies[Suspect].Arrest(); },
+                    Lines = new[]
+                    {
+                        Do(Act.Zielen, "Auf ihn zielen, nicht schießen", () => mission.enemies[Suspect].Alive && mission.enemies[Suspect].Surrendered),
+                        Do(Act.Benutzen, "Halten: festnehmen", () => mission.enemies[Suspect].Alive && mission.enemies[Suspect].Arrested)
+                    }
+                },
+                new Step
+                {
+                    Title = "Übersicht",
+                    Note = () => "Zeigt im Einsatz jederzeit, wie viele Geiseln, Gegner und Ziele noch offen sind.",
+                    Lines = new[] { Do(Act.Übersicht, "Ansehen, was noch fehlt", For(0.8f, () => Game.I.hud.OverviewAlpha > 0.8f)) },
+                    End = () => gates[4].Sink()
+                },
+                new Step
+                {
+                    Title = "Geiseln",
+                    Note = () => "Befreit folgen sie dir. Schick sie nicht ins Feuer: Lass sie warten, bis der Weg frei ist.",
+                    Room = At(Place.Geisel),
+                    Skip = () => Hostage.Untie(10f),
+                    Lines = new[]
+                    {
+                        Do(Act.Benutzen, "Halten: Geisel befreien", () => Hostage.Free),
+                        Do(Act.Benutzen, "Antippen: warten lassen", () => Hostage.escort.Waiting)
+                    }
+                },
+                new Step
+                {
+                    Title = "Zugriff",
+                    Note = () => "Hinter der Tür steht ein Gegner. Er ruft, bevor er schießt. Wirst du getroffen, geh in Deckung, dort erholst du dich von allein.",
+                    Begin = () =>
+                    {
+                        Arsenal.Refill();
+                        Wake(Guard);
+                        gates[5].Sink();
+                    },
+                    Tick = () => mission.enemies[Guard].Nerve = 5f, // hier wird gekämpft
+                    Skip = () => { mission.enemies[Guard].Surrender(); mission.enemies[Guard].Arrest(); },
+                    Lines = new[] { Do(Act.Schießen, "Gegner ausschalten", () => !mission.enemies[Guard].Alive || mission.enemies[Guard].Surrendered) },
+                    End = () => gates[6].Sink()
+                },
+                new Step
+                {
+                    Title = "Ziele",
+                    Note = () => "Manche Einsätze haben eigene Ziele. Kämpft niemand mehr, gehen befreite Geiseln allein hinaus.",
+                    Room = At(Place.Zugriff),
+                    Way = "Geh in den letzten Raum.",
+                    Lines = new[]
+                    {
+                        Do(Act.Benutzen, "Halten: Beweise sichern", () => Settled<EvidenceGoal>()),
+                        Do(Act.Benutzen, "Halten: Bombe entschärfen", () => Settled<Bomb>())
+                    }
+                },
+                new Step
+                {
+                    Title = "Bereit für den Einsatz",
+                    Note = () => "Im Schießstand wählst du Einsatz und Ausrüstung und kannst üben, so lange du willst. Alle Tasten stehen in der Pause unter {Pause}.",
+                    Begin = Remember,
+                    Lines = new[] { Do(new[] { Act.Einsätze }, () => Keys.PadUsed ? "Pause öffnen: zum Schießstand" : "Zum Schießstand, Einsatz wählen", () => false) }
+                }
+            };
+            return plan;
+        }
+
+        Line[] Weapons()
+        {
+            bool pistol = false, special = false;
+            return new[]
+            {
+                Do(Act.Zweitwaffe, "Pistole", () => pistol |= Arsenal.Slot == 1),
+                Do(Act.Spezialgerät, "Spezialgerät", () => special |= Arsenal.Slot == 2),
+                Do(Act.Primärwaffe, "Zurück zum Gewehr", () => pistol && special && Arsenal.Slot == 0)
+            };
+        }
+
+        bool Settled<T>() where T : Objective => Array.Exists(mission.Objectives, o => o is T && o.Done);
+
+        /// <summary>Lampe aus: Bei Tag stört sie, und im Dunkeln soll man sie selbst einschalten.</summary>
+        void Douse()
+        {
+            if (mission.Shining) ((Weapon)Arsenal.Current.Gun).ToggleLight();
+        }
+
+        void Power(bool on)
+        {
+            mission.sky.Apply(on ? Daytime.Abend : Daytime.Nacht, Weather.Klar);
+            Game.I.sound.Play(Game.I.sounds.switchClick, Game.I.feel.volumeMechanics, 0f, null, 0f);
+        }
+
+        /// <summary>Gegner schlafen, bis sie dran sind. So hört niemand das Üben nebenan.</summary>
+        void Wake(int which)
+        {
+            var enemy = mission.enemies[which];
+            // Die Zielperson bleibt als Vorlage liegen, falls sie doch erschossen wird.
+            if (which == Suspect) mission.enemies[which] = enemy = Instantiate(suspectModel, suspectModel.transform.parent);
+            enemy.gameObject.SetActive(true);
+        }
+
+        void WatchSuspect()
+        {
+            var suspect = mission.enemies[Suspect];
+            suspect.Nerve = -1f; // ruhiges Zielen genügt
+            if (suspect.Alive) return;
+            if (replaceAt == 0f)
+            {
+                replaceAt = Time.time + 2.5f;
+                Current.Lines[0].Done = Current.Lines[1].Done = false;
+                Warn("Er wird lebend gebraucht. Gleich noch einmal: nur zielen.");
+            }
+            if (Time.time < replaceAt) return;
+            replaceAt = 0f;
+            Wake(Suspect);
+        }
+    }
+}

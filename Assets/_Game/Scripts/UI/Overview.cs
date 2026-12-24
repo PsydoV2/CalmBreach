@@ -53,7 +53,7 @@ namespace CalmBreach
         }
 
         /// <summary>Weicher dunkler Schein aus der Ecke, damit die Schrift auch vor hellen Wänden zu lesen ist. Kein Kasten.</summary>
-        static Texture2D Shade()
+        internal static Texture2D Shade()
         {
             const int size = 64;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };

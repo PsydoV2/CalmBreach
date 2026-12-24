@@ -83,6 +83,7 @@ namespace CalmBreach.EditorTools
             BuildHotel();
             BuildOffice();
             BuildWarehouse();
+            BuildTutorial();
         }
 
         static void BuildHouse()

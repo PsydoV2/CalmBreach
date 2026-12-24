@@ -104,6 +104,18 @@
 .overview__line--done { opacity: 0.55; }
 .overview__line--done .overview__count { color: var(--cream); }
 
+.lesson { position: absolute; left: 48px; bottom: 40px; width: 560px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75); }
+.lesson__shade { position: absolute; left: -48px; bottom: -40px; right: -160px; top: -110px; scale: 1 -1; }
+.lesson__note { font-size: 20px; margin-bottom: 14px; }
+.lesson__note--warn { color: var(--amber); }
+.lesson__line { flex-direction: row; align-items: center; height: 40px; }
+.lesson__keys { flex-direction: row; min-width: 64px; margin-right: 8px; }
+.lesson__keys .key { margin-right: 6px; }
+.lesson__text { font-size: 21px; }
+.lesson__line--done .lesson__keys, .lesson__line--done .lesson__text { opacity: 0.5; }
+.lesson__tick { width: 18px; height: 16px; margin-left: 12px; color: var(--teal); visibility: hidden; }
+.lesson__line--done .lesson__tick { visibility: visible; }
+
 /* --- Auswertung --- */
 .result { width: 620px; padding: 60px 56px 44px 64px; background-color: var(--ink-panel); }
 .result__title { margin-bottom: 4px; }

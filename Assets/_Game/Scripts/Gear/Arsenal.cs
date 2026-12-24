@@ -43,7 +43,8 @@ namespace CalmBreach
         {
             foreach (var gun in primaries) gun.Show(false);
             foreach (var item in new HeldItem[] { secondary, shotgun, ram, shield, charge, grenades, outfit }) item.Show(false);
-            Apply(LoadoutStore.Load());
+            var mission = Game.I.mission;
+            Apply(mission != null && mission.Training ? Tutorial.Kit() : LoadoutStore.Load());
         }
 
         public HeldItem ItemIn(int index) => index switch

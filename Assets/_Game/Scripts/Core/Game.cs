@@ -22,11 +22,17 @@ namespace CalmBreach
         /// <summary>Hier beginnt das Spiel, von hier geht es in die Einsätze.</summary>
         public const string RangeScene = "Schiessstand";
         public const string HouseScene = "Haus", HotelScene = "Hotel", OfficeScene = "Buero", WarehouseScene = "Lagerhalle";
+        /// <summary>Das Übungshaus der Einweisung.</summary>
+        public const string TutorialScene = "Uebungshaus";
 
         void Awake()
         {
             I = this;
             Settings.Load(feel);
+            if (mission != null || Tutorial.Seen) return;
+            // Allererster Start: erst die Einweisung. Das eine Bild bis dahin bleibt dunkel.
+            look.cam.enabled = false;
+            Tutorial.Play();
         }
 
         void OnDestroy()

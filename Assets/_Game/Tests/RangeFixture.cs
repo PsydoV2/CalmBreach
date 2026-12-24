@@ -16,6 +16,8 @@ namespace CalmBreach.Tests
         protected PlayerLook Look;
         protected TargetGroup[] Groups;
         protected virtual string Scene => Game.RangeScene;
+        /// <summary>Spielt zum allerersten Mal.</summary>
+        protected virtual bool Newcomer => false;
         string savedFeel;
 
         [UnitySetUp]
@@ -26,9 +28,12 @@ namespace CalmBreach.Tests
             LoadoutStore.FileName = $"loadout-test-{run}.json";
             Settings.File.Name = $"einstellungen-test-{run}.json";
             Records.File.Name = $"bestwerte-test-{run}.json";
+            Tutorial.File.Name = $"tutorial-test-{run}.json";
             LoadoutStore.Delete();
             Settings.File.Delete();
             Records.File.Delete();
+            if (Newcomer) Tutorial.File.Delete();
+            else Tutorial.Remember();
             Keys.PadUsed = false;
             yield return SceneManager.LoadSceneAsync(Scene);
             yield return null;
@@ -67,6 +72,8 @@ namespace CalmBreach.Tests
             Settings.File.Name = Settings.File.Standard;
             Records.File.Delete();
             Records.File.Name = Records.File.Standard;
+            Tutorial.File.Delete();
+            Tutorial.File.Name = Tutorial.File.Standard;
         }
 
         protected static Hitbox Bone(TargetDummy dummy, string name) => dummy.bones.First(b => b.name == name);
