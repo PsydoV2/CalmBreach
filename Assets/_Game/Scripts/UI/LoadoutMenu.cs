@@ -14,11 +14,11 @@ namespace CalmBreach
     {
         static readonly (GrenadeKit kit, string title, string text)[] Kits =
         {
-            (GrenadeKit.Gemischt, "Gemischt", "2 Splitter und 1 Blend. Für alles etwas dabei."),
-            (GrenadeKit.Splitter, "Splittergranaten", "3 Stück. Wirft um, reißt Türen und Trockenbau auf."),
-            (GrenadeKit.Blend, "Blendgranaten", "3 Stück. Wer hinsieht, taumelt ein paar Sekunden."),
-            (GrenadeKit.Rauch, "Rauch und Blend", "2 Rauch und 1 Blend. Im Rauch verliert dich jeder."),
-            (GrenadeKit.Vielseitig, "Von jedem eine", "Je 1 Splitter, Blend und Rauch.")
+            (GrenadeKit.Gemischt, "Gemischt", "5 Splitter und 3 Blend. Für alles etwas dabei."),
+            (GrenadeKit.Splitter, "Splittergranaten", "8 Stück. Treibt Gegner aus der Deckung."),
+            (GrenadeKit.Blend, "Blendgranaten", "8 Stück. Wer hinsieht, taumelt ein paar Sekunden."),
+            (GrenadeKit.Rauch, "Rauch und Blend", "4 Rauch und 4 Blend. Im Rauch verliert dich jeder."),
+            (GrenadeKit.Vielseitig, "Von jedem etwas", "3 Splitter, 3 Blend und 2 Rauch.")
         };
 
         static readonly (SpecialKind kind, string text)[] Specials =
@@ -152,8 +152,8 @@ namespace CalmBreach
         Texture2D[] KitIcons(GrenadeKit kit)
         {
             var hand = arsenal.grenades;
-            return Enumerable.Repeat(hand.fragIcon, Gear.Count(kit, GrenadeKind.Splitter)).Concat(Enumerable.Repeat(hand.flashIcon, Gear.Count(kit, GrenadeKind.Blend)))
-                .Concat(Enumerable.Repeat(hand.smokeIcon, Gear.Count(kit, GrenadeKind.Rauch))).ToArray();
+            var icons = new[] { hand.fragIcon, hand.flashIcon, hand.smokeIcon };
+            return icons.Where((_, i) => Gear.Count(kit, (GrenadeKind)i) > 0).ToArray();
         }
 
         void RefreshPicks()

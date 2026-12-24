@@ -178,8 +178,8 @@ namespace CalmBreach.Tests
         {
             Arsenal.Loadout.grenades = GrenadeKit.Rauch;
             Arsenal.Apply(Arsenal.Loadout);
-            Assert.AreEqual(2, Arsenal.grenades.Smokes);
-            Assert.AreEqual(1, Arsenal.grenades.Flashes);
+            Assert.AreEqual(4, Arsenal.grenades.Smokes);
+            Assert.AreEqual(4, Arsenal.grenades.Flashes);
             Assert.AreEqual(0, Arsenal.grenades.Frags);
             var target = Groups[0].members[1];
             Stand(new Vector3(-2.4f, 0.05f, 4.5f), target.transform.position + Vector3.up * 0.6f);
@@ -189,7 +189,7 @@ namespace CalmBreach.Tests
             float end = Time.time + 5f;
             while (SmokeCloud.All.Count == 0 && Time.time < end) yield return null;
             Assert.AreEqual(1, SmokeCloud.All.Count, "zündet");
-            Assert.AreEqual(1, Arsenal.grenades.Smokes);
+            Assert.AreEqual(3, Arsenal.grenades.Smokes);
             var cloud = SmokeCloud.All[0];
             var can = cloud.transform.position;
             yield return new WaitForSeconds(0.4f);
@@ -422,9 +422,9 @@ namespace CalmBreach.Tests
                 Look.LookAt(new Vector3(0f, 1.5f, 2f));
                 yield return Hold(0.4f, Key.H);
                 Assert.IsTrue(Arsenal.grenades.Busy);
-                Assert.AreEqual(2, Arsenal.grenades.Smokes);
+                Assert.AreEqual(4, Arsenal.grenades.Smokes);
                 yield return Hold(0.6f);
-                Assert.AreEqual(1, Arsenal.grenades.Smokes);
+                Assert.AreEqual(3, Arsenal.grenades.Smokes);
             }
             finally
             {

@@ -160,7 +160,7 @@ namespace CalmBreach
                 new Step
                 {
                     Title = "Granaten",
-                    Note = () => "Drücken holt sie hervor, loslassen wirft. Blend blendet auch dich, Rauch nimmt allen die Sicht, Splitter reißt dünne Wände auf.",
+                    Note = () => "Drücken holt sie hervor, loslassen wirft. Blend blendet auch dich, Rauch nimmt allen die Sicht, Splitter reißt dünne Wände auf. Vor beiden, Blend und Splitter, rennen Gegner aus ihrer Deckung.",
                     Room = At(Place.Granaten),
                     Arrive = () => Arsenal.grenades.Refill(1, 1, 1),
                     Lines = new[]

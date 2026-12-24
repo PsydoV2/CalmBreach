@@ -93,11 +93,11 @@ namespace CalmBreach
         {
             var (frags, flashes, smokes) = kit switch
             {
-                GrenadeKit.Splitter => (3, 0, 0),
-                GrenadeKit.Blend => (0, 3, 0),
-                GrenadeKit.Rauch => (0, 1, 2),
-                GrenadeKit.Vielseitig => (1, 1, 1),
-                _ => (2, 1, 0)
+                GrenadeKit.Splitter => (8, 0, 0),
+                GrenadeKit.Blend => (0, 8, 0),
+                GrenadeKit.Rauch => (0, 4, 4),
+                GrenadeKit.Vielseitig => (3, 3, 2),
+                _ => (5, 3, 0)
             };
             return kind == GrenadeKind.Splitter ? frags : kind == GrenadeKind.Blend ? flashes : smokes;
         }

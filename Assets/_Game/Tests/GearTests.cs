@@ -264,7 +264,7 @@ namespace CalmBreach.Tests
             Assert.IsFalse(hud.MenuOpen);
 
             Assert.AreEqual(45, Weapon.Ammo);
-            Assert.AreEqual(3, Arsenal.grenades.Flashes);
+            Assert.AreEqual(8, Arsenal.grenades.Flashes);
             Assert.AreEqual(0, Arsenal.grenades.Frags);
             var saved = LoadoutStore.Load();
             CollectionAssert.IsSubsetOf(new[] { "Zielfernrohr", "Magazin 45" }, saved.primaryParts);
