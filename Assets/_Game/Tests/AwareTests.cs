@@ -170,7 +170,7 @@ namespace CalmBreach.Tests
             friend.Post(new Vector3(-3f, 0f, 6.3f), 0f);
             friend.patrol = new Transform[0];
             enemy.enabled = false;
-            Fell(friend.dummy);
+            Fell(friend.dummy, Vector3.left); // in den Raum, sonst rutscht er manchmal in den Flur
             yield return new WaitForSeconds(1.5f);
             Assert.AreEqual(Mood.Ruhig, enemy.Mood, "hat es nicht gesehen");
             enemy.enabled = true;

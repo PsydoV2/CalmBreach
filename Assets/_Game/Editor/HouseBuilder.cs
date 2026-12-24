@@ -722,6 +722,7 @@ namespace CalmBreach.EditorTools
             Physics.SyncTransforms();
             var holder = Object.FindAnyObjectByType<NavMeshHolder>();
             var ignored = Object.FindObjectsByType<Door>().Select(d => new NavMeshBuildMarkup { root = d.transform, ignoreFromBuild = true }).ToList();
+            ignored.AddRange(Object.FindObjectsByType<GlassWall>().Select(g => new NavMeshBuildMarkup { root = g.transform, ignoreFromBuild = true }));
             var bounds = new Bounds(inside.center, inside.size + new Vector3(1f, 0.4f, 1f));
             bounds.Encapsulate(start + new Vector3(0f, -0.2f, -3.2f));
             var sources = new List<NavMeshBuildSource>();

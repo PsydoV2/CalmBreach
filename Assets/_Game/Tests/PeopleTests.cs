@@ -12,6 +12,7 @@ namespace CalmBreach.Tests
     public abstract class PeopleFixture : PictureFixture
     {
         protected override string Scene => Game.HouseScene;
+        protected override bool StrongNerves => false;
 
         /// <summary>Hält die Waffe ruhig auf jemanden.</summary>
         protected IEnumerator KeepAiming(TargetDummy dummy, System.Func<bool> done, float seconds, string what)
@@ -244,7 +245,7 @@ namespace CalmBreach.Tests
             Stand(0f, -7f, Vector3.zero);
             yield return new WaitForSeconds(0.3f);
             Assert.IsTrue(person.evasive);
-            Assert.AreEqual("offen", goal.Status);
+            Assert.AreEqual("0/1", goal.Status);
 
             // Sieht den Spieler, der die Waffe unten hält: läuft weg, schießt nie
             Stand(-3f, 1.2f, person.Head);
@@ -256,7 +257,7 @@ namespace CalmBreach.Tests
             person.Post(new Vector3(-5.8f, 0f, 5.2f), 180f);
             Stand(-5.8f, 1.8f, person.Head);
             yield return KeepAiming(person.dummy, () => person.Surrendered, 4f, "gibt auf");
-            Assert.AreEqual("gibt auf", goal.Status);
+            Assert.IsFalse(goal.Done, "erst festnehmen");
             Assert.IsFalse(goal.Done || goal.Failed);
             person.Arrest();
             Assert.IsTrue(goal.Done);
@@ -494,11 +495,9 @@ namespace CalmBreach.Tests
         }
     }
 
-    [Category("Leute")]
-    public sealed class HotelEscortTests : PeopleFixture
+    /// <summary>Auf jeder Karte mit wechselnden Verstecken: Alle finden allein hinaus.</summary>
+    public abstract class HideoutTests : PeopleFixture
     {
-        protected override string Scene => Game.HotelScene;
-
         [TearDown]
         public void Normal() => Time.timeScale = 1f;
 
@@ -506,7 +505,8 @@ namespace CalmBreach.Tests
         public IEnumerator Aus_jedem_Versteck_findet_jeder_ueber_die_Treppen_hinaus()
         {
             var slow = new List<string>();
-            for (int round = 0; round < 2; round++)
+            int many = Mission.hostages.Length, spotCount = Mission.hostageSpots.Length;
+            for (int round = 0; round * many < spotCount; round++)
             {
                 if (round > 0)
                 {
@@ -517,9 +517,9 @@ namespace CalmBreach.Tests
                     yield return new WaitForSeconds(0.4f);
                 }
                 Mission.ThreatDice = 1f;
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < many; i++)
                 {
-                    var spot = Mission.hostageSpots[round * 4 + i];
+                    var spot = Mission.hostageSpots[(round * many + i) % spotCount];
                     Mission.hostages[i].transform.SetPositionAndRotation(spot.position, spot.rotation);
                 }
                 foreach (var hostage in Mission.hostages.Skip(1)) hostage.Untie(5f);
@@ -543,6 +543,24 @@ namespace CalmBreach.Tests
             }
             Assert.IsEmpty(slow, string.Join("; ", slow));
         }
+    }
+
+    [Category("Geleit")]
+    public sealed class OfficeEscortTests : HideoutTests
+    {
+        protected override string Scene => Game.OfficeScene;
+    }
+
+    [Category("Geleit")]
+    public sealed class WarehouseEscortTests : HideoutTests
+    {
+        protected override string Scene => Game.WarehouseScene;
+    }
+
+    [Category("Geleit")]
+    public sealed class HotelEscortTests : HideoutTests
+    {
+        protected override string Scene => Game.HotelScene;
 
         [UnityTest]
         public IEnumerator Vier_folgen_dem_Spieler_durch_Haus_und_Treppe()

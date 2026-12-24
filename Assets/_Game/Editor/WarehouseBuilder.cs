@@ -18,7 +18,7 @@ namespace CalmBreach.EditorTools
         const float RoomsFront = 20.6f, UpperFront = 22.2f, DeckEast = 3.5f, StegWidth = 1.5f;
         const float GateHeight = 2.7f, DockEdge = 22.2f, PitDepth = 1.1f;
 
-        static Material brick, brickLight, brickDark, concrete, concreteLight, concreteDark, asphalt, paintWhite, steel, cladding, shedRoof, kraft, kraftDark, foil, sack;
+        static Material brick, brickLight, brickDark, concrete, concreteLight, concreteDark, yardAsphalt, paintWhite, steel, cladding, shedRoof, kraft, kraftDark, foil, sack;
 
         static void WarehouseMaterials()
         {
@@ -28,7 +28,7 @@ namespace CalmBreach.EditorTools
             concrete = Palette.Lit("Beton", Palette.Hex("A89B8A"), 0.18f);
             concreteLight = Palette.Lit("Beton hell", Palette.Hex("B5A896"), 0.18f);
             concreteDark = Palette.Lit("Beton dunkel", Palette.Hex("8F8375"), 0.12f);
-            asphalt = Palette.Lit("Asphalt", Palette.Hex("6F6862"), 0.05f);
+            yardAsphalt = Palette.Lit("Asphalt Hafen", Palette.Hex("6F6862"), 0.05f);
             paintWhite = Palette.Lit("Markierung", Palette.Hex("E9DFC9"), 0.05f);
             steel = Palette.Lit("Stahlbau", Palette.Hex("4C6C6C"), 0.3f);
             cladding = Palette.Lit("Trapezblech", Palette.Hex("D8C4A0"), 0.12f);

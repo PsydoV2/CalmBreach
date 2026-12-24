@@ -49,9 +49,9 @@ namespace CalmBreach
         public bool Alive { get; private set; } = true;
         public float Health => health;
         public bool Stunned => Alive && Time.time < stunnedUntil;
-        /// <summary>Liegt umgeworfen am Boden, lebt aber.</summary>
         /// <summary>Umgeworfen und noch nicht wieder auf den Beinen.</summary>
         public bool Tumbling => Alive && tumble.Active;
+        /// <summary>Liegt umgeworfen am Boden, lebt aber.</summary>
         public bool Floored => Alive && tumble.Down;
 
         void Awake()

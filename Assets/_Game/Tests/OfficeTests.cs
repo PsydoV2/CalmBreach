@@ -74,6 +74,27 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
+        public IEnumerator Einsatz_endet_erst_mit_Beweisen_und_festgenommener_Zielperson()
+        {
+            var target = Object.FindAnyObjectByType<ArrestTarget>();
+            Assert.IsTrue(target.person.evasive);
+            Assert.AreEqual(new[] { "Beweise", "Zielperson" }, Mission.Objectives.Select(o => o.Label).ToArray());
+            foreach (var enemy in Mission.enemies) if (enemy != target.person) Fell(enemy.dummy);
+            foreach (var hostage in Mission.hostages) hostage.Untie(5f);
+            target.person.Surrender();
+            yield return new WaitForSeconds(0.3f);
+            target.person.Arrest();
+            Assert.IsTrue(target.Done);
+            yield return new WaitForSecondsRealtime(2.5f);
+            Assert.AreEqual(Outcome.Offen, Mission.Outcome, "die Beweise fehlen noch");
+            foreach (var piece in Object.FindObjectsByType<Evidence>()) piece.Use(2f);
+            yield return new WaitForSecondsRealtime(2.5f);
+            Assert.AreEqual(Outcome.Geschafft, Mission.Outcome);
+            Assert.IsTrue(Game.I.hud.ResultOpen);
+            Assert.AreEqual(1, Mission.Arrests);
+        }
+
+        [UnityTest]
         public IEnumerator Schuss_zerspringt_die_Glaswand_und_man_geht_hindurch()
         {
             Clear();

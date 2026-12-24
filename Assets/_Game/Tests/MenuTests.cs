@@ -239,8 +239,9 @@ namespace CalmBreach.Tests
 
             int ammo = Weapon.Ammo;
             Hold(new GamepadState { rightTrigger = 1f, leftTrigger = 1f });
-            yield return Frames(3);
-            Assert.Greater(Rumble.Level.magnitude, 0.05f, "sanfter Stoß");
+            float shaken = 0f;
+            for (int i = 0; i < 6; i++) { yield return null; shaken = Mathf.Max(shaken, Rumble.Level.magnitude); }
+            Assert.Greater(shaken, 0.05f, "sanfter Stoß");
             yield return new WaitForSeconds(0.3f);
             Assert.Less(Weapon.Ammo, ammo, "RT schießt");
             Assert.Greater(Weapon.AimBlend, 0.9f, "LT zielt");

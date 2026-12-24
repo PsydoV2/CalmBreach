@@ -36,7 +36,7 @@ namespace CalmBreach
             return true;
         }
 
-        /// <summary>Dasselbe mit einer Schrecksekunde davor.</summary>
+        /// <summary>Wichtiger Ruf mit einer Schrecksekunde davor.</summary>
         public void SayLater(AudioClip[] lines, float delay)
         {
             later = lines;
@@ -46,6 +46,7 @@ namespace CalmBreach
         /// <summary>Wichtiger Ruf: bricht den eigenen Satz ab und wartet nur, bis kein anderer mehr redet.</summary>
         public void Insist(AudioClip[] lines)
         {
+            if (lines == null || lines.Length == 0) return;
             float free = Game.I.mission.VoicesFreeAt;
             if (Speaking) Game.I.mission.VoicesFreeAt = free = Time.time;
             Hush();
@@ -69,8 +70,7 @@ namespace CalmBreach
         public void Update()
         {
             if (later == null || Time.time < laterAt) return;
-            Say(later);
-            later = null;
+            Insist(later);
         }
 
         void Speak(AudioClip line, float volume)

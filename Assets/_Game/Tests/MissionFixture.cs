@@ -15,12 +15,16 @@ namespace CalmBreach.Tests
         protected static GameFeelConfig Feel => Game.I.feel;
         protected PlayerHealth Health => Player.health;
 
+        /// <summary>Gegner haben starke Nerven und geben nicht zufällig mitten im Test auf.</summary>
+        protected virtual bool StrongNerves => true;
+
         /// <summary>Geiselnahmen gibt es nur in Tests, die sie wollen.</summary>
         [UnitySetUp]
         public IEnumerator NoThreat()
         {
-            if (Game.I.mission != null) Mission.ThreatDice = 1f;
-            yield break;
+            if (Game.I.mission == null) yield break;
+            Mission.ThreatDice = 1f;
+            if (StrongNerves) foreach (var enemy in Mission.enemies) enemy.Nerve = 5f;
         }
 
         protected void Stand(float x, float z, Vector3 lookAt, float floor = 0f)
@@ -41,8 +45,8 @@ namespace CalmBreach.Tests
             return enemy;
         }
 
-        protected static void Fell(TargetDummy dummy) =>
-            Bone(dummy, "Brust").TakeHit(new HitInfo { Point = dummy.chest.position, Normal = Vector3.back, Direction = Vector3.forward, Damage = 1000f, ImpactFactor = 1f });
+        protected static void Fell(TargetDummy dummy, Vector3? push = null) =>
+            Bone(dummy, "Brust").TakeHit(new HitInfo { Point = dummy.chest.position, Normal = Vector3.back, Direction = push ?? Vector3.forward, Damage = 1000f, ImpactFactor = 1f });
 
         protected IEnumerator Until(System.Func<bool> done, float seconds, string what)
         {

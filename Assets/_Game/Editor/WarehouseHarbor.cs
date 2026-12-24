@@ -19,9 +19,9 @@ namespace CalmBreach.EditorTools
             const float middle = (PitSouth + PitNorth) * 0.5f, depth = PitNorth - PitSouth, wall = 20.15f;
             Solid(dock, "Rampe", new Vector3(DockEdge - wall, 1.4f, depth), new Vector3((DockEdge + wall) * 0.5f, -0.7f, middle), concreteLight, 0.01f);
             for (int i = 0; i < 40; i++) Bar(dock, "Kantenschutz", new Vector3(0.12f, 0.1f, depth / 40f), new Vector3(DockEdge - 0.05f, -0.045f, PitSouth + (i + 0.5f) * depth / 40f), i % 2 == 0 ? amber : black);
-            Solid(dock, "Grube", new Vector3(PitEast - DockEdge, 0.3f, depth), new Vector3((PitEast + DockEdge) * 0.5f, -PitDepth - 0.15f, middle), asphalt, 0.005f);
+            Solid(dock, "Grube", new Vector3(PitEast - DockEdge, 0.3f, depth), new Vector3((PitEast + DockEdge) * 0.5f, -PitDepth - 0.15f, middle), yardAsphalt, 0.005f);
             float run = PitRamp - PitEast, slope = Mathf.Atan2(PitDepth, run) * Mathf.Rad2Deg;
-            Solid(dock, "Auffahrt", new Vector3(Mathf.Sqrt(run * run + PitDepth * PitDepth), 0.3f, depth), new Vector3((PitEast + PitRamp) * 0.5f, -PitDepth * 0.5f - 0.15f, middle), asphalt, 0.005f, new Vector3(0f, 0f, slope));
+            Solid(dock, "Auffahrt", new Vector3(Mathf.Sqrt(run * run + PitDepth * PitDepth), 0.3f, depth), new Vector3((PitEast + PitRamp) * 0.5f, -PitDepth * 0.5f - 0.15f, middle), yardAsphalt, 0.005f, new Vector3(0f, 0f, slope));
             foreach (float z in new[] { PitSouth + 0.1f, PitNorth - 0.1f })
             {
                 Solid(dock, "Stützmauer", new Vector3(PitRamp - DockEdge, 1.4f, 0.2f), new Vector3((PitRamp + DockEdge) * 0.5f, -0.62f, z), concreteLight, 0.015f);
@@ -98,7 +98,7 @@ namespace CalmBreach.EditorTools
         {
             // Asphalt in Stücken rund um Halle und Grube
             var holes = new[] { new Hole(0f, 40.3f, -0.15f, 28.15f), new Hole((20.15f + PitRamp) * 0.5f, PitRamp - 20.15f, PitSouth, PitNorth) };
-            Carve(QuayWest, YardEast, QuaySouth, YardNorth, holes, (a, b, south, north) => Solid(yard, "Asphalt", new Vector3(b - a, 0.4f, north - south), new Vector3((a + b) * 0.5f, -0.2f, (south + north) * 0.5f), asphalt, 0.001f));
+            Carve(QuayWest, YardEast, QuaySouth, YardNorth, holes, (a, b, south, north) => Solid(yard, "Asphalt", new Vector3(b - a, 0.4f, north - south), new Vector3((a + b) * 0.5f, -0.2f, (south + north) * 0.5f), yardAsphalt, 0.001f));
             var random = new System.Random(12);
             var patch = Palette.Lit("Asphalt geflickt", Palette.Hex("625C57"), 0.04f);
             var worn = Palette.Lit("Asphalt hell", Palette.Hex("7B736B"), 0.05f);
