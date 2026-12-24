@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -7,23 +8,33 @@ namespace CalmBreach
     /// <summary>Pause mit Wegen in alle anderen Menüs und der Tastenübersicht.</summary>
     public sealed class PauseMenu : VisualElement
     {
-        static readonly (string group, (string keys, string what)[] lines)[] Left =
+        static readonly (string group, (Act[] acts, string what)[] lines)[] Left =
         {
             ("Bewegen", new[]
             {
-                ("W A S D", "Laufen"), ("Shift", "Sprinten"), ("Alt", "Halten zum Schleichen"), ("C", "Ducken"), ("X", "Hinlegen"), ("Q E", "Lehnen"), ("Leertaste", "Springen")
+                (new[] { Act.Vorwärts, Act.Links, Act.Rückwärts, Act.Rechts }, "Laufen"), (new[] { Act.Sprinten }, "Sprinten"), (new[] { Act.Schleichen }, "Schleichen"), (new[] { Act.Ducken }, "Ducken"),
+                (new[] { Act.Hinlegen }, "Hinlegen"), (new[] { Act.LehnenLinks, Act.LehnenRechts }, "Lehnen"), (new[] { Act.Springen }, "Springen")
             }),
-            ("Allgemein", new[] { ("M", "Einsätze (Schießstand)"), ("B", "Ausrüstung"), ("Tab", "Spielgefühl"), ("T", "Neu starten"), ("Esc", "Pause") })
+            ("Allgemein", new[]
+            {
+                (new[] { Act.Einsätze }, "Einsätze (Schießstand)"), (new[] { Act.Ausrüstung }, "Ausrüstung"), (new[] { Act.Regler }, "Spielgefühl"), (new[] { Act.Neustart }, "Neu starten"), (new[] { Act.Pause }, "Pause")
+            })
         };
 
-        static readonly (string group, (string keys, string what)[] lines)[] Right =
+        static readonly (string group, (Act[] acts, string what)[] lines)[] Right =
         {
-            ("Kämpfen", new[] { ("Maus L", "Schießen, zustoßen"), ("Maus R", "Zielen"), ("R", "Nachladen"), ("L", "Licht und Laser"), ("N", "Nachtsicht"), ("Mausrad", "Drücken für Fokus") }),
-            ("Taste F", new[] { ("F", "Tür öffnen, Schildstoß"), ("F", "Halten: eintreten, befreien"), ("F", "Einsatztafel lesen") }),
-            ("Ausrüstung", new[] { ("1 2 3", "Waffe wählen"), ("Mausrad", "Waffe wechseln"), ("G", "Splittergranate werfen"), ("V", "Blendgranate werfen") })
+            ("Kämpfen", new[]
+            {
+                (new[] { Act.Schießen }, "Schießen, zustoßen"), (new[] { Act.Zielen }, "Zielen"), (new[] { Act.Nachladen }, "Nachladen"), (new[] { Act.Licht }, "Licht und Laser"), (new[] { Act.Nachtsicht }, "Nachtsicht"), (new[] { Act.Fokus }, "Fokus")
+            }),
+            ("Türen und Menschen", new[] { (new[] { Act.Benutzen }, "Tür öffnen, Tafel lesen"), (new[] { Act.Benutzen }, "Halten: eintreten, befreien"), (new[] { Act.Türkamera }, "Türkamera") }),
+            ("Ausrüstung", new[]
+            {
+                (new[] { Act.Primärwaffe, Act.Zweitwaffe, Act.Spezialgerät }, "Waffe wählen"), (new[] { Act.NächsteWaffe }, "Waffe wechseln"), (new[] { Act.Splitter }, "Splittergranate werfen"), (new[] { Act.Blend }, "Blendgranate werfen"), (new[] { Act.Rauch }, "Rauchgranate werfen")
+            })
         };
 
-        public PauseMenu(Action resume, Action loadout, Action feel, Action reset, Action leave, Action quit, bool onMission)
+        public PauseMenu(Action resume, Action loadout, Action settings, Action feel, Action reset, Action leave, Action quit, bool onMission)
         {
             name = "pause";
             this.With("screen fade pause");
@@ -37,6 +48,7 @@ namespace CalmBreach
             }
             Item("weiter", "Weiter", resume, s => s.uiBack);
             Item("zur-ausruestung", "Ausrüstung", loadout, s => s.uiTab);
+            Item("einstellungen", "Einstellungen", settings, s => s.uiTab);
             Item("zum-spielgefuehl", "Spielgefühl", feel, s => s.uiTab);
             Item("zuruecksetzen", onMission ? "Einsatz neu starten" : "Schießstand zurücksetzen", reset, s => s.uiConfirm);
             Item("andere-karte", onMission ? "Zum Schießstand" : "Einsätze", leave, s => s.uiTab);
@@ -44,20 +56,31 @@ namespace CalmBreach
             Item("beenden", "Beenden", quit);
             Add(menu);
 
-            Add(Ui.Still("controls").Holding(Ui.Text("Steuerung", "heading"), Ui.Still("controls__columns").Holding(Column(Left), Column(Right))));
+            var columns = Ui.Still("controls__columns");
+            Add(Ui.Still("controls").Holding(Ui.Text("Steuerung", "heading"), columns));
+            void Refresh()
+            {
+                columns.Clear();
+                columns.Holding(Column(Left), Column(Right));
+            }
+            RegisterCallback<AttachToPanelEvent>(_ => { Keys.Changed += Refresh; Refresh(); });
+            RegisterCallback<DetachFromPanelEvent>(_ => Keys.Changed -= Refresh);
         }
 
-        static VisualElement Column((string group, (string keys, string what)[] lines)[] groups)
+        static VisualElement Column((string group, (Act[] acts, string what)[] lines)[] groups)
         {
             var column = Ui.Still("controls__column");
             foreach (var (group, lines) in groups)
             {
                 column.Add(Ui.Text(group, "controls__group"));
-                foreach (var (keys, what) in lines)
+                foreach (var (acts, what) in lines)
                 {
+                    // Am Gamepad liegt manches auf demselben Stick oder Knopf.
                     var caps = Ui.Still("controls__keys");
-                    foreach (var key in keys.StartsWith("Maus") ? new[] { keys } : keys.Split(' ')) caps.Add(Ui.Key(key));
-                    column.Add(Ui.Still("controls__line").Holding(caps, Ui.Text(what, "text")));
+                    foreach (var key in acts.Select(Keys.Name).Distinct()) caps.Add(Ui.Key(key));
+                    // Teilen sich Ducken und Hinlegen einen Knopf, legt sich hin, wer ihn hält.
+                    bool held = acts[0] == Act.Hinlegen && Keys.Name(Act.Hinlegen) == Keys.Name(Act.Ducken);
+                    column.Add(Ui.Still("controls__line").Holding(caps, Ui.Text(held ? "Halten: hinlegen" : what, "text")));
                 }
             }
             return column;

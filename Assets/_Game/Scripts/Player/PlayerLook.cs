@@ -67,12 +67,10 @@ namespace CalmBreach
 
         public float Lean => lean;
 
-        public void AddLook(Vector2 mouseDelta)
-        {
-            var feel = Game.I.feel;
-            float aim = Mathf.Lerp(1f, feel.aimSensitivity * arsenal.Zoom, arsenal.AimBlend);
-            pending += mouseDelta * (DegreesPerCount * feel.mouseSensitivity * aim);
-        }
+        public void AddLook(Vector2 mouseDelta) => AddTurn(mouseDelta * (DegreesPerCount * Game.I.feel.mouseSensitivity));
+
+        /// <summary>Drehung in Grad. Beim Zielen wird sie feiner.</summary>
+        public void AddTurn(Vector2 degrees) => pending += degrees * Mathf.Lerp(1f, Game.I.feel.aimSensitivity * arsenal.Zoom, arsenal.AimBlend);
 
         /// <summary>Setzt die Blickrichtung direkt auf einen Punkt.</summary>
         public void LookAt(Vector3 point)

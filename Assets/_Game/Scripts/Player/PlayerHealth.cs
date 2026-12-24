@@ -36,6 +36,7 @@ namespace CalmBreach
             var game = Game.I;
             game.sound.Play(game.sounds.impactBody, game.feel.volumeFeedback * 0.9f, 0.08f, null, 0.2f);
             game.look.Shake(0.28f);
+            Rumble.Pulse(0.4f, 0.1f, 0.2f);
             Hurt?.Invoke(from);
         }
 

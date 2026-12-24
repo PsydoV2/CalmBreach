@@ -175,6 +175,7 @@ namespace CalmBreach
             if (game.mission != null) game.mission.CountShot(best);
 
             look.Kick(Stats.recoil * motor.RecoilFactor);
+            Rumble.Pulse(0.1f, Stats.suppressed ? 0.16f : 0.26f, 0.09f);
             Fired?.Invoke();
         }
 

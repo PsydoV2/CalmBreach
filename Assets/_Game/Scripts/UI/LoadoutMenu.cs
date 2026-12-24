@@ -23,7 +23,7 @@ namespace CalmBreach
         {
             (SpecialKind.Türschrotflinte, "Ein Schuss aufs Schloss aus der Nähe öffnet jede Tür."),
             (SpecialKind.Ramme, "Öffnet Türen, bricht durch Trockenbau, wirft Gegner um."),
-            (SpecialKind.Schild, "Links der Schild, rechts die Pistole. F stößt zu.")
+            (SpecialKind.Schild, "Links der Schild, rechts die Pistole. {Benutzen} stößt zu.")
         };
 
         static readonly (Vest kind, string title, string text)[] Vests =
@@ -35,7 +35,7 @@ namespace CalmBreach
 
         static readonly (Helmet kind, string title, string text)[] Helmets =
         {
-            (Helmet.Nachtsicht, "Nachtsichthelm", "N klappt das Gerät vor die Augen."),
+            (Helmet.Nachtsicht, "Nachtsichthelm", "{Nachtsicht} klappt das Gerät vor die Augen."),
             (Helmet.Visier, "Visierhelm", "Weniger Schaden, Blendgranaten stören kaum."),
             (Helmet.Gehörschutz, "Horchhelm", "Schritte und Stimmen klingen deutlich näher.")
         };
@@ -76,7 +76,7 @@ namespace CalmBreach
             }
             var ready = Ui.Button("Einsatzbereit", "button button--main", done, s => s.uiConfirm);
             ready.name = "fertig";
-            Add(rail.Holding(Ui.Still("grow"), ready, Ui.Still("loadout__close").Holding(Ui.Key("B"), Ui.Text("öffnet und schließt die Ausrüstung", "text small soft"))));
+            Add(rail.Holding(Ui.Still("grow"), ready, Ui.Still("loadout__close").Holding(new KeyCap(Act.Ausrüstung), Ui.Text("öffnet und schließt die Ausrüstung", "text small soft"))));
 
             Add(stage.Holding(places, options));
             Add(side);
@@ -132,7 +132,7 @@ namespace CalmBreach
                 var hand = arsenal.grenades;
                 arsenal.Inspect(hand);
                 hand.Display(loadout.grenades);
-                ShowCards("Granaten", "G hält die Splittergranate bereit, V die Blendgranate. Loslassen wirft.", Kits.Select(k =>
+                ShowCards("Granaten", "{Splitter} hält die Splittergranate bereit, {Blend} die Blendgranate. Loslassen wirft.", Kits.Select(k =>
                     (k.title, k.text, k.kit == loadout.grenades, KitIcons(k.kit), (Action)(() => loadout.grenades = k.kit))).ToArray());
             }
             else if (tab == 4) ShowOutfit(loadout);
@@ -141,7 +141,7 @@ namespace CalmBreach
             {
                 var item = arsenal.ItemIn(2);
                 arsenal.Inspect(item);
-                ShowCards("Spezialgerät", "Liegt auf Taste 3.", Specials.Select(s =>
+                ShowCards("Spezialgerät", "Liegt auf {Spezialgerät}.", Specials.Select(s =>
                     (s.kind.ToString(), s.text, s.kind == loadout.special, new[] { arsenal.Special(s.kind).icon }, (Action)(() => loadout.special = s.kind))).ToArray());
             }
         }
@@ -325,10 +325,10 @@ namespace CalmBreach
                 var icons = Ui.Still("row grow");
                 icons.style.alignItems = Align.Stretch;
                 foreach (var image in card.icons) icons.Add(Ui.Icon(image, card.icons.Length > 1 ? "option__icon pick__icon--nade" : "option__icon"));
-                row.Add(button.Holding(icons, Ui.Text(card.title, "option__name"), Ui.Text(card.text, "option__text")));
+                row.Add(button.Holding(icons, Ui.Text(card.title, "option__name"), Ui.Text(Keys.Fill(card.text), "option__text")));
             }
             options.Add(row);
-            side.Holding(Ui.Text(title, "heading"), Ui.Text(text, "text soft stat"));
+            side.Holding(Ui.Text(title, "heading"), Ui.Text(Keys.Fill(text), "text soft stat"));
         }
 
         void Change(Action choose)

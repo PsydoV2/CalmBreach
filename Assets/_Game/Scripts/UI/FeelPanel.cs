@@ -36,7 +36,7 @@ namespace CalmBreach
                     var shown = page;
                     // Der Zusatz in Klammern steht für den Inspector, auf dem Reiter wäre er zu lang.
                     int bracket = header.IndexOf(" (", StringComparison.Ordinal);
-                    var tab = Ui.Button(bracket < 0 ? header : header.Substring(0, bracket), "button feel__tab", () => Show(shown), s => s.uiTab);
+                    var tab = Ui.Button(bracket < 0 ? header : header.Substring(0, bracket), "button feel__tab tab", () => Show(shown), s => s.uiTab);
                     pages.Add((tab, page));
                     tabs.Add(tab);
                     list.Add(page);
@@ -49,6 +49,12 @@ namespace CalmBreach
                 Ui.Button("Speichern", "button button--main", Save, s => s.uiConfirm),
                 Ui.Button("Standardwerte", "button", ResetValues), status));
             Show(pages[0].page);
+        }
+
+        /// <summary>Holt Werte, die inzwischen das Einstellungsmenü geändert hat.</summary>
+        public void Refresh()
+        {
+            foreach (var (slider, field) in rows) slider.SetValueWithoutNotify((float)field.GetValue(config));
         }
 
         void Show(VisualElement wanted)
@@ -79,13 +85,14 @@ namespace CalmBreach
         void Save()
         {
             config.Save();
+            Settings.Adopt(config);
             status.text = "Gespeichert";
         }
 
         void ResetValues()
         {
             config.ResetToDefaults();
-            foreach (var (slider, field) in rows) slider.SetValueWithoutNotify((float)field.GetValue(config));
+            Refresh();
             status.text = "Standardwerte geladen, noch nicht gespeichert";
         }
     }

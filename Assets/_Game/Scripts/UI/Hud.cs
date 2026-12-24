@@ -25,7 +25,8 @@ namespace CalmBreach
         VisualElement tips;
         Fader tipsFade, goalsFade, focusFade, healthFade;
         VisualElement prompt;
-        Label promptKey, promptText;
+        KeyCap promptKey;
+        Label promptText;
         VisualElement promptFill;
         ThinBar focus, health;
         VisualElement edge;
@@ -38,7 +39,9 @@ namespace CalmBreach
         LoadoutMenu loadout;
         FeelPanel panel;
         PauseMenu pause;
+        SettingsMenu settings;
         MissionMenu missions;
+        MenuFocus menuFocus;
         VisualElement arrival;
         bool backToMissions;
         float blindness;
@@ -51,7 +54,11 @@ namespace CalmBreach
         public bool PanelOpen
         {
             get => Ui.IsOpen(panel);
-            set => Ui.Open(panel, value);
+            set
+            {
+                if (value) panel.Refresh();
+                Ui.Open(panel, value);
+            }
         }
 
         public bool PauseOpen
@@ -59,6 +66,25 @@ namespace CalmBreach
             get => Ui.IsOpen(pause);
             set => Ui.Open(pause, value);
         }
+
+        /// <summary>Einstellungen, erreichbar aus der Pause. Danach geht es dorthin zurück.</summary>
+        public bool SettingsOpen
+        {
+            get => Ui.IsOpen(settings);
+            set
+            {
+                if (value == SettingsOpen) return;
+                Ui.Open(settings, value);
+                if (value) settings.Open();
+                else settings.Close();
+                PauseOpen = !value;
+            }
+        }
+
+        /// <summary>Was das Gamepad oder die Pfeiltasten im Menü gerade gewählt haben.</summary>
+        public VisualElement Focused => menuFocus.At;
+
+        public void Navigate(GameInput input) => menuFocus.Update(ResultOpen ? result : SettingsOpen ? settings : PauseOpen ? pause : LoadoutOpen ? loadout : MissionsOpen ? missions : PanelOpen ? panel : null, input, Typing, Time.unscaledDeltaTime);
 
         public bool LoadoutOpen
         {
@@ -90,13 +116,13 @@ namespace CalmBreach
         /// <summary>Im Namensfeld eines Speicherplatzes wird getippt.</summary>
         public bool Typing => LoadoutOpen && loadout.Typing;
         public bool ResultOpen => Ui.IsOpen(result);
-        public bool MenuOpen => PanelOpen || PauseOpen || LoadoutOpen || MissionsOpen || ResultOpen;
+        public bool MenuOpen => PanelOpen || PauseOpen || SettingsOpen || LoadoutOpen || MissionsOpen || ResultOpen;
         public string PromptText => prompt.ClassListContains("prompt--on") ? promptText.text : null;
         public int ThreatArcs => threats.Arcs;
         public GearStrip Gear => gear;
         /// <summary>Deckkraft von Zielen, Tipps, Fokus und Gesundheit.</summary>
         public float[] Shown => new[] { goalsFade.Alpha, tipsFade.Alpha, focusFade.Alpha, healthFade.Alpha };
-        public string Rank => result.Rank;
+        public string Rank => result.RankText;
         /// <summary>0 = freie Sicht, 1 = ganz weiß.</summary>
         public float Blindness => blindness;
         public float MarkerAlpha => reticle.markerAlpha;
@@ -116,10 +142,10 @@ namespace CalmBreach
             var stored = LoadoutStore.Load();
             bool dark = Game.I.mission != null && stored.time == Daytime.Nacht && stored.helmet == Helmet.Nachtsicht;
             // Im Einsatz bleibt das Bild frei, nur an die Nachtsicht wird erinnert. Alle Tasten stehen im Pausenmenü.
-            var hints = Game.I.mission == null ? new[] { ("M", "Einsatz wählen"), ("Esc", "Steuerung") } : dark ? new[] { ("N", "Nachtsicht") } : new (string, string)[0];
+            var hints = Game.I.mission == null ? new[] { (Act.Einsätze, "Einsatz wählen"), (Act.Pause, "Steuerung") } : dark ? new[] { (Act.Nachtsicht, "Nachtsicht") } : new (Act, string)[0];
             foreach (var (key, what) in hints)
-                tips.Add(Ui.Still("tip").Holding(Ui.Key(key), Ui.Text(what, "text")));
-            promptKey = Ui.Key("R");
+                tips.Add(Ui.Still("tip").Holding(new KeyCap(key), Ui.Text(what, "text")));
+            promptKey = new KeyCap(Act.Nachladen);
             promptText = Ui.Text("Nachladen", "text");
             promptFill = Ui.Still("prompt__fill");
             prompt = Ui.Still("prompt").Holding(Ui.Still("prompt__box").Holding(promptFill, promptKey, promptText));
@@ -148,22 +174,25 @@ namespace CalmBreach
             if (onMission) arrival.Holding(
                 Ui.Text(Game.I.mission.info.displayName, "title arrival__title"),
                 Ui.Text(stored.weather == Weather.Klar ? stored.time.ToString() : $"{stored.time}, {stored.weather}", "text arrival__line"),
-                Ui.Still("tip arrival__skip").Holding(Ui.Key("Leertaste"), Ui.Text("Überspringen", "text")));
+                Ui.Still("tip arrival__skip").Holding(new KeyCap(Act.Springen), Ui.Text("Überspringen", "text")));
 
             panel = new FeelPanel(Game.I.feel, () => PanelOpen = false);
             loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
-            pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => Switch(() => PanelOpen = true),
+            pause = new PauseMenu(() => PauseOpen = false, () => Switch(() => LoadoutOpen = true), () => SettingsOpen = true, () => Switch(() => PanelOpen = true),
                 () => { PauseOpen = false; player.StartOver(); }, () => { if (onMission) ToRange(); else Switch(() => MissionsOpen = true); }, Quit, onMission);
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
+            settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, goggles, blind, playing, reticle, arrival, panel, loadout, pause, missions, result);
-            foreach (var screen in new VisualElement[] { panel, loadout, pause, missions, result }) Ui.Open(screen, false);
+            root.Holding(edge, goggles, blind, playing, reticle, arrival, panel, loadout, pause, missions, settings, result);
+            foreach (var screen in new VisualElement[] { panel, loadout, pause, missions, settings, result }) Ui.Open(screen, false);
+            menuFocus = new MenuFocus(root);
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
             if (player.health != null) player.health.Hurt += threats.AddHit;
         }
 
         void OnDisable()
         {
+            settings?.Close();
             if (player != null && player.health != null) player.health.Hurt -= threats.AddHit;
             if (edgeTexture != null) Destroy(edgeTexture);
         }
@@ -189,6 +218,7 @@ namespace CalmBreach
 
         public void ShowResult(Mission mission)
         {
+            SettingsOpen = false;
             PanelOpen = LoadoutOpen = PauseOpen = false;
             result.Fill(mission);
             Ui.Open(result, true);
@@ -225,7 +255,7 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
-            bool menu = LoadoutOpen || PauseOpen || MissionsOpen || ResultOpen, arriving = Game.I.mission != null && Game.I.mission.Arriving;
+            bool menu = LoadoutOpen || PauseOpen || SettingsOpen || MissionsOpen || ResultOpen, arriving = Game.I.mission != null && Game.I.mission.Arriving;
             bool hidden = menu || arriving;
             arrival.EnableInClassList("arrival--on", arriving && !MenuOpen);
 
@@ -271,7 +301,7 @@ namespace CalmBreach
             prompt.EnableInClassList("prompt--on", show);
             promptFill.style.width = Length.Percent(100f * Mathf.Clamp01(progress));
             if (!show) return;
-            promptKey.text = hint != null ? "F" : "R";
+            promptKey.Act = hint != null ? Act.Benutzen : Act.Nachladen;
             promptText.text = hint ?? "Nachladen";
         }
 

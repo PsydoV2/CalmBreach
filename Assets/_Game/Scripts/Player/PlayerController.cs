@@ -13,7 +13,12 @@ namespace CalmBreach
         public Interaction interaction;
         public TargetGroup[] targetGroups;
 
+        const float HoldForProne = 0.4f;
+
         GameInput input;
+        readonly StickLook stick = new StickLook();
+        float crouchHeld = -1f; // Ducken und Hinlegen auf demselben Knopf: läuft, solange er gedrückt ist
+        bool crouchLater, rise;
         bool waitForFireRelease;
         bool menuWasOpen;
 
@@ -26,6 +31,7 @@ namespace CalmBreach
         void OnDisable()
         {
             input.Dispose();
+            Rumble.Stop();
             SetCursor(false);
         }
 
@@ -45,6 +51,13 @@ namespace CalmBreach
         void Update()
         {
             var hud = Game.I.hud;
+            if (input.Stale)
+            {
+                input.Dispose();
+                input = new GameInput();
+            }
+            GameInput.Watch();
+            Rumble.Update(Time.unscaledDeltaTime);
             if (Mission.OpenLoadout)
             {
                 // Erst hier, weil alle Startroutinen dann gelaufen sind.
@@ -52,20 +65,26 @@ namespace CalmBreach
                 hud.LoadoutOpen = true;
             }
             bool wasOpen = MenuOpen;
-            ToggleMenus(hud);
-            Game.I.clock.Paused = hud.PauseOpen;
+            if (!Keys.Listening) ToggleMenus(hud);
+            hud.Navigate(input);
+            Game.I.clock.Paused = hud.PauseOpen || hud.SettingsOpen;
             Game.I.clock.Held = MenuOpen;
 
             bool open = MenuOpen;
             if (open != menuWasOpen) SetCursor(!open);
+            if (open) Cursor.visible = !Keys.PadUsed;
             // Der Klick, der ein Menü schließt, soll nicht gleichzeitig schießen.
             if (open || wasOpen) waitForFireRelease = true;
             menuWasOpen = open;
             if (waitForFireRelease && !open && !input.Fire.IsPressed()) waitForFireRelease = false;
 
             var item = arsenal.Current;
-            if (open)
+            // Auch im Bild des Schließens noch nichts tun, sonst springt der Knopf, der "Weiter" gedrückt hat.
+            if (open || wasOpen)
             {
+                input.Release();
+                stick.Stop();
+                crouchHeld = -1f;
                 motor.SetInput(Vector2.zero, false, false, false);
                 item.SetTrigger(false, false);
                 item.SetAim(false);
@@ -77,7 +96,7 @@ namespace CalmBreach
 
             if (Game.I.mission != null && Game.I.mission.Arriving)
             {
-                look.AddLook(input.LookDelta);
+                TurnHead(1f);
                 look.SetLean(0f);
                 if (input.Goggles.WasPressedThisFrame()) Game.I.nightVision.Toggle();
                 if (input.Jump.WasPressedThisFrame() || input.Fire.WasPressedThisFrame() && !waitForFireRelease) Game.I.mission.insertion.Skip();
@@ -86,44 +105,94 @@ namespace CalmBreach
                 return;
             }
 
+            input.Read();
             ReadEquipment();
             item = arsenal.Current;
             bool fire = input.Fire.IsPressed() && !waitForFireRelease;
-            bool aim = input.Aim.IsPressed();
-            var move = input.Move.ReadValue<Vector2>();
-            bool sneak = input.Sneak.IsPressed();
-            bool sprint = input.Sprint.IsPressed() && move.y > 0.1f && !aim && !fire && !sneak;
+            bool aim = input.Aiming;
+            var move = input.Walk;
+            bool sneak = input.Sneaking;
+            bool sprint = input.Sprinting && move.y > 0.1f && !aim && !fire && !sneak;
+            ReadStance();
+            // Vor einer geschlossenen Tür gehört der gemeinsame Knopf der Türkamera.
+            bool jump = input.Jump.WasPressedThisFrame() && !(GameInput.Doubles(input.Jump, input.Peek) && interaction.Door != null && !interaction.Door.Open);
 
-            if (input.Crouch.WasPressedThisFrame()) motor.Toggle(Stance.Geduckt);
-            if (input.Prone.WasPressedThisFrame()) motor.Toggle(Stance.Liegend);
-
-            look.AddLook(input.LookDelta);
+            TurnHead(Keys.PadUsed ? StickLook.Drag(look.cam.transform) : 1f);
             look.SetLean(motor.Sprinting ? 0f : input.Lean);
-            motor.SetInput(move, sprint, sneak, input.Jump.WasPressedThisFrame());
+            motor.SetInput(move, sprint, sneak, jump);
             item.SetAim(aim);
             item.SetTrigger(fire, input.Fire.WasPressedThisFrame() && !waitForFireRelease);
             if (input.Goggles.WasPressedThisFrame()) Game.I.nightVision.Toggle();
             if (input.Focus.WasPressedThisFrame()) Game.I.clock.ToggleFocus();
-            if (input.Reload.WasPressedThisFrame()) item.Reload();
+            // Ebenso geht Benutzen dem Nachladen vor, wenn beides auf einem Knopf liegt und etwas in Reichweite ist.
+            if (input.Reload.WasPressedThisFrame() && !(GameInput.Doubles(input.Reload, input.Bash) && (interaction.Hint != null || item == arsenal.shield))) item.Reload();
             if (input.ResetTargets.WasPressedThisFrame()) StartOver();
+        }
+
+        void TurnHead(float drag)
+        {
+            look.AddLook(input.LookDelta);
+            look.AddTurn(stick.Step(input.Stick, drag, Time.unscaledDeltaTime));
+        }
+
+        void ReadStance()
+        {
+            if (input.Crouch.WasPressedThisFrame())
+            {
+                rise = false;
+                if (GameInput.Doubles(input.Crouch, input.Prone))
+                {
+                    // Antippen duckt, halten legt hin. Aufgestanden wird erst beim Loslassen, falls es doch hinlegen werden soll.
+                    crouchHeld = 0f;
+                    crouchLater = motor.Stance != Stance.Stehend;
+                    if (!crouchLater) motor.TrySetStance(Stance.Geduckt);
+                }
+                else if (Settings.Now.crouchHold) motor.TrySetStance(Stance.Geduckt);
+                else motor.Toggle(Stance.Geduckt);
+            }
+            else if (input.Prone.WasPressedThisFrame()) motor.Toggle(Stance.Liegend);
+
+            if (crouchHeld >= 0f)
+            {
+                crouchHeld += Time.unscaledDeltaTime;
+                if (input.Crouch.IsPressed())
+                {
+                    if (crouchHeld < HoldForProne) return;
+                    motor.TrySetStance(Stance.Liegend);
+                }
+                else if (crouchLater) motor.Toggle(Stance.Geduckt);
+                crouchHeld = -1f;
+            }
+            else if (Settings.Now.crouchHold)
+            {
+                // Unter einem Tisch geht es erst wieder hoch, wenn Platz ist.
+                rise |= input.Crouch.WasReleasedThisFrame();
+                if (rise && (motor.Stance != Stance.Geduckt || motor.TrySetStance(Stance.Stehend))) rise = false;
+            }
         }
 
         void ToggleMenus(Hud hud)
         {
+            bool back = input.Pause.WasPressedThisFrame() || MenuOpen && input.Back.WasPressedThisFrame();
             if (hud.ResultOpen)
             {
                 if (input.ResetTargets.WasPressedThisFrame()) StartOver();
                 return;
             }
+            if (hud.SettingsOpen)
+            {
+                if (back) hud.SettingsOpen = false;
+                return;
+            }
             if (input.Missions.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen && !hud.PanelOpen) hud.MissionsOpen = !hud.MissionsOpen;
             if (hud.MissionsOpen)
             {
-                if (input.Pause.WasPressedThisFrame()) hud.MissionsOpen = false;
+                if (back) hud.MissionsOpen = false;
                 return;
             }
             if (input.Panel.WasPressedThisFrame() && !hud.PauseOpen && !hud.LoadoutOpen) hud.PanelOpen = !hud.PanelOpen;
             if (input.Loadout.WasPressedThisFrame() && !hud.Typing && !hud.PauseOpen && !hud.PanelOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
-            if (!input.Pause.WasPressedThisFrame()) return;
+            if (!back) return;
             if (hud.PanelOpen) hud.PanelOpen = false;
             else if (hud.LoadoutOpen) hud.LoadoutOpen = false;
             else hud.PauseOpen = !hud.PauseOpen;
@@ -134,8 +203,8 @@ namespace CalmBreach
             if (input.Primary.WasPressedThisFrame()) arsenal.Select(0);
             if (input.Secondary.WasPressedThisFrame()) arsenal.Select(1);
             if (input.Special.WasPressedThisFrame()) arsenal.Select(2);
-            float wheel = input.Wheel.ReadValue<float>();
-            if (input.Wheel.WasPerformedThisFrame() && wheel != 0f) arsenal.Cycle(wheel > 0f ? -1 : 1);
+            if (input.NextWeapon.WasPressedThisFrame()) arsenal.Cycle(1);
+            if (input.PreviousWeapon.WasPressedThisFrame()) arsenal.Cycle(-1);
 
             var grenades = arsenal.grenades;
             if (input.Frag.WasPressedThisFrame()) grenades.Prepare(GrenadeKind.Splitter);

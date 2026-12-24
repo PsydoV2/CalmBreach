@@ -27,11 +27,7 @@ namespace CalmBreach
         {
             I = this;
             feel.LoadSaved();
-            // Jedes Bild genau im Takt des Monitors, sonst ruckelt jede Drehung. Nur ein Bild Vorlauf hält die Maus direkt.
-            // Ohne Fenster gibt es keinen Monitor, auf den gewartet werden kann: Direct3D 12 stürzt dann ab.
-            QualitySettings.vSyncCount = Application.isBatchMode ? 0 : 1;
-            if (!Application.isBatchMode) QualitySettings.maxQueuedFrames = 1;
-            Application.targetFrameRate = 240; // gilt nur ohne Abgleich
+            Settings.Load(feel);
         }
 
         void OnDestroy()
@@ -68,6 +64,7 @@ namespace CalmBreach
             if (head) sound.Play(sounds.headshot, feel.volumeFeedback * 0.8f, 0.03f);
             if (kill)
             {
+                Rumble.Pulse(0.22f, 0.08f, 0.13f);
                 clock.AddCharge(feel.focusPerKill);
                 streak = Time.unscaledTime - lastKill < StreakTime ? streak + 1 : 1;
                 lastKill = Time.unscaledTime;

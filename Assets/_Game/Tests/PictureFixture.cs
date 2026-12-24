@@ -61,10 +61,10 @@ namespace CalmBreach.Tests
             yield return Capture(name);
         }
 
-        protected IEnumerator Capture(string name)
+        protected IEnumerator Capture(string name, int width = Width, int height = Height)
         {
-            var world = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            var ui = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var world = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var ui = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var settings = Game.I.hud.GetComponent<UIDocument>().panelSettings;
             float scale = Time.timeScale;
             Game.I.clock.enabled = false;
@@ -97,7 +97,7 @@ namespace CalmBreach.Tests
             }
             else
             {
-                var image = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+                var image = new Texture2D(width, height, TextureFormat.RGB24, false);
                 image.SetPixels(a);
                 File.WriteAllBytes($"TestResults/{name}.png", image.EncodeToPNG());
             }
@@ -129,8 +129,8 @@ namespace CalmBreach.Tests
         static Color[] Read(RenderTexture source)
         {
             RenderTexture.active = source;
-            var copy = new Texture2D(Width, Height, TextureFormat.ARGB32, false);
-            copy.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            var copy = new Texture2D(source.width, source.height, TextureFormat.ARGB32, false);
+            copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
             RenderTexture.active = null;
             return copy.GetPixels();
         }

@@ -22,8 +22,14 @@ namespace CalmBreach.Tests
         public IEnumerator Load()
         {
             // Eigene Datei je Testlauf, damit die Auswahl des Spielers und parallele Läufe unberührt bleiben
-            LoadoutStore.FileName = $"loadout-test-{System.Diagnostics.Process.GetCurrentProcess().Id}.json";
+            int run = System.Diagnostics.Process.GetCurrentProcess().Id;
+            LoadoutStore.FileName = $"loadout-test-{run}.json";
+            Settings.File.Name = $"einstellungen-test-{run}.json";
+            Records.File.Name = $"bestwerte-test-{run}.json";
             LoadoutStore.Delete();
+            Settings.File.Delete();
+            Records.File.Delete();
+            Keys.PadUsed = false;
             yield return SceneManager.LoadSceneAsync(Scene);
             yield return null;
             Find();
@@ -56,6 +62,11 @@ namespace CalmBreach.Tests
             JsonUtility.FromJsonOverwrite(savedFeel, Game.I.feel);
             LoadoutStore.Delete();
             LoadoutStore.FileName = LoadoutStore.DefaultFile;
+            Game.I.hud.SettingsOpen = false; // schreibt Ausstehendes noch in die Testdatei
+            Settings.File.Delete();
+            Settings.File.Name = Settings.File.Standard;
+            Records.File.Delete();
+            Records.File.Name = Records.File.Standard;
         }
 
         protected static Hitbox Bone(TargetDummy dummy, string name) => dummy.bones.First(b => b.name == name);

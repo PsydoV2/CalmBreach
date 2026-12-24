@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine.UIElements;
 
 namespace CalmBreach
@@ -11,7 +12,8 @@ namespace CalmBreach
         readonly Arsenal arsenal;
         readonly Button[] cards;
         readonly List<(Button button, Func<Loadout, bool> on)> choices = new List<(Button, Func<Loadout, bool>)>();
-        readonly VisualElement picture = Ui.Still("mission__picture"), facts = Ui.Still("mission__facts");
+        readonly VisualElement picture = Ui.Still("mission__picture"), facts = Ui.Still("mission__facts"), goals = Ui.Still("mission__goals"), bests = Ui.Still("mission__bests");
+        readonly Label[] ranks;
         readonly Label title = Ui.Text("", "title mission__title"), briefing = Ui.Text("", "text soft mission__briefing"), effect = Ui.Text("", "text soft small mission__effect"), air = Ui.Text("", "text soft small mission__effect");
         int chosen;
 
@@ -24,18 +26,19 @@ namespace CalmBreach
             name = "einsaetze";
             this.With("screen fade pause");
 
-            var rail = Ui.Box("mission__rail").Holding(Ui.Text("Einsätze", "title"));
+            var list = new ScrollView(ScrollViewMode.Vertical).With("mission__list");
+            var rail = Ui.Box("mission__rail").Holding(Ui.Text("Einsätze", "title"), list);
             cards = new Button[missions.Length];
+            ranks = new Label[missions.Length];
             for (int i = 0; i < missions.Length; i++)
             {
                 int index = i;
                 var mission = missions[i];
                 var card = Ui.Button("", "pick mission__card", () => Choose(index), s => s.uiTab);
                 card.name = "einsatz-" + i;
-                card.Holding(Ui.Icon(mission.picture, "mission__thumb"), Ui.Text(mission.displayName, "pick__name"), Ui.Text($"{mission.rooms} Räume, {mission.enemies} Gegner, {mission.hostages} Geiseln", "pick__kind"));
-                rail.Add(cards[i] = card);
+                card.Holding(Ui.Icon(mission.picture, "mission__thumb"), Ui.Text(mission.displayName, "pick__name"), Ui.Text(Outline(mission), "pick__kind"), ranks[i] = Ui.Text("", "mission__rank"));
+                list.Add(cards[i] = card);
             }
-            rail.Add(Ui.Still("grow"));
             var back = Ui.Button("Zurück zum Schießstand", "button", close, s => s.uiBack);
             back.name = "zurueck";
             rail.Add(back);
@@ -50,7 +53,7 @@ namespace CalmBreach
 
             Add(rail);
             Add(Ui.Box("mission").Holding(picture, Ui.Box("mission__body").Holding(
-                Ui.Box("mission__text").Holding(title, briefing, facts),
+                Ui.Box("mission__text").Holding(title, briefing, goals, Ui.Still("grow"), bests, facts),
                 Ui.Box("mission__side").Holding(level, time, weather, effect, air, Ui.Still("grow"), Ui.Box("row").Holding(gear, go)))));
         }
 
@@ -82,15 +85,43 @@ namespace CalmBreach
             picture.style.backgroundImage = mission.PictureOf(loadout.time, loadout.weather);
             title.text = mission.displayName;
             briefing.text = mission.briefing;
+            var records = Records.File.Load();
+            for (int i = 0; i < cards.Length; i++)
+            {
+                var top = records.TopRank(missions[i].scene);
+                ranks[i].text = top.HasValue ? $"{top.Value.rank}, {top.Value.level}" : "";
+                ranks[i].style.display = top.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            goals.Clear();
+            foreach (string goal in mission.goals ?? new string[0]) goals.Add(Ui.Text(goal, "mission__goal"));
+            goals.style.display = goals.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            bests.Clear();
+            if (records.Of(mission.scene, arsenal.Loadout.difficulty) is Records.Best best)
+            {
+                Best("Bester Rang", best.rank.ToString());
+                Best("Bestzeit", Records.Clock(best.seconds));
+                if (best.accuracy >= 0f) Best("Trefferquote", $"{Records.Percent(best.accuracy)} %");
+                Best("Geschafft", best.count == 1 ? "einmal" : $"{best.count}-mal");
+            }
+            else Best(loadout.difficulty.ToString(), "auf dieser Stufe noch offen");
             facts.Clear();
-            Fact(mission.rooms, "Räume");
+            Fact(mission.rooms, mission.rooms == 1 ? "Raum" : "Räume");
             Fact(mission.floors, mission.floors == 1 ? "Etage" : "Etagen");
             Fact(mission.enemies, "Gegner");
-            Fact(mission.hostages, "Geiseln");
+            if (mission.hostages > 0) Fact(mission.hostages, mission.hostages == 1 ? "Geisel" : "Geiseln");
             foreach (var (button, on) in choices) button.EnableInClassList("mission__level--on", on(loadout));
             effect.text = Challenge.Describe(loadout.difficulty);
             air.text = Sky.Describe(loadout.time, loadout.weather) + (loadout.time == Daytime.Nacht && loadout.helmet != Helmet.Nachtsicht ? " Dein Helm hat keine Nachtsicht." : "");
         }
+
+        /// <summary>Eckdaten in einer Zeile. Ohne Geiseln steht dort, worum es stattdessen geht.</summary>
+        static string Outline(MissionInfo mission)
+        {
+            string people = mission.hostages > 0 ? mission.hostages == 1 ? "1 Geisel" : $"{mission.hostages} Geiseln" : mission.goals?.FirstOrDefault();
+            return $"{mission.rooms} {(mission.rooms == 1 ? "Raum" : "Räume")}, {mission.enemies} Gegner{(string.IsNullOrEmpty(people) ? "" : ", " + people)}";
+        }
+
+        void Best(string what, string value) => bests.Add(Ui.Still("mission__best").Holding(Ui.Text(what, "text soft small"), Ui.Text(value, "mission__best-value")));
 
         void Fact(int count, string what) => facts.Add(Ui.Still("mission__fact").Holding(Ui.Text(count.ToString(), "mission__count"), Ui.Text(what, "text soft")));
 
