@@ -1,6 +1,6 @@
 # Herkunft der Aufnahmen
 
-Alle Dateien in diesem Ordner sind kurze Ausschnitte aus Aufnahmen von [OpenGameArt](https://opengameart.org), dort als CC0 (gemeinfrei) angeboten. Sie wurden zugeschnitten, auf 48 kHz gebracht und im Pegel angeglichen. Eine Namensnennung ist bei CC0 nicht nötig, die Liste dient der Nachvollziehbarkeit.
+Alle Dateien in diesem Ordner sind kurze Ausschnitte aus Aufnahmen von [OpenGameArt](https://opengameart.org) und [Wikimedia Commons](https://commons.wikimedia.org), dort als CC0 (gemeinfrei) angeboten. Sie wurden zugeschnitten, auf 48 kHz gebracht und im Pegel angeglichen. Eine Namensnennung ist bei CC0 nicht nötig, die Liste dient der Nachvollziehbarkeit.
 
 `Assets/_Game/Editor/SoundMixer.cs` mischt daraus die Geräusche in `Assets/_Game/Audio`. `MusicMixer.cs` daneben spielt die Musik: Die Töne sind gerechnet, das Schlagzeug kommt zum größten Teil aus Ausschnitten dieser Liste (`koerper_b`, `tritt_0`, `holz_klang`, `holz_dumpf`, `rauschen`, `schlag_mitte`, `stoff_1`, `gas`, `messing_3`). In Unity: Menü CalmBreach, "Geräusche neu mischen".
 
@@ -34,3 +34,17 @@ Alle Dateien in diesem Ordner sind kurze Ausschnitte aus Aufnahmen von [OpenGame
 | sfx_100_v2.zip ([100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2)) | `donner` |
 | tree_creak.flac ([Tree creaking](https://opengameart.org/content/tree-creaking)) | `knarren_*` |
 | helicopter.mp3 ([Helicopter Sounds](https://opengameart.org/content/helicopter-sounds)) | `rotor` |
+
+| Quelldatei auf Wikimedia Commons (Lingua Libre) | Ausschnitt |
+| --- | --- |
+| LL-Q1860 (eng)-Wodencafe-okay.wav | `okay_0` |
+| LL-Q1860 (eng)-Pvanp7-okay.wav | `okay_1` |
+| LL-Q1860 (eng)-Arlo Barnes-okay..wav | `okay_2` |
+| LL-Q1860 (eng)-Flame, not lame-issokay.wav | `schon_gut` |
+| LL-Q1860 (eng)-Grendelkhan-mercy.wav | `gnade` |
+| LL-Q1860 (eng)-Flame, not lame-thank you very much.wav | `danke_0` |
+| LL-Q1860 (eng)-Sapaa-many thanks.wav | `danke_1` |
+| LL-Q1860 (eng)-Grendelkhan-thanks.wav | `danke_2` |
+| LL-Q1860 (eng)-Wodencafe-thanks.wav | `danke_3` |
+| LL-Q1860 (eng)-Grendelkhan-finally.wav | `endlich` |
+| LL-Q1860 (eng)-Flame, not lame-let's go.wav | `gehen_wir` |

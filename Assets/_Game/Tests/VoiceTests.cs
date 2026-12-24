@@ -85,11 +85,52 @@ namespace CalmBreach.Tests
         }
 
         [UnityTest]
+        public IEnumerator Wer_aufgibt_sagt_es()
+        {
+            var enemy = Only("Wohnzimmer 1", -5f, 5.5f, 180f);
+            Stand(-5f, 1.2f, enemy.Head);
+            enemy.Surrender();
+            yield return Until(() => enemy.Voice.Speaking && Sounds.voiceSurrender.Contains(enemy.Voice.Last), 3f, "gibt hörbar auf");
+        }
+
+        [UnityTest]
+        public IEnumerator Geiseln_bedanken_sich_und_antworten_mit_eigener_Stimme()
+        {
+            foreach (var enemy in Mission.enemies.Skip(1)) enemy.gameObject.SetActive(false);
+            Mission.enemies[0].enabled = false;
+            int people = Sounds.voiceHostage.Length;
+            Assert.AreEqual(4, people);
+            Assert.AreEqual(people, Sounds.voiceFollow.Length);
+            Assert.AreEqual(people, Sounds.voiceStay.Length);
+            for (int i = 0; i < Mission.hostages.Length; i++)
+            {
+                var hostage = Mission.hostages[i];
+                var at = hostage.transform.position;
+                Stand(at.x + 0.9f, at.z, hostage.dummy.head.position);
+                Assert.IsNull(hostage.escort.Last);
+                hostage.Untie(5f);
+                yield return Until(() => hostage.escort.Last != null, 3f, "sagt etwas");
+                Assert.AreEqual(Sounds.voiceHostage[i], hostage.escort.Last, "dankt");
+                Assert.IsTrue(Playing(new[] { hostage.escort.Last }));
+                hostage.escort.Toggle();
+                Assert.AreEqual(Sounds.voiceHostage[i], hostage.escort.Last, "redet erst aus");
+                yield return new WaitForSeconds(hostage.escort.Last.length + 1.6f);
+                hostage.escort.Toggle();
+                Assert.AreEqual(Sounds.voiceFollow[i], hostage.escort.Last, "kommt mit");
+                yield return new WaitForSeconds(hostage.escort.Last.length + 1.6f);
+                hostage.escort.Toggle();
+                Assert.IsTrue(hostage.escort.Waiting);
+                Assert.AreEqual(Sounds.voiceStay[i], hostage.escort.Last, "wartet");
+                foreach (var set in new[] { Sounds.voiceHostage, Sounds.voiceFollow, Sounds.voiceStay }) StringAssert.EndsWith("_" + i, set[i].name);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Jeder_Gegner_behaelt_seine_Stimme_und_klagt_nie_zweimal_gleich()
         {
             foreach (var enemy in Mission.enemies) enemy.enabled = false;
             yield return null;
-            foreach (var set in new[] { Sounds.voiceNotice, Sounds.voiceHold, Sounds.voiceAlert, Sounds.voiceFire, Sounds.voiceMove, Sounds.voiceCover, Sounds.voiceDown, Sounds.voiceGrenade, Sounds.voiceThreaten })
+            foreach (var set in new[] { Sounds.voiceNotice, Sounds.voiceHold, Sounds.voiceAlert, Sounds.voiceFire, Sounds.voiceMove, Sounds.voiceCover, Sounds.voiceDown, Sounds.voiceGrenade, Sounds.voiceThreaten, Sounds.voiceSurrender })
             {
                 int own = set.Length / EnemyVoice.Speakers;
                 Assert.GreaterOrEqual(own, 2);
@@ -203,7 +244,7 @@ namespace CalmBreach.Tests
             Stand(-5f, 1.2f, enemy.Head);
             enemy.enabled = false;
             yield return new WaitForSeconds(0.3f);
-            var every = new[] { Sounds.voiceNotice, Sounds.voiceHold, Sounds.voiceAlert, Sounds.voiceFire, Sounds.voiceMove, Sounds.voiceCover, Sounds.voiceDown, Sounds.voiceGrenade, Sounds.voiceThreaten, Sounds.voiceHurt, Sounds.voiceDeath }.SelectMany(c => c).Distinct();
+            var every = new[] { Sounds.voiceNotice, Sounds.voiceHold, Sounds.voiceAlert, Sounds.voiceFire, Sounds.voiceMove, Sounds.voiceCover, Sounds.voiceDown, Sounds.voiceGrenade, Sounds.voiceThreaten, Sounds.voiceHurt, Sounds.voiceDeath, Sounds.voiceSurrender, Sounds.voiceHostage, Sounds.voiceFollow, Sounds.voiceStay }.SelectMany(c => c).Distinct();
             yield return Record(0.1f);
             foreach (var line in every)
             {

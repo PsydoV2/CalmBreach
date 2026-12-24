@@ -24,6 +24,8 @@ namespace CalmBreach
         float thinkAt, doorCheck, pauseUntil;
         float duckUntil;
         float asideUntil;
+        float nextAnswer;
+        AudioSource voice;
         float speed, speedChange;
         float yawSpeed;
         float stuckFor, freeUntil;
@@ -49,12 +51,33 @@ namespace CalmBreach
 
         static Mission Mission => Game.I.mission;
 
+        /// <summary>Zuletzt gesagt.</summary>
+        public AudioClip Last { get; private set; }
+
+        /// <summary>Jede Geisel hat ihre eigene Stimme, in jedem Satz steht sie an derselben Stelle.</summary>
+        void Say(AudioClip[] lines)
+        {
+            if (lines == null || lines.Length == 0) return;
+            Hush();
+            int person = Mathf.Max(0, System.Array.IndexOf(Mission.hostages, hostage));
+            Last = lines[person % lines.Length];
+            // Sind es mehr Geiseln als Stimmen, klingt die nächste etwas tiefer.
+            voice = Game.I.sound.Say(Last, Game.I.feel.volumeVoices * 0.8f, person < lines.Length ? 1f : 0.92f, hostage.dummy.head.position);
+            nextAnswer = Time.time + Last.length + 1.5f;
+        }
+
+        void Hush()
+        {
+            if (voice != null && voice.isPlaying && voice.clip == Last) voice.Stop();
+        }
+
         /// <summary>"Warte hier" oder "Komm mit".</summary>
         public void Toggle()
         {
             Waiting = !Waiting;
             asideUntil = thinkAt = 0f;
-            Game.I.sound.Play(Game.I.sounds.voiceHostage, Game.I.feel.volumeVoices * 0.8f, 0.04f, hostage.UsePoint);
+            // Wer hin und her schickt, bekommt nicht jedes Mal eine Antwort.
+            if (Time.time > nextAnswer) Say(Waiting ? Game.I.sounds.voiceStay : Game.I.sounds.voiceFollow);
         }
 
         /// <summary>Es knallt: Kopf runter und dort bleiben, wo es sicher ist.</summary>
@@ -73,6 +96,7 @@ namespace CalmBreach
             if (Mission == null) return;
             if (!hostage.dummy.Alive)
             {
+                if (agent.enabled) Hush();
                 agent.enabled = false;
                 return;
             }
@@ -121,7 +145,7 @@ namespace CalmBreach
             trail.Clear();
             // Die Spur beginnt bei der Geisel selbst, so führt auch der erste Meter nicht durch eine Wand.
             trail.Add(transform.position);
-            Game.I.sound.Play(Game.I.sounds.voiceHostage, Game.I.feel.volumeVoices * 0.8f, 0.04f, hostage.UsePoint);
+            Say(Game.I.sounds.voiceHostage);
         }
 
         void Remember()

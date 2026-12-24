@@ -79,7 +79,9 @@ namespace CalmBreach
         [Header("Festnehmen")]
         [Tooltip("Gibt auf")] public AudioClip[] voiceSurrender;
         [Tooltip("Bedroht eine Geisel")] public AudioClip[] voiceThreaten;
-        [Tooltip("Befreite Geisel, folgt")] public AudioClip[] voiceHostage;
+        [Tooltip("Befreite Geisel bedankt sich, ein Eintrag je Stimme")] public AudioClip[] voiceHostage;
+        [Tooltip("Antwort auf \"Komm mit\", ein Eintrag je Stimme")] public AudioClip[] voiceFollow;
+        [Tooltip("Antwort auf \"Warte hier\", ein Eintrag je Stimme")] public AudioClip[] voiceStay;
         [Tooltip("Waffe fällt auf den Boden")] public AudioClip[] gunDrop;
         [Tooltip("Kabelbinder zuziehen")] public AudioClip zipTie;
         [Header("Einsatzgerät")]

@@ -214,12 +214,10 @@ namespace CalmBreach.Tests
         [Test]
         public void Alle_Klaenge_sind_da()
         {
-            // Dafür gibt es noch keine passende Aufnahme.
-            var missing = new[] { nameof(SoundBank.voiceSurrender), nameof(SoundBank.voiceHostage) };
             foreach (var field in typeof(SoundBank).GetFields())
             {
                 object value = field.GetValue(Game.I.sounds);
-                if (missing.Contains(field.Name) || value is not (AudioClip or AudioClip[] or null)) continue;
+                if (value is not (AudioClip or AudioClip[] or null)) continue;
                 if (value is AudioClip[] clips) Assert.IsTrue(clips.Length > 0 && clips.All(c => c != null), field.Name);
                 else Assert.IsNotNull(value as AudioClip, field.Name);
             }

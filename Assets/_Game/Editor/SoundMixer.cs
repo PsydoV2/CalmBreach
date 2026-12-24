@@ -430,6 +430,35 @@ namespace CalmBreach.EditorTools
                 Save($"voice_{word}_0", Mix(1.5, (S("stimme_" + word).High(170).Low(5200).Drive(3), 0, 0)), -3);
                 Save($"voice_{word}_1", Mix(1.6, (S("stimme2_" + word).Pitch(0.8).High(150).Low(4600).Drive(3), 0, 0)), -3);
             }
+            // Leise Aufnahmen aus dem Zimmer: das ganze Wort auf gleiche Stärke, dann so weit gesättigt, dass es neben den Rufen besteht.
+            Sound Voice(Sound take)
+            {
+                double strength = Math.Sqrt(take.ch[0].Average(x => (double)x * x));
+                return take.Drive(20 * Math.Log10(take.Peak() * 0.42 / strength));
+            }
+            // Gleiches Wort, zwei Männer.
+            void Yield(string word, int speaker, string take, double pitch) => Save($"voice_{word}_{speaker}", Mix(1.2, (Voice(S(take).Pitch(pitch).High(150).Low(5000)), 0, 0)), -3.5);
+            Yield("okay", 0, "okay_0", 1.14);
+            Yield("okay", 1, "okay_1", 1.2);
+            Yield("gnade", 0, "gnade", 1.12);
+            Yield("gnade", 1, "gnade", 0.94);
+            Yield("schongut", 0, "okay_2", 1.1);
+            Yield("schongut", 1, "schon_gut", 0.8);
+            // Vier Geiseln mit eigener Stimme: Dank, "Komm mit" und "Warte hier". Die Nummer ist immer derselbe Mensch.
+            Sound Person(string take, double pitch = 1) => Voice(S(take).Pitch(pitch).High(140).Low(6500));
+            void Say(string line, int person, Sound sound) => Save($"voice_{line}_{person}", sound, -4.5);
+            Say("danke", 0, Mix(1.6, (Person("danke_0"), 0, 0)));
+            Say("danke", 1, Mix(1.1, (Person("danke_3", 1.06), 0, 0)));
+            Say("danke", 2, Mix(1.5, (Person("endlich", 1.04), 0, 0), (Person("danke_2", 1.04), 0.72, -1)));
+            Say("danke", 3, Mix(1.1, (Person("danke_1"), 0, 0)));
+            Say("mitkommen", 0, Mix(1.2, (Person("gehen_wir"), 0, 0)));
+            Say("mitkommen", 1, Mix(1, (Person("okay_0", 1.06), 0, 0)));
+            Say("mitkommen", 2, Mix(1, (Person("okay_1", 1.12), 0, 0)));
+            Say("mitkommen", 3, Mix(0.8, (Person("okay_2", 1.22), 0, 0)));
+            Say("warten", 0, Mix(1, (Person("schon_gut"), 0, 0)));
+            Say("warten", 1, Mix(1, (Person("okay_0", 1), 0, 0)));
+            Say("warten", 2, Mix(1, (Person("okay_1", 1.04), 0, 0)));
+            Say("warten", 3, Mix(0.8, (Person("okay_2", 1.14), 0, 0)));
             for (int i = 0; i < 13; i++) Save("voice_hurt_" + i, Mix(0.6, (S("schmerz_" + i).High(140).Low(3600), 0, 0)), -5);
             for (int i = 0; i < 9; i++) Save("voice_death_" + i, Mix(0.8, (S("getroffen_" + i).Pitch(0.94).High(120).Low(2600), 0, 0)), -6);
         }
