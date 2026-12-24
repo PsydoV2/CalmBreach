@@ -13,7 +13,7 @@ namespace CalmBreach
         readonly InputActionMap menu = new InputActionMap("Menü");
         readonly int version = Keys.Version;
 
-        public readonly InputAction Move, Look, Turn, Fire, Aim, Sprint, Jump, Reload, LeanLeft, LeanRight, Crouch, Prone, Sneak;
+        public readonly InputAction Move, Look, Turn, Fire, Aim, Cant, Sprint, Jump, Reload, LeanLeft, LeanRight, Crouch, Prone, Sneak;
         public readonly InputAction Primary, Secondary, Special, NextWeapon, PreviousWeapon, Frag, Flash, Smoke, Peek, Bash, Lamp, Goggles, Focus;
         public readonly InputAction ResetTargets, Overview, Loadout, Missions, Pause;
         /// <summary>Nur in Menüs, fest belegt.</summary>
@@ -54,6 +54,7 @@ namespace CalmBreach
             Turn = map.AddAction("Turn", InputActionType.Value, "<Gamepad>/rightStick");
             Fire = Button("Fire", Act.Schießen);
             Aim = Button("Aim", Act.Zielen);
+            Cant = Button("Cant", Act.Kippen);
             Sprint = Button("Sprint", Act.Sprinten);
             Jump = Button("Jump", Act.Springen);
             Reload = Button("Reload", Act.Nachladen);

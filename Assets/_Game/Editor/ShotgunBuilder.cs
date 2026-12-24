@@ -83,12 +83,13 @@ namespace CalmBreach.EditorTools
             Pin(root, 0.118f, 0.002f, 0.003f, 0.045f);
             Rail(root, -0.085f, 0.145f);
             Block(root, "Patronenhalter", new Vector3(0.007f, 0.036f, 0.136f), new Vector3(-0.0235f, 0.02f, 0.052f), black, 0.002f);
+            view.spare = new Transform[5];
             for (int i = 0; i < 5; i++)
             {
                 float z = -0.002f + i * 0.0265f;
-                Part(root, "Schrotpatrone", MeshFactory.Cylinder(8, 0.0092f, 0.0092f, 0.05f), coral, new Vector3(-0.0345f, 0.03f, z));
-                Part(root, "Patronenboden", MeshFactory.Cylinder(8, 0.0098f, 0.0098f, 0.012f), brass, new Vector3(-0.0345f, 0.001f, z));
-                Block(root, "Halteklammer", new Vector3(0.012f, 0.01f, 0.0235f), new Vector3(-0.0335f, 0.028f, z), black, 0.003f);
+                view.spare[i] = SpareShell(root, new Vector3(-0.0345f, 0.025f, z), 1f);
+                // Offene Klammer, damit ein leerer Platz auch leer aussieht
+                foreach (int end in new[] { -1, 1 }) Block(root, "Halteklammer", new Vector3(0.014f, 0.01f, 0.003f), new Vector3(-0.0325f, 0.028f, z + end * 0.0112f), black, 0.001f);
             }
 
             // Langer Lauf mit Hitzeschutz, Kornträger und Röhrenmagazin
@@ -142,14 +143,8 @@ namespace CalmBreach.EditorTools
             var bolt = Empty(root, "Verschluss", new Vector3(0.0212f, 0.044f, 0.07f));
             Block(bolt, "Verschlussfläche", new Vector3(0.0035f, 0.021f, 0.08f), Vector3.zero, gunLight, 0.001f);
 
-            // Die Patrone, die beim Laden in der linken Hand liegt. In Ruhe steckt sie im Gehäuse.
-            var shell = Empty(root, "Ladepatrone", new Vector3(0f, 0.012f, 0.07f));
-            Pipe(shell, "Schrotpatrone", 0.0095f, 0.046f, new Vector3(0f, 0f, 0.006f), coral);
-            Pipe(shell, "Patronenboden", 0.0102f, 0.014f, new Vector3(0f, 0f, -0.022f), brass);
-
-            var right = RightHand(root, new Vector3(0f, -0.048f, -0.076f));
-            var left = LeftHand(root, new Vector3(-0.002f, -0.022f, 0.322f));
-            weapon.hands = new[] { right.gameObject, left.gameObject };
+            var shell = LooseShell(root, new Vector3(0f, 0.012f, 0.07f));
+            Hold(weapon, RightHand(root, new Vector3(0f, -0.048f, -0.076f), new Vector3(0f, -0.032f, -0.006f)), LeftHand(root, new Vector3(-0.002f, -0.022f, 0.322f)));
             AddMuzzle(weapon, new Vector3(0f, 0.045f, 0.67f), 1.5f);
 
             var grip = VerticalGrip(root, 0.35f);
@@ -163,7 +158,6 @@ namespace CalmBreach.EditorTools
             view.magazine = shell;
             view.bolt = bolt;
             view.pump = pump;
-            view.leftHand = left;
             view.ejector = Empty(root, "Auswurf", new Vector3(0.038f, 0.05f, 0.07f));
             view.fittings = new[]
             {

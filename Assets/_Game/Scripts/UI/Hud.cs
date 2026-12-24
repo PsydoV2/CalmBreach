@@ -322,7 +322,7 @@ namespace CalmBreach
             var item = Arsenal.Current;
             var gun = item.Gun;
             bool reloading = gun != null && gun.Reloading;
-            reticle.crosshairAlpha = hidden || reloading || DoorCamera.Showing ? 0f : Mathf.Clamp01(1f - item.AimBlend * 2f);
+            reticle.crosshairAlpha = hidden || reloading || DoorCamera.Showing ? 0f : Mathf.Clamp01(1f - item.AimBlend * 2f) * (gun != null && gun.LaserShown ? 1f - gun.CantBlend : 1f);
             reticle.reload = reloading && !hidden ? gun.ReloadProgress : -1f;
             reticle.MarkDirtyRepaint();
 

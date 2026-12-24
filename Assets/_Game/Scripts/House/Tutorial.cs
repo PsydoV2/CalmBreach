@@ -86,7 +86,7 @@ namespace CalmBreach
         }
 
         /// <summary>Von allem etwas, damit jeder Schritt möglich ist. Die Auswahl des Spielers bleibt unberührt.</summary>
-        public static Loadout Kit() => new Loadout { difficulty = Difficulty.Gelassen, grenades = GrenadeKit.Vielseitig, special = SpecialKind.Türschrotflinte, helmet = Helmet.Nachtsicht, primaryParts = { "Lampe" } };
+        public static Loadout Kit() => new Loadout { difficulty = Difficulty.Gelassen, grenades = GrenadeKit.Vielseitig, special = SpecialKind.Türschrotflinte, helmet = Helmet.Nachtsicht, primaryParts = { "Lampe" }, secondaryParts = { "Laser" } };
 
         void Awake() => steps = Plan();
 
@@ -94,6 +94,7 @@ namespace CalmBreach
         {
             mission.ThreatDice = 1f;
             Douse();
+            if (mission.player.arsenal.secondary.LightOn) mission.player.arsenal.secondary.ToggleLight(); // den Laser schaltet man später selbst ein
             Current.Begin?.Invoke();
         }
 

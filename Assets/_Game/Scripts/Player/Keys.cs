@@ -12,7 +12,7 @@ namespace CalmBreach
     public enum Act
     {
         Vorwärts, Rückwärts, Links, Rechts, Sprinten, Schleichen, Ducken, Hinlegen, LehnenLinks, LehnenRechts, Springen,
-        Schießen, Zielen, Nachladen, Benutzen, Türkamera, Licht, Nachtsicht, Fokus,
+        Schießen, Zielen, Kippen, Nachladen, Benutzen, Türkamera, Licht, Nachtsicht, Fokus,
         Primärwaffe, Zweitwaffe, Spezialgerät, NächsteWaffe, VorigeWaffe, Splitter, Blend, Rauch,
         Einsätze, Ausrüstung, Übersicht, Neustart, Pause
     }
@@ -58,6 +58,7 @@ namespace CalmBreach
             new Entry(Act.Springen, "Bewegen", "Springen", "space", "", "buttonSouth"),
             new Entry(Act.Schießen, "Kämpfen", "Schießen, zustoßen", "Maus/leftButton", "", "rightTrigger"),
             new Entry(Act.Zielen, "Kämpfen", "Zielen", "Maus/rightButton", "", "leftTrigger"),
+            new Entry(Act.Kippen, "Kämpfen", "Waffe 45° kippen", "4", "Maus/backButton", "dpad/down"),
             new Entry(Act.Nachladen, "Kämpfen", "Nachladen", "r", "", "buttonWest"),
             new Entry(Act.Benutzen, "Kämpfen", "Türen, befreien, benutzen", "f", "", "buttonWest"),
             new Entry(Act.Türkamera, "Kämpfen", "Türkamera", "z", "", "buttonSouth"), // Y auf deutschen Tastaturen
@@ -80,7 +81,7 @@ namespace CalmBreach
         };
 
         // Am Gamepad teilen sich diese Paare einen Knopf: antippen oder halten, oder je nachdem, was vor dem Spieler ist.
-        static readonly (Act, Act)[] Couples = { (Act.Ducken, Act.Hinlegen), (Act.Nachladen, Act.Benutzen), (Act.Springen, Act.Türkamera), (Act.Nachtsicht, Act.Übersicht) };
+        static readonly (Act, Act)[] Couples = { (Act.Ducken, Act.Hinlegen), (Act.Nachladen, Act.Benutzen), (Act.Springen, Act.Türkamera), (Act.Nachtsicht, Act.Übersicht), (Act.Licht, Act.Kippen) };
 
         public static IReadOnlyList<Entry> All => all;
         public static Entry Of(Act act) => all[(int)act];

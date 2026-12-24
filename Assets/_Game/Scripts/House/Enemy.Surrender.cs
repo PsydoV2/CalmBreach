@@ -34,7 +34,7 @@ namespace CalmBreach
         /// <summary>Der Spieler hat ihn mit der Waffe im Anschlag im Visier.</summary>
         bool AtGunpoint(float range)
         {
-            if (Mission.player.arsenal.Current.AimBlend < 0.5f) return false;
+            if (Mission.player.arsenal.Current.Raised < 0.5f) return false;
             var eye = Mission.player.look.cam.transform;
             var chest = dummy.chest.position + Vector3.up * 0.25f;
             float distance = Vector3.Distance(chest, eye.position);

@@ -187,12 +187,12 @@ namespace CalmBreach.EditorTools
             for (float z = from + 0.01f; z < to - 0.005f; z += 0.02f) Block(root, "Schienenzahn", new Vector3(0.021f, 0.0055f, 0.0115f), new Vector3(0f, 0.0815f, z), gun, 0.0015f);
         }
 
-        static Transform Round(Transform root, Vector3 position, float size, out Transform magazine)
+        static GameObject Round(Transform root, Vector3 position, float size, out Transform magazine)
         {
             magazine = Empty(root, "Magazin", position);
             var round = Part(magazine, "Patrone", MeshFactory.Cylinder(8, 0.0055f * size, 0.0055f * size, 0.034f * size), brass, new Vector3(0f, 0.017f, 0f), new Vector3(86f, 0f, 0f));
             Part(round.transform, "Geschoss", MeshFactory.Cylinder(8, 0.0045f * size, 0.001f, 0.015f * size), leather, new Vector3(0f, 0.024f * size, 0f));
-            return magazine;
+            return round;
         }
 
         static Transform Bolt(Transform root, Vector3 position, float length)
@@ -243,13 +243,15 @@ namespace CalmBreach.EditorTools
             GripAndTrigger(root);
 
             var bolt = Bolt(root, new Vector3(0.019f, 0.05f, 0.04f), 0.046f);
-            Round(root, new Vector3(0f, -0.045f, 0.077f), 0.8f, out var magazine);
+            var round = Round(root, new Vector3(0f, -0.045f, 0.077f), 0.8f, out var magazine);
             var slim = Empty(magazine, "MP-Magazin 32");
+            var windows = new GameObject[4];
             for (int i = 0; i < 4; i++)
             {
                 var place = new Vector3(0f, -0.014f - i * 0.04f, 0.002f + i * i * 0.0022f);
                 Block(slim, "Segment", new Vector3(0.022f, 0.046f, 0.038f), place, gunLight, 0.004f, new Vector3(-3f - i * 3f, 0f, 0f));
-                Block(slim, "Sichtfenster", new Vector3(0.0235f, 0.012f, 0.005f), place + new Vector3(0f, 0f, -0.007f), brass, 0.001f, new Vector3(-3f - i * 3f, 0f, 0f));
+                Block(slim, "Fensterschlitz", new Vector3(0.0228f, 0.014f, 0.007f), place + new Vector3(0f, 0f, -0.007f), black, 0.001f, new Vector3(-3f - i * 3f, 0f, 0f));
+                windows[3 - i] = Block(slim, "Sichtfenster", new Vector3(0.0235f, 0.012f, 0.005f), place + new Vector3(0f, 0f, -0.007f), brass, 0.001f, new Vector3(-3f - i * 3f, 0f, 0f));
             }
             Block(slim, "Magazinboden", new Vector3(0.028f, 0.012f, 0.046f), new Vector3(0f, -0.16f, 0.024f), black, 0.003f, new Vector3(-12f, 0f, 0f));
             var drum = Empty(magazine, "Trommel 60");
@@ -263,16 +265,23 @@ namespace CalmBreach.EditorTools
             Block(compensator, "Kompensator", new Vector3(0.028f, 0.03f, 0.044f), new Vector3(0f, 0.045f, 0.37f), black, 0.004f);
             foreach (float z in new[] { 0.362f, 0.378f }) Block(compensator, "Öffnung", new Vector3(0.014f, 0.004f, 0.007f), new Vector3(0f, 0.0595f, z), gunLight, 0.001f);
 
-            var right = RightHand(root, new Vector3(0f, -0.05f, -0.062f));
-            var left = LeftHand(root, new Vector3(-0.002f, 0.004f, 0.212f));
-            weapon.hands = new[] { right.gameObject, left.gameObject };
+            Hold(weapon, RightHand(root, new Vector3(0f, -0.05f, -0.062f), new Vector3(0f, -0.032f, 0.004f)), LeftHand(root, new Vector3(-0.002f, 0.004f, 0.212f)));
+            // Spannhebel links am Gehäuse, läuft in einem Schlitz
+            Block(root, "Spannschlitz", new Vector3(0.002f, 0.006f, 0.066f), new Vector3(-0.0195f, 0.058f, 0.088f), black, 0.0005f);
+            view.handle = Empty(root, "Spannhebel", new Vector3(-0.022f, 0.058f, 0.112f));
+            Block(view.handle, "Spannhebelarm", new Vector3(0.018f, 0.009f, 0.011f), new Vector3(-0.006f, 0f, 0f), gunLight, 0.003f);
+            Part(view.handle, "Spannhebelknopf", MeshFactory.Ball(0.0085f), black, new Vector3(-0.018f, 0f, 0f));
+            view.handleTravel = 0.045f;
+            view.chargePoint = new Vector3(-0.05f, 0.046f, 0.095f);
+            view.chargeEuler = Sidehand;
+            view.round = round;
+            view.gauge = windows;
             AddMuzzle(weapon, new Vector3(0f, 0.044f, 0.37f), 0.8f);
 
             var sights = Only(RailSights(root, new Vector3(0f, 0.126f, 0.03f), 0.235f, -0.075f), data).ToArray();
             view.sight = sights[0].sight;
             view.magazine = magazine;
             view.bolt = bolt;
-            view.leftHand = left;
             view.ejector = Empty(root, "Auswurf", new Vector3(0.034f, 0.055f, 0.04f));
             view.fittings = new[]
             {
@@ -297,7 +306,9 @@ namespace CalmBreach.EditorTools
             Shape(root, "Magazinschacht", new[] { new Vector2(0.046f, 0.022f), new Vector2(0.046f, -0.05f), new Vector2(0.136f, -0.05f), new Vector2(0.14f, 0.022f) }, 0.042f, gun);
             Shape(root, "Gehäuse oben", new[] { new Vector2(-0.11f, 0.022f), new Vector2(-0.11f, 0.058f), new Vector2(-0.094f, 0.071f), new Vector2(0.17f, 0.071f), new Vector2(0.178f, 0.062f), new Vector2(0.178f, 0.022f) }, 0.044f, gun);
             Block(root, "Auswurffenster", new Vector3(0.004f, 0.028f, 0.086f), new Vector3(0.021f, 0.048f, 0.044f), black, 0.001f);
-            Block(root, "Ladegriff", new Vector3(0.06f, 0.009f, 0.018f), new Vector3(0f, 0.066f, -0.112f), gunLight, 0.003f);
+            var handle = Empty(root, "Ladegriff", new Vector3(0f, 0.066f, -0.112f));
+            Block(handle, "Ladegriff quer", new Vector3(0.06f, 0.009f, 0.018f), Vector3.zero, gunLight, 0.003f);
+            Block(handle, "Ladestange", new Vector3(0.012f, 0.006f, 0.06f), new Vector3(0f, 0f, 0.036f), gun, 0.002f);
             Block(root, "Sicherung", new Vector3(0.005f, 0.008f, 0.026f), new Vector3(-0.022f, 0.004f, -0.05f), gunLight, 0.002f, new Vector3(-20f, 0f, 0f));
             Pin(root, -0.078f, 0.012f, 0.0038f, 0.046f);
             Pin(root, 0.12f, 0.012f, 0.0038f, 0.046f);
@@ -327,7 +338,7 @@ namespace CalmBreach.EditorTools
             GripAndTrigger(root);
 
             var bolt = Bolt(root, new Vector3(0.0225f, 0.048f, 0.044f), 0.078f);
-            Round(root, new Vector3(0f, -0.042f, 0.091f), 1.25f, out var magazine);
+            var round = Round(root, new Vector3(0f, -0.042f, 0.091f), 1.25f, out var magazine);
             Transform Straight(string name, float height)
             {
                 var mag = Empty(magazine, name);
@@ -348,16 +359,17 @@ namespace CalmBreach.EditorTools
                 Part(bipod, "Fuß", MeshFactory.Ball(0.012f), black, new Vector3(side * 0.054f, -0.156f, 0.524f));
             }
 
-            var right = RightHand(root, new Vector3(0f, -0.05f, -0.062f));
-            var left = LeftHand(root, new Vector3(-0.002f, 0.004f, 0.33f));
-            weapon.hands = new[] { right.gameObject, left.gameObject };
+            Hold(weapon, RightHand(root, new Vector3(0f, -0.05f, -0.062f), new Vector3(0f, -0.032f, 0.004f)), LeftHand(root, new Vector3(-0.002f, 0.004f, 0.33f)));
+            view.handle = handle;
+            view.chargePoint = new Vector3(-0.058f, 0.03f, -0.12f);
+            view.chargeEuler = Sidehand;
+            view.round = round;
             AddMuzzle(weapon, new Vector3(0f, 0.044f, 0.8f), 1.2f);
 
             var sights = Only(RailSights(root, new Vector3(0f, 0.126f, 0.04f), 0.51f, -0.07f), data).ToArray();
             view.sight = sights[0].sight;
             view.magazine = magazine;
             view.bolt = bolt;
-            view.leftHand = left;
             view.ejector = Empty(root, "Auswurf", new Vector3(0.038f, 0.055f, 0.044f));
             view.fittings = new[]
             {

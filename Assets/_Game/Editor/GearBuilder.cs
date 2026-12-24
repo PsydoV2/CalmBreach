@@ -129,6 +129,7 @@ namespace CalmBreach.EditorTools
             data.casingScale = 1.7f;
             data.reloadTime = 1.35f;
             data.chargeTime = 0.6f;
+            data.shellTime = 0.5f;
             data.shot = SoundBuilder.Clips("shotgun_shot");
             data.shotTail = SoundBuilder.Clips("shotgun_tail");
             data.shotSuppressed = SoundBuilder.Clips("shotgun_shot");
@@ -149,6 +150,10 @@ namespace CalmBreach.EditorTools
             var rifleData = Asset<WeaponData>("Sturmgewehr", FillRifle);
             var pistolData = Asset<WeaponData>("Pistole", FillPistol);
             var shotgunData = Asset<WeaponData>("Türschrotflinte", FillShotgun);
+            // Früher hatte sie ein Kastenmagazin. Jetzt kommt jede Patrone einzeln aus dem Halter.
+            if (shotgunData.shellTime <= 0f) shotgunData.shellTime = 0.5f;
+            shotgunData.magIn = SoundBuilder.Clip("shotgun_main_shell");
+            EditorUtility.SetDirty(shotgunData);
 
             var root = new GameObject("Spieler") { tag = "Player" };
             root.transform.position = new Vector3(0f, 0.05f, -1f);
@@ -363,7 +368,25 @@ namespace CalmBreach.EditorTools
             return Fit("Laser", laser);
         }
 
-        static Transform RightHand(Transform root, Vector3 position)
+        /// <summary>
+        /// Macht aus einer Hand eine bewegliche: Unterarm, Ellbogen und Oberarm folgen ihr zur Schulter. side 1 = rechts.
+        /// </summary>
+        static Hand Arm(Transform hand, Transform eye, Vector3 wrist, float side)
+        {
+            const float length = 0.41f;
+            var driver = hand.gameObject.AddComponent<Hand>();
+            driver.eye = eye;
+            driver.forearm = length;
+            driver.shoulder = new Vector3(side * 0.2f, -0.36f, -0.04f);
+            driver.arm = Forearm(hand, wrist, wrist + new Vector3(side * 0.12f, -0.2f, -0.32f).normalized * length, side < 0f);
+            driver.upper = Empty(hand, "Oberarm");
+            Part(driver.upper, "Ellbogen", MeshFactory.Ball(0.0585f), sleeve, Vector3.zero);
+            Part(driver.upper, "Oberarmärmel", MeshFactory.Cylinder(8, 0.066f, 0.055f, Hand.Upper), sleeve, Vector3.up * (Hand.Upper * 0.5f));
+            return driver;
+        }
+
+        /// <summary>Rechte Hand um einen Griff. trigger ist der Abzug in Koordinaten der Waffe.</summary>
+        static Transform RightHand(Transform root, Vector3 position, Vector3 trigger)
         {
             // Einzelne Finger um einen Griff
             var right = Empty(root, "Rechte Hand", position);
@@ -375,10 +398,18 @@ namespace CalmBreach.EditorTools
                 Block(right, "Finger", new Vector3(0.02f, 0.019f, 0.044f), new Vector3(0.0235f, y, z - 0.012f), glove, 0.006f, new Vector3(6f, -14f, 0f));
                 Block(right, "Fingerspitze", new Vector3(0.042f, 0.018f, 0.019f), new Vector3(0.002f, y, z + 0.008f), glove, 0.006f);
             }
-            Block(right, "Zeigefinger", new Vector3(0.015f, 0.017f, 0.05f), new Vector3(0.0265f, 0.026f, 0.034f), glove, 0.005f, new Vector3(0f, -4f, 0f));
-            Block(right, "Zeigefinger vorn", new Vector3(0.013f, 0.015f, 0.036f), new Vector3(0.0235f, 0.027f, 0.074f), glove, 0.005f, new Vector3(0f, -10f, 0f));
+            var knuckle = new Vector3(0.0265f, 0.026f, 0.012f);
+            var index = Empty(right, "Zeigefinger", knuckle);
+            Block(index, "Zeigefinger hinten", new Vector3(0.015f, 0.017f, 0.05f), new Vector3(0f, 0f, 0.022f), glove, 0.005f, new Vector3(0f, -4f, 0f));
+            Block(index, "Zeigefinger vorn", new Vector3(0.013f, 0.015f, 0.036f), new Vector3(-0.003f, 0.001f, 0.062f), glove, 0.005f, new Vector3(0f, -10f, 0f));
             Block(right, "Daumen", new Vector3(0.016f, 0.02f, 0.052f), new Vector3(-0.0235f, 0.028f, 0.004f), glove, 0.006f, new Vector3(8f, 6f, 0f));
-            Forearm(right, new Vector3(0.014f, -0.026f, -0.045f), new Vector3(0.13f, -0.2f, -0.32f), false);
+
+            var hand = Arm(right, root.parent, new Vector3(0.014f, -0.026f, -0.045f), 1f);
+            hand.trigger = index;
+            // Der Finger liegt knapp vor dem Abzug.
+            var way = trigger + Vector3.forward * 0.011f - position - knuckle;
+            hand.triggerOn = new Vector3(Mathf.Atan2(-way.y, way.z) * Mathf.Rad2Deg, Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg, 0f);
+            hand.triggerPull = new Vector3(1f, -6f, 0f);
             return right;
         }
 
@@ -388,19 +419,40 @@ namespace CalmBreach.EditorTools
             var left = Empty(root, "Linke Hand", position);
             Block(left, "Handfläche", new Vector3(0.066f, 0.024f, 0.094f), new Vector3(0f, -0.004f, 0f), glove, 0.01f);
             Block(left, "Handrücken", new Vector3(0.056f, 0.012f, 0.07f), new Vector3(0f, -0.019f, -0.002f), black, 0.005f);
+            var fingerRoot = new Vector3(0.033f, -0.002f, 0f);
+            var fingers = Empty(left, "Finger", fingerRoot);
             for (int i = 0; i < 4; i++)
             {
                 float z = -0.034f + i * 0.0228f;
-                Block(left, "Finger", new Vector3(0.017f, 0.042f, 0.0205f), new Vector3(0.037f, 0.018f, z), glove, 0.006f, new Vector3(0f, 0f, 6f));
-                Block(left, "Fingerspitze", new Vector3(0.016f, 0.026f, 0.019f), new Vector3(0.0335f, 0.047f, z), glove, 0.006f, new Vector3(0f, 0f, 26f));
+                Block(fingers, "Fingerglied", new Vector3(0.017f, 0.042f, 0.0205f), new Vector3(0.037f, 0.018f, z) - fingerRoot, glove, 0.006f, new Vector3(0f, 0f, 6f));
+                Block(fingers, "Fingerspitze", new Vector3(0.016f, 0.026f, 0.019f), new Vector3(0.0335f, 0.047f, z) - fingerRoot, glove, 0.006f, new Vector3(0f, 0f, 26f));
             }
-            Block(left, "Daumen", new Vector3(0.019f, 0.044f, 0.026f), new Vector3(-0.0365f, 0.016f, 0.004f), glove, 0.007f, new Vector3(0f, 0f, -6f));
-            Block(left, "Daumenspitze", new Vector3(0.017f, 0.02f, 0.04f), new Vector3(-0.036f, 0.04f, 0.018f), glove, 0.006f, new Vector3(0f, 0f, -14f));
-            Forearm(left, new Vector3(-0.008f, -0.022f, -0.04f), new Vector3(-0.21f, -0.25f, -0.32f), true);
+            var thumbRoot = new Vector3(-0.033f, -0.002f, 0.004f);
+            var thumb = Empty(left, "Daumen", thumbRoot);
+            Block(thumb, "Daumenglied", new Vector3(0.019f, 0.044f, 0.026f), new Vector3(-0.0365f, 0.016f, 0.004f) - thumbRoot, glove, 0.007f, new Vector3(0f, 0f, -6f));
+            Block(thumb, "Daumenspitze", new Vector3(0.017f, 0.02f, 0.04f), new Vector3(-0.036f, 0.04f, 0.018f) - thumbRoot, glove, 0.006f, new Vector3(0f, 0f, -14f));
+
+            var hand = Arm(left, root.parent, new Vector3(-0.008f, -0.022f, -0.04f), -1f);
+            hand.fingers = fingers;
+            hand.fingersOpen = new Vector3(0f, 0f, -58f);
+            hand.thumb = thumb;
+            hand.thumbOpen = new Vector3(0f, 0f, 44f);
             return left;
         }
 
-        // --- Sturmgewehr --------------------------------------------------------------
+        /// <summary>Hält beide Hände an der Ansicht fest.</summary>
+        static void Hold(Weapon weapon, Transform right, Transform left)
+        {
+            weapon.hands = new[] { right.gameObject, left.gameObject };
+            weapon.view.leftHand = left;
+            weapon.view.left = left.GetComponent<Hand>();
+            weapon.view.right = right.GetComponent<Hand>();
+        }
+
+        // Hand von links an einem Hebel, das Handgelenk unten
+        static readonly Vector3 Sidehand = Quaternion.LookRotation(Vector3.up, Vector3.right).eulerAngles;
+
+                // --- Sturmgewehr --------------------------------------------------------------
 
         static Weapon BuildRifle(Transform eye, WeaponData data, HandMotion motion)
         {
@@ -418,8 +470,10 @@ namespace CalmBreach.EditorTools
             Block(root, "Auswurfklappe", new Vector3(0.003f, 0.018f, 0.07f), new Vector3(0.0235f, 0.031f, 0.036f), gun, 0.001f, new Vector3(0f, 0f, 28f));
             Block(root, "Hülsenabweiser", new Vector3(0.012f, 0.024f, 0.014f), new Vector3(0.023f, 0.052f, -0.012f), gun, 0.004f, new Vector3(0f, -24f, 0f));
             Part(root, "Schließhilfe", MeshFactory.Cylinder(8, 0.008f, 0.008f, 0.024f), gunLight, new Vector3(0.024f, 0.047f, -0.05f), new Vector3(90f, 28f, 0f));
-            Block(root, "Ladegriff", new Vector3(0.056f, 0.009f, 0.018f), new Vector3(0f, 0.066f, -0.104f), gun, 0.003f);
-            Block(root, "Ladegriff Lasche", new Vector3(0.012f, 0.013f, 0.022f), new Vector3(-0.03f, 0.066f, -0.1f), gunLight, 0.003f);
+            var handle = Empty(root, "Ladegriff", new Vector3(0f, 0.066f, -0.104f));
+            Block(handle, "Ladegriff quer", new Vector3(0.056f, 0.009f, 0.018f), Vector3.zero, gun, 0.003f);
+            Block(handle, "Ladegriff Lasche", new Vector3(0.012f, 0.013f, 0.022f), new Vector3(-0.03f, 0f, 0.004f), gunLight, 0.003f);
+            Block(handle, "Ladestange", new Vector3(0.012f, 0.006f, 0.06f), new Vector3(0f, 0f, 0.036f), gun, 0.002f);
             Block(root, "Sicherung", new Vector3(0.005f, 0.008f, 0.026f), new Vector3(-0.021f, 0.004f, -0.05f), gunLight, 0.002f, new Vector3(24f, 0f, 0f));
             Block(root, "Verschlussfang", new Vector3(0.005f, 0.026f, 0.012f), new Vector3(-0.0215f, 0.004f, 0.038f), gunLight, 0.002f);
             Block(root, "Magazinhalter", new Vector3(0.006f, 0.012f, 0.014f), new Vector3(0.021f, -0.008f, 0.036f), gunLight, 0.002f);
@@ -501,9 +555,11 @@ namespace CalmBreach.EditorTools
             var angled = Empty(root, "Winkelgriff");
             Shape(angled, "Keil", new[] { new Vector2(0.352f, 0.014f), new Vector2(0.37f, -0.034f), new Vector2(0.384f, -0.036f), new Vector2(0.436f, 0.014f) }, 0.024f, gun);
 
-            var right = RightHand(root, new Vector3(0f, -0.05f, -0.062f));
-            var left = LeftHand(root, new Vector3(-0.002f, 0.004f, 0.3f));
-            weapon.hands = new[] { right.gameObject, left.gameObject };
+            Hold(weapon, RightHand(root, new Vector3(0f, -0.05f, -0.062f), new Vector3(0f, -0.032f, 0.004f)), LeftHand(root, new Vector3(-0.002f, 0.004f, 0.3f)));
+            view.handle = handle;
+            view.chargePoint = new Vector3(-0.056f, 0.03f, -0.112f);
+            view.chargeEuler = Sidehand;
+            view.round = round;
 
             AddMuzzle(weapon, new Vector3(0f, 0.044f, 0.66f), 1f);
             var quiet = Fit("Schalldämpfer", suppressor);
@@ -512,7 +568,6 @@ namespace CalmBreach.EditorTools
             view.sight = sights[0].sight;
             view.magazine = magazine;
             view.bolt = bolt;
-            view.leftHand = left;
             view.ejector = Empty(root, "Auswurf", new Vector3(0.036f, 0.055f, 0.036f));
             view.fittings = new[]
             {
@@ -601,16 +656,32 @@ namespace CalmBreach.EditorTools
             foreach (float z in new[] { -0.006f, 0.006f }) Block(compensator, "Kompensatorschlitz", new Vector3(0.014f, 0.003f, 0.006f), new Vector3(0f, 0.0178f, z), black, 0.001f);
             Pipe(compensator, "Kompensatorbohrung", 0.006f, 0.002f, new Vector3(0f, 0.005f, 0.016f), black);
 
-            var right = RightHand(root, new Vector3(0f, -0.045f, -0.03f));
+            var right = RightHand(root, new Vector3(0f, -0.045f, -0.03f), new Vector3(0f, -0.02f, 0.012f));
             var left = Empty(root, "Linke Hand", new Vector3(-0.014f, -0.058f, -0.004f));
             Block(left, "Handrücken", new Vector3(0.03f, 0.082f, 0.056f), new Vector3(-0.018f, 0f, -0.018f), glove, 0.012f, new Vector3(16f, 12f, 0f));
             Block(left, "Knöchelschutz", new Vector3(0.012f, 0.062f, 0.034f), new Vector3(-0.034f, 0.002f, -0.006f), black, 0.005f, new Vector3(16f, 12f, 0f));
+            var knuckles = new Vector3(-0.014f, 0f, 0.018f);
+            var fingers = Empty(left, "Finger", knuckles);
             for (int i = 0; i < 4; i++)
-                Block(left, "Finger", new Vector3(0.05f, 0.0185f, 0.022f), new Vector3(0.012f, 0.03f - i * 0.0205f, 0.028f - i * 0.0055f), glove, 0.006f, new Vector3(0f, 10f, 0f));
-            Block(left, "Daumen", new Vector3(0.017f, 0.019f, 0.066f), new Vector3(-0.006f, 0.056f, 0.012f), glove, 0.006f, new Vector3(-4f, 4f, 0f));
-            Forearm(left, new Vector3(-0.022f, -0.026f, -0.045f), new Vector3(-0.2f, -0.2f, -0.33f), true);
+                Block(fingers, "Fingerglied", new Vector3(0.05f, 0.0185f, 0.022f), new Vector3(0.012f, 0.03f - i * 0.0205f, 0.028f - i * 0.0055f) - knuckles, glove, 0.006f, new Vector3(0f, 10f, 0f));
+            var ball = new Vector3(-0.008f, 0.052f, -0.018f);
+            var thumb = Empty(left, "Daumen", ball);
+            Block(thumb, "Daumenglied", new Vector3(0.017f, 0.019f, 0.066f), new Vector3(-0.006f, 0.056f, 0.012f) - ball, glove, 0.006f, new Vector3(-4f, 4f, 0f));
+            var support = Arm(left, eye, new Vector3(-0.022f, -0.026f, -0.045f), -1f);
+            support.fingers = fingers;
+            support.fingersOpen = new Vector3(0f, -58f, 0f);
+            support.thumb = thumb;
+            support.thumbOpen = new Vector3(-12f, -34f, 0f);
             supportHand = left.gameObject;
-            weapon.hands = new[] { right.gameObject, supportHand };
+            Hold(weapon, right, left);
+            view.joinsLate = true;
+            view.magazineUpright = true;
+            view.magazineGrip = new Vector3(-0.014f, -0.07f, 0.026f);
+            // Von oben über den Schlitten, der Daumen zeigt zum Spieler
+            view.chargePoint = new Vector3(-0.014f, 0.022f, -0.03f);
+            view.chargeEuler = Quaternion.LookRotation(new Vector3(0.25f, 1f, 0f), Vector3.back).eulerAngles;
+            weapon.stowPosition = new Vector3(0.07f, -0.3f, -0.2f);
+            weapon.stowEuler = new Vector3(58f, -4f, 6f);
 
             AddMuzzle(weapon, new Vector3(0f, 0.031f, 0.145f), 0.75f);
             var quiet = Fit("Schalldämpfer", suppressor);
@@ -619,7 +690,6 @@ namespace CalmBreach.EditorTools
             view.sight = iron;
             view.magazine = magazine;
             view.bolt = slide;
-            view.leftHand = left;
             view.ejector = Empty(root, "Auswurf", new Vector3(0.022f, 0.04f, 0.05f));
             view.fittings = new[]
             {
@@ -636,6 +706,24 @@ namespace CalmBreach.EditorTools
 
         // --- Türschrotflinte ---------------------------------------------------------------
 
+        /// <summary>Patrone im Halter außen am Gehäuse, der Boden zeigt nach unten.</summary>
+        static Transform SpareShell(Transform root, Vector3 position, float size)
+        {
+            var shell = Empty(root, "Halterpatrone", position);
+            Part(shell, "Schrotpatrone", MeshFactory.Cylinder(8, 0.0092f * size, 0.0092f * size, 0.05f), coral, Vector3.up * 0.005f);
+            Part(shell, "Patronenboden", MeshFactory.Cylinder(8, 0.0098f * size, 0.0098f * size, 0.012f), brass, Vector3.down * 0.024f);
+            return shell;
+        }
+
+        /// <summary>Die Patrone, die beim Laden in der linken Hand liegt.</summary>
+        static Transform LooseShell(Transform root, Vector3 position)
+        {
+            var shell = Empty(root, "Ladepatrone", position);
+            Pipe(shell, "Schrotpatrone", 0.0095f, 0.046f, new Vector3(0f, 0f, 0.006f), coral);
+            Pipe(shell, "Patronenboden", 0.0102f, 0.014f, new Vector3(0f, 0f, -0.022f), brass);
+            return shell;
+        }
+
         static Weapon BuildShotgun(Transform eye, WeaponData data)
         {
             var weapon = NewWeapon(eye, data);
@@ -647,16 +735,12 @@ namespace CalmBreach.EditorTools
 
             Shape(root, "Flintengehäuse", new[] { new Vector2(-0.09f, 0.056f), new Vector2(-0.09f, 0f), new Vector2(-0.04f, -0.022f), new Vector2(0.14f, -0.022f), new Vector2(0.15f, 0.066f), new Vector2(-0.066f, 0.066f) }, 0.04f, gun);
             Block(root, "Auswurffenster", new Vector3(0.004f, 0.024f, 0.076f), new Vector3(0.019f, 0.044f, 0.05f), black, 0.001f);
-            Block(root, "Magazinschacht", new Vector3(0.044f, 0.03f, 0.084f), new Vector3(0f, -0.034f, 0.088f), gun, 0.004f);
+            Block(root, "Zubringer", new Vector3(0.022f, 0.004f, 0.074f), new Vector3(0f, -0.0225f, 0.07f), black, 0.001f);
             Pin(root, -0.05f, 0.012f);
             Pin(root, 0.02f, -0.008f);
             Block(root, "Sicherung", new Vector3(0.044f, 0.008f, 0.008f), new Vector3(0f, -0.006f, -0.016f), coral, 0.002f);
             for (int i = 0; i < 4; i++) Block(root, "Patronenschlaufe", new Vector3(0.012f, 0.052f, 0.019f), new Vector3(-0.026f, 0.028f, -0.046f + i * 0.025f), leather, 0.003f);
-            for (int i = 0; i < 4; i++)
-            {
-                Part(root, "Schrotpatrone", MeshFactory.Cylinder(8, 0.0088f, 0.0088f, 0.05f), coral, new Vector3(-0.033f, 0.034f, -0.046f + i * 0.025f));
-                Part(root, "Patronenboden", MeshFactory.Cylinder(8, 0.0094f, 0.0094f, 0.012f), brass, new Vector3(-0.033f, 0.003f, -0.046f + i * 0.025f));
-            }
+            view.spare = Enumerable.Range(0, 4).Select(i => SpareShell(root, new Vector3(-0.033f, 0.029f, -0.046f + i * 0.025f), 0.95f)).ToArray();
 
             // Kurzer Lauf mit Zackenkrone, die auf dem Schloss aufsetzt
             Pipe(root, "Flintenlauf", 0.0135f, 0.3f, new Vector3(0f, 0.045f, 0.3f), gunLight);
@@ -692,22 +776,14 @@ namespace CalmBreach.EditorTools
             var bolt = Empty(root, "Verschluss", new Vector3(0.0205f, 0.044f, 0.05f));
             Block(bolt, "Verschlussfläche", new Vector3(0.0035f, 0.019f, 0.07f), Vector3.zero, gunLight, 0.001f);
 
-            var magazine = Empty(root, "Magazin", new Vector3(0f, -0.05f, 0.088f));
-            Block(magazine, "Kasten", new Vector3(0.034f, 0.11f, 0.068f), new Vector3(0f, -0.04f, 0f), gun, 0.006f);
-            for (int i = 0; i < 3; i++)
-                foreach (int side in new[] { -1, 1 }) Block(magazine, "Sicke", new Vector3(0.002f, 0.008f, 0.05f), new Vector3(side * 0.0172f, -0.02f - i * 0.022f, 0f), black, 0.0008f);
-            Block(magazine, "Boden", new Vector3(0.04f, 0.012f, 0.076f), new Vector3(0f, -0.098f, 0f), coral, 0.004f);
-
-            var right = RightHand(root, new Vector3(0f, -0.048f, -0.074f));
-            var left = LeftHand(root, new Vector3(-0.002f, -0.022f, 0.275f));
-            weapon.hands = new[] { right.gameObject, left.gameObject };
+            var magazine = LooseShell(root, new Vector3(0f, 0.012f, 0.066f));
+            Hold(weapon, RightHand(root, new Vector3(0f, -0.048f, -0.074f), new Vector3(0f, -0.032f, -0.006f)), LeftHand(root, new Vector3(-0.002f, -0.022f, 0.275f)));
             AddMuzzle(weapon, new Vector3(0f, 0.045f, 0.515f), 1.45f);
 
             view.sight = sight;
             view.magazine = magazine;
             view.bolt = bolt;
             view.pump = pump;
-            view.leftHand = left;
             view.ejector = Empty(root, "Auswurf", new Vector3(0.036f, 0.05f, 0.05f));
             return weapon;
         }
@@ -747,7 +823,7 @@ namespace CalmBreach.EditorTools
                     Block(hand, "Finger", new Vector3(0.02f, 0.04f, 0.0195f), new Vector3(outer * -0.021f, 0.004f, -0.033f + i * 0.022f), glove, 0.006f);
                     Block(hand, "Fingerspitze", new Vector3(0.028f, 0.017f, 0.0185f), new Vector3(outer * -0.008f, -0.019f, -0.033f + i * 0.022f), glove, 0.005f);
                 }
-                Forearm(hand, new Vector3(outer * 0.03f, 0.012f, -0.035f), isLeft ? new Vector3(-0.3f, -0.16f, -0.26f) : new Vector3(0.2f, -0.06f, -0.34f), isLeft);
+                Arm(hand, eye, new Vector3(outer * 0.03f, 0.012f, -0.035f), outer);
                 return hand.gameObject;
             }
             ram.hands = new[] { Grip("Rechte Hand", -0.12f, false), Grip("Linke Hand", 0.06f, true) };
@@ -794,7 +870,7 @@ namespace CalmBreach.EditorTools
             Block(hand, "Handrücken", new Vector3(0.088f, 0.046f, 0.028f), new Vector3(0f, -0.006f, -0.02f), glove, 0.011f);
             Block(hand, "Knöchelschutz", new Vector3(0.07f, 0.032f, 0.01f), new Vector3(0f, 0.004f, -0.034f), black, 0.004f);
             for (int i = 0; i < 4; i++) Block(hand, "Finger", new Vector3(0.0195f, 0.022f, 0.044f), new Vector3(-0.033f + i * 0.022f, 0.02f, 0.002f), glove, 0.006f);
-            Forearm(hand, new Vector3(0f, -0.032f, -0.024f), new Vector3(-0.07f, -0.28f, -0.2f), true);
+            Arm(hand, eye, new Vector3(0f, -0.032f, -0.024f), -1f);
             shield.hands = new[] { hand.gameObject };
             return shield;
         }
@@ -826,12 +902,14 @@ namespace CalmBreach.EditorTools
             Block(model, "Bügel", new Vector3(0.011f, 0.004f, 0.026f), new Vector3(0f, 0.057f, 0.009f), gunTan, 0.0015f);
             Block(model, "Bügel lang", new Vector3(0.011f, 0.06f, 0.004f), new Vector3(0f, 0.028f, 0.03f), gunTan, 0.0015f, new Vector3(-10f, 0f, 0f));
             Part(model, "Ring", MeshFactory.Ring(12, 0.0115f, 0.009f, 0.002f), brass, new Vector3(-0.02f, 0.046f, 0f), new Vector3(0f, 20f, 0f));
+            Part(model, "Splint", MeshFactory.Cylinder(6, 0.0016f, 0.0016f, 0.02f), brass, new Vector3(-0.004f, 0.046f, 0f), new Vector3(0f, 0f, 90f));
             return root;
         }
 
         static Grenade BuildGrenadePrefab(GrenadeKind kind)
         {
             var root = GrenadeModel(kind);
+            foreach (string pin in new[] { "Ring", "Splint" }) Object.DestroyImmediate(root.transform.Find(pin).gameObject); // schon gezogen
             var bounce = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(Data + "/Granate.physicMaterial");
             if (bounce == null)
             {
@@ -879,7 +957,9 @@ namespace CalmBreach.EditorTools
             hand.flashModel = GrenadeModel(GrenadeKind.Blend);
             hand.smokePrefab = BuildGrenadePrefab(GrenadeKind.Rauch);
             hand.smokeModel = GrenadeModel(GrenadeKind.Rauch);
-            foreach (var model in new[] { hand.fragModel, hand.flashModel, hand.smokeModel }) model.transform.SetParent(root, false);
+            var models = new[] { hand.fragModel, hand.flashModel, hand.smokeModel };
+            foreach (var model in models) model.transform.SetParent(root, false);
+            hand.pins = models.SelectMany(m => new[] { m.transform.Find("Ring").gameObject, m.transform.Find("Splint").gameObject }).ToArray();
 
             var palm = Empty(root, "Rechte Hand");
             Block(palm, "Handfläche", new Vector3(0.026f, 0.076f, 0.07f), new Vector3(0.042f, -0.004f, -0.012f), glove, 0.01f, new Vector3(0f, 14f, 0f));
@@ -891,13 +971,33 @@ namespace CalmBreach.EditorTools
                 Block(palm, "Fingerspitze", new Vector3(0.03f, 0.0175f, 0.018f), new Vector3(-0.003f, y, 0.04f), glove, 0.006f, new Vector3(0f, -16f, 0f));
             }
             Block(palm, "Daumen", new Vector3(0.046f, 0.02f, 0.02f), new Vector3(0.012f, 0.018f, -0.038f), glove, 0.007f, new Vector3(0f, -18f, 14f));
-            Forearm(palm, new Vector3(0.042f, -0.034f, -0.04f), new Vector3(0.15f, -0.26f, -0.28f), false);
-            hand.hands = new[] { palm.gameObject };
+            // Finger und Daumen gehen auf, wenn die Granate fliegt.
+            var grip = Empty(palm, "Finger", new Vector3(0.044f, 0f, 0.022f));
+            var thumb = Empty(palm, "Daumen", new Vector3(0.034f, 0.01f, -0.04f));
+            foreach (var part in palm.Cast<Transform>().ToArray())
+            {
+                if (part == grip || part == thumb) continue;
+                if (part.name.StartsWith("Finger")) part.SetParent(grip, true);
+                if (part.name == "Daumen") part.SetParent(thumb, true);
+            }
+            hand.right = Arm(palm, eye, new Vector3(0.042f, -0.034f, -0.04f), 1f);
+            hand.right.fingers = grip;
+            hand.right.fingersOpen = new Vector3(0f, 62f, 0f);
+            hand.right.thumb = thumb;
+            hand.right.thumbOpen = new Vector3(0f, -40f, 0f);
+
+            // Die linke Hand zieht den Ring und behält ihn.
+            var puller = LeftHand(root, Vector3.zero);
+            hand.left = puller.GetComponent<Hand>();
+            hand.pulled = Empty(puller, "Gezogener Ring", new Vector3(0.012f, 0.022f, 0.036f)).gameObject;
+            Part(hand.pulled.transform, "Ring", MeshFactory.Ring(12, 0.0115f, 0.009f, 0.002f), brass, Vector3.zero);
+            Part(hand.pulled.transform, "Splint", MeshFactory.Cylinder(6, 0.0016f, 0.0016f, 0.02f), brass, new Vector3(0f, 0.018f, 0f));
+            hand.hands = new[] { palm.gameObject, puller.gameObject };
             return hand;
         }
 
         /// <summary>Ärmel aus mehreren Ringen für Falten, dazu Bündchen und links eine Uhr.</summary>
-        static void Forearm(Transform hand, Vector3 wrist, Vector3 elbow, bool watch)
+        static Transform Forearm(Transform hand, Vector3 wrist, Vector3 elbow, bool watch)
         {
             var direction = elbow - wrist;
             float length = direction.magnitude;
@@ -914,10 +1014,11 @@ namespace CalmBreach.EditorTools
                 float wide = 0.036f + i * 0.0035f;
                 Part(arm, "Ärmel", MeshFactory.Cylinder(8, wide + 0.0045f, wide, step * 1.1f), sleeve, new Vector3((i % 2 == 0 ? 0.001f : -0.001f), 0.095f + step * (i + 0.5f), 0f), new Vector3(0f, i * 11f, i % 2 == 0 ? 2.5f : -2.5f));
             }
-            if (!watch) return;
+            if (!watch) return arm;
             Part(arm, "Uhrband", MeshFactory.Cylinder(8, 0.0335f, 0.0335f, 0.016f), leather, Vector3.up * 0.055f);
             Part(arm, "Uhr", MeshFactory.Cylinder(10, 0.016f, 0.015f, 0.01f), black, new Vector3(-0.024f, 0.055f, 0.024f), new Vector3(90f, -45f, 0f));
             Part(arm, "Zifferblatt", MeshFactory.Cylinder(10, 0.012f, 0.012f, 0.002f), Palette.Glow("Zifferblatt", Palette.Hex("7FE0D0"), 0.9f), new Vector3(-0.0285f, 0.055f, 0.0285f), new Vector3(90f, -45f, 0f));
+            return arm;
         }
     }
 }

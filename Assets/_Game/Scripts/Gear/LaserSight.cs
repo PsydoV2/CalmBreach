@@ -15,6 +15,7 @@ namespace CalmBreach
 
         void SetVisible(bool visible)
         {
+            weapon.LaserShown = visible;
             dot.gameObject.SetActive(visible);
             beam.gameObject.SetActive(visible);
         }
@@ -29,10 +30,12 @@ namespace CalmBreach
             if (!visible) return;
 
             dot.SetPositionAndRotation(hit.point + hit.normal * 0.006f, Quaternion.LookRotation(hit.normal));
-            dot.localScale = Vector3.one * Mathf.Clamp(hit.distance * 0.2f, 0.6f, 4f);
+            // Vor einer Wand ist die Waffe verkleinert, Punkt und Strahl bleiben in echter Größe.
+            float scale = 1f / transform.lossyScale.x;
+            dot.localScale = Vector3.one * (Mathf.Clamp(hit.distance * 0.2f, 0.6f, 4f) * scale);
             var line = hit.point - transform.position;
             beam.SetPositionAndRotation(transform.position + line * 0.5f, Quaternion.LookRotation(line));
-            beam.localScale = new Vector3(1f, 1f, line.magnitude);
+            beam.localScale = new Vector3(1f, 1f, line.magnitude) * scale;
         }
     }
 }

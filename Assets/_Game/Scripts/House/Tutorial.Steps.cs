@@ -128,6 +128,13 @@ namespace CalmBreach
                     Title = "Waffen wechseln",
                     Note = () => "Die Pistole ist schneller gezogen als das Gewehr nachgeladen. Welches Spezialgerät du mitnimmst, bestimmst du vor dem Einsatz.",
                     Lines = Weapons(),
+                },
+                new Step
+                {
+                    Title = "Gekippt zielen",
+                    Note = () => "Um 45 Grad gekippt siehst du am Visier vorbei und zielst nur mit dem Laser. Das geht mit jeder Waffe. Die Pistole hat ihren schon dabei.",
+                    Begin = lane.ResetAll,
+                    Lines = Tilted(),
                     End = () => gates[0].Sink()
                 },
                 new Step
@@ -261,6 +268,27 @@ namespace CalmBreach
                 Do(Act.Zweitwaffe, "Pistole", () => pistol |= Arsenal.Slot == 1),
                 Do(Act.Spezialgerät, "Spezialgerät", () => special |= Arsenal.Slot == 2),
                 Do(Act.Primärwaffe, "Zurück zum Gewehr", () => pistol && special && Arsenal.Slot == 0)
+            };
+        }
+
+        Line[] Tilted()
+        {
+            Weapon Gun() => Arsenal.Current.Gun;
+            bool Laser() => Gun() != null && Gun().LaserShown;
+            int before = -1;
+            bool shot = false;
+            return new[]
+            {
+                Do(Act.Zweitwaffe, "Pistole nehmen", () => Arsenal.Slot == 1 && !Arsenal.Switching),
+                Do(Act.Licht, "Laser einschalten", Laser),
+                Do(new[] { Act.Kippen }, () => Keys.Name(Act.Kippen) == Keys.Name(Act.Licht) ? "Halten: Waffe kippen" : "Waffe kippen", () => Laser() && Gun().CantBlend > 0.9f),
+                Do(Act.Schießen, "Mit dem Laser eine Puppe umlegen", () =>
+                {
+                    bool ready = Laser() && Gun().CantBlend > 0.9f && Gun().AimBlend < 0.2f;
+                    if (!ready || before < 0) before = fallen;
+                    return shot = fallen > before;
+                }),
+                Do(new[] { Act.Kippen, Act.Primärwaffe }, () => "Gerade halten, zurück zum Gewehr", () => shot && Arsenal.Slot == 0 && !Arsenal.Switching && Gun().CantBlend < 0.1f)
             };
         }
 

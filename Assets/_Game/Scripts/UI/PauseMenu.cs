@@ -25,7 +25,7 @@ namespace CalmBreach
         {
             ("Kämpfen", new[]
             {
-                (new[] { Act.Schießen }, "Schießen, zustoßen"), (new[] { Act.Zielen }, "Zielen"), (new[] { Act.Nachladen }, "Nachladen"), (new[] { Act.Licht }, "Licht und Laser"), (new[] { Act.Nachtsicht }, "Nachtsicht"), (new[] { Act.Fokus }, "Fokus")
+                (new[] { Act.Schießen }, "Schießen, zustoßen"), (new[] { Act.Zielen }, "Zielen"), (new[] { Act.Kippen }, "Waffe kippen, Laser"), (new[] { Act.Nachladen }, "Nachladen"), (new[] { Act.Licht }, "Licht und Laser"), (new[] { Act.Nachtsicht }, "Nachtsicht"), (new[] { Act.Fokus }, "Fokus")
             }),
             ("Türen und Menschen", new[] { (new[] { Act.Benutzen }, "Tür öffnen, Tafel lesen"), (new[] { Act.Benutzen }, "Halten: eintreten, befreien"), (new[] { Act.Türkamera }, "Halten: Türkamera") }),
             ("Ausrüstung", new[]
@@ -75,7 +75,7 @@ namespace CalmBreach
                     var caps = Ui.Still("controls__keys");
                     foreach (var key in acts.Select(Keys.Name).Distinct()) caps.Add(Ui.Key(key));
                     // Teilen sich zwei Dinge einen Knopf, gilt dieses fürs Halten.
-                    bool held = acts[0] == Act.Hinlegen && Keys.Name(Act.Hinlegen) == Keys.Name(Act.Ducken) || acts[0] == Act.Übersicht && Keys.Name(Act.Übersicht) == Keys.Name(Act.Nachtsicht);
+                    bool held = acts[0] == Act.Hinlegen && Keys.Name(Act.Hinlegen) == Keys.Name(Act.Ducken) || acts[0] == Act.Kippen && Keys.Name(Act.Kippen) == Keys.Name(Act.Licht) || acts[0] == Act.Übersicht && Keys.Name(Act.Übersicht) == Keys.Name(Act.Nachtsicht);
                     column.Add(Ui.Still("controls__line").Holding(caps, Ui.Text(held ? "Halten: " + (acts[0] == Act.Hinlegen ? "hinlegen" : what) : what, "text")));
                 }
             }

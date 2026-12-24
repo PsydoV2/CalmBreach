@@ -16,6 +16,9 @@ namespace CalmBreach
 
         Spring sway, driftShift, driftTurn, joltShift, joltTurn;
         float run, runSpeed;
+        float tuck, tuckSpeed, crowding;
+        Vector3 touchPoint;
+        float touchUntil, touch, touchSpeed;
 
         /// <summary>Drehung aus Umsehen, Gang, Trägheit und Atem, in Grad.</summary>
         public Vector3 Sway { get; private set; }
@@ -28,6 +31,15 @@ namespace CalmBreach
         /// <summary>Vom Spieler im Menü gedreht, in Grad.</summary>
         public float InspectSpin { get; set; }
         public bool BlockSprintPose { get; set; }
+        /// <summary>1 = die Mündung steht dicht vor einer Wand.</summary>
+        public float Tuck => tuck;
+
+        /// <summary>Die linke Hand greift kurz dorthin, etwa an eine Tür. Für längeres Halten jedes Bild aufrufen.</summary>
+        public void Touch(Vector3 point, float seconds)
+        {
+            touchPoint = point;
+            touchUntil = Game.I.clock.PlayerTime + seconds;
+        }
 
         /// <summary>Weicher Stoß auf alles in der Hand, etwa beim Landen oder Ziehen.</summary>
         public void Nudge(Vector3 shift, Vector3 turn)
@@ -86,8 +98,15 @@ namespace CalmBreach
             var breath = new Vector3(Mathf.Sin(time * 0.85f) * 0.0009f, Mathf.Sin(time * 1.7f) * 0.0017f, 0f);
             var breathTurn = new Vector3(Mathf.Sin(time * 1.7f + 0.8f) * 0.22f, Mathf.Sin(time * 0.85f + 0.5f) * 0.18f, 0f);
 
-            Bob = stride + breath + driftShift.Value + joltShift.Value + new Vector3(sway.Value.y, -sway.Value.x, 0f) * 0.0012f;
-            Sway = sway.Value + strideTurn + breathTurn + driftTurn.Value + joltTurn.Value;
+            tuck = Mathf.SmoothDamp(tuck, crowding, ref tuckSpeed, 0.13f, Mathf.Infinity, dt);
+            crowding = 0f;
+            bool reaching = Game.I.clock.PlayerTime < touchUntil;
+            touch = Mathf.SmoothDamp(touch, reaching ? 1f : 0f, ref touchSpeed, reaching ? 0.05f : 0.1f, Mathf.Infinity, dt);
+
+            // Beim Lehnen bleibt die Waffe einen Hauch zurück und dreht sich mit.
+            float lean = look.Lean;
+            Bob = stride + breath + driftShift.Value + joltShift.Value + new Vector3(-0.006f * lean, -0.004f * Mathf.Abs(lean), 0f) + new Vector3(sway.Value.y, -sway.Value.x, 0f) * 0.0012f;
+            Sway = sway.Value + strideTurn + breathTurn + driftTurn.Value + joltTurn.Value + new Vector3(0f, 0f, 2.5f * lean);
         }
 
         /// <summary>Setzt den Gegenstand an seine Stelle vor der Kamera.</summary>
@@ -107,10 +126,48 @@ namespace CalmBreach
                 return;
             }
 
-            float drop = Mathf.SmoothStep(0f, 1f, Drop);
-            target.localScale = Vector3.one;
-            target.localPosition = position + new Vector3(0.02f, -0.36f, -0.06f) * drop;
-            target.localRotation = Quaternion.Euler(32f * drop, -10f * drop, 14f * drop) * rotation;
+            // Beim Wegstecken kippt die Mündung zuerst, beim Ziehen richtet sie sich zuletzt auf.
+            position += item.stowPosition * Mathf.SmoothStep(0f, 1f, Drop);
+            rotation = Quaternion.Euler(item.stowEuler * Mathf.SmoothStep(0f, 1f, Drop * 1.3f)) * rotation;
+            float scale = Clearance(item, position, rotation);
+            target.localScale = Vector3.one * scale;
+            target.localPosition = position * scale;
+            target.localRotation = rotation;
+        }
+
+        /// <summary>
+        /// Steht eine Wand im Weg, rückt der Gegenstand verkleinert näher ans Auge. Im Bild ändert sich nichts, aber er steckt nie darin.
+        /// </summary>
+        float Clearance(HeldItem item, Vector3 position, Quaternion rotation)
+        {
+            var tip = item.Tip;
+            if (tip == Vector3.zero) return 1f;
+            tip = position + rotation * tip;
+            var eye = item.transform.parent;
+            float length = tip.magnitude;
+            const float radius = 0.035f;
+            if (!Physics.SphereCast(eye.position, radius, eye.TransformDirection(tip / length), out var hit, length * 1.35f, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return 1f;
+            crowding = Mathf.InverseLerp(1.3f, 0.75f, hit.distance / length);
+            return Mathf.Clamp((hit.distance - 0.01f) / length, 0.28f, 1f);
+        }
+
+        /// <summary>Führt die linke Hand zum berührten Punkt, so weit der Arm reicht.</summary>
+        public void Reach(Transform hand, Hand fingers)
+        {
+            if (touch < 0.01f || Inspecting) return;
+            var eye = hand.parent.parent;
+            float scale = hand.lossyScale.x;
+            var point = eye.InverseTransformPoint(touchPoint);
+            // Zu nah wäre die Hand groß im Bild, zu weit risse der Arm ab.
+            point = Vector3.ClampMagnitude(point + new Vector3(-0.09f, -0.09f, -0.04f), 0.62f);
+            point.z = Mathf.Max(point.z, 0.42f);
+            point.x = Mathf.Clamp(point.x, -0.3f, 0.1f);
+            point.y = Mathf.Clamp(point.y, -0.24f, 0.02f);
+            // Offene Handfläche nach vorn, die Finger nach oben
+            var palm = eye.rotation * Quaternion.LookRotation(new Vector3(1f, 1f, 0f), Vector3.forward);
+            float weight = Mathf.Clamp01(touch);
+            hand.SetPositionAndRotation(Vector3.Lerp(hand.position, eye.TransformPoint(point * scale), weight), Quaternion.Slerp(hand.rotation, palm, weight));
+            if (fingers != null) fingers.Open = Mathf.Max(fingers.Open, weight);
         }
     }
 }

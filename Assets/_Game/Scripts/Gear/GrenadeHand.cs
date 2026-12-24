@@ -8,9 +8,19 @@ namespace CalmBreach
     [DefaultExecutionOrder(50)]
     public sealed class GrenadeHand : HeldItem
     {
-        const float RaiseTime = 0.22f;
-        const float ThrowTime = 0.3f;
+        const float RaiseTime = 0.3f;
+        const float ThrowTime = 0.36f;
         const float ReleaseAt = 0.07f;
+        const float PullAt = 0.5f; // Anteil am Ausholen, bei dem der Ring herauskommt
+
+        // Rechte Hand: vor die Brust, dann neben den Kopf. Beim Wurf nach vorn und im Schwung nach links unten.
+        static readonly Curve RaiseShift = new Curve((0f, new Vector3(-0.02f, -0.34f, 0f)), (0.38f, new Vector3(-0.07f, -0.035f, 0.02f)), (0.56f, new Vector3(-0.065f, -0.03f, 0.02f)), (1f, default));
+        static readonly Curve RaiseTurn = new Curve((0f, new Vector3(20f, 0f, 0f)), (0.38f, new Vector3(6f, 0f, 14f)), (0.56f, new Vector3(4f, 0f, 9f)), (1f, new Vector3(-34f, 6f, -10f)));
+        static readonly Curve ThrowShift = new Curve((0f, default), (ReleaseAt, new Vector3(-0.07f, 0.055f, 0.22f)), (0.13f, new Vector3(-0.13f, -0.05f, 0.24f)), (0.24f, new Vector3(-0.2f, -0.28f, 0.1f)), (ThrowTime, new Vector3(-0.2f, -0.55f, 0f)));
+        static readonly Curve ThrowTurn = new Curve((0f, new Vector3(-34f, 6f, -10f)), (ReleaseAt, new Vector3(38f, 0f, 4f)), (0.15f, new Vector3(82f, -14f, 16f)), (ThrowTime, new Vector3(100f, -20f, 20f)));
+        // Linke Hand am Ring, in Koordinaten der Granate
+        static readonly Curve PullShift = new Curve((0f, new Vector3(-0.2f, -0.12f, -0.02f)), (0.38f, new Vector3(-0.042f, 0.012f, -0.012f)), (0.46f, new Vector3(-0.042f, 0.012f, -0.012f)), (0.62f, new Vector3(-0.12f, 0.02f, -0.02f)), (1f, new Vector3(-0.4f, -0.4f, -0.1f)));
+        static readonly Quaternion PullTurn = Quaternion.LookRotation(Vector3.up, Vector3.right);
 
         public Transform eye;
         public HandMotion motion;
@@ -20,13 +30,16 @@ namespace CalmBreach
         public GameObject fragModel;
         public GameObject flashModel;
         public GameObject smokeModel;
+        [Tooltip("Ring und Splint je Modell, in der Reihenfolge der Arten")] public GameObject[] pins;
+        [Tooltip("Ring in der linken Hand")] public GameObject pulled;
+        public Hand left, right;
         public Texture2D fragIcon, flashIcon, smokeIcon, fragHudIcon, flashHudIcon, smokeHudIcon;
         public Vector3 raisedPosition = new Vector3(0.12f, -0.115f, 0.4f);
 
         GrenadeKind kind;
         float raise;
         float throwClock = -1f;
-        bool released;
+        bool released, pinned;
         bool wantsThrow;
 
         public int Frags { get; private set; }
@@ -49,9 +62,10 @@ namespace CalmBreach
             raise = 0f;
             throwClock = -1f;
             released = wantsThrow = false;
+            pinned = true;
             Show(true);
             ShowModel(which);
-            Game.I.sound.Play(Game.I.sounds.grenadePin, Game.I.feel.volumeMechanics, 0.04f);
+            ShowPins(true);
         }
 
         public int Left(GrenadeKind which) => which switch { GrenadeKind.Splitter => Frags, GrenadeKind.Blend => Flashes, _ => Smokes };
@@ -82,7 +96,14 @@ namespace CalmBreach
                 Model((GrenadeKind)i).SetActive(part);
                 if (part) kinds.Add(Model((GrenadeKind)i));
             }
+            ShowPins(true);
             for (int i = 0; i < kinds.Count; i++) kinds[i].transform.localPosition = Vector3.forward * (0.055f * (kinds.Count - 1 - 2 * i));
+        }
+
+        void ShowPins(bool inside)
+        {
+            foreach (var pin in pins) pin.SetActive(inside);
+            pulled.SetActive(!inside);
         }
 
         void ShowModel(GrenadeKind which)
@@ -98,6 +119,12 @@ namespace CalmBreach
         {
             if (!Busy) return;
             raise = Mathf.MoveTowards(raise, 1f, Game.I.clock.PlayerDelta / RaiseTime);
+            if (pinned && raise >= PullAt)
+            {
+                pinned = false;
+                ShowPins(false);
+                Game.I.sound.Play(Game.I.sounds.grenadePin, Game.I.feel.volumeMechanics, 0.04f);
+            }
             if (throwClock < 0f)
             {
                 if (!wantsThrow || raise < 1f) return;
@@ -130,13 +157,15 @@ namespace CalmBreach
 
         void LateUpdate()
         {
-            float up = Mathf.SmoothStep(0f, 1f, raise);
-            float swing = throwClock < 0f ? 0f : Mathf.SmoothStep(0f, 1f, throwClock / ReleaseAt);
-            float gone = throwClock < 0f ? 0f : Mathf.SmoothStep(0f, 1f, (throwClock - ReleaseAt) / (ThrowTime - ReleaseAt));
-            var position = raisedPosition + new Vector3(0f, -0.3f, 0f) * (1f - up) + new Vector3(-0.08f, 0.04f, 0.2f) * swing + new Vector3(-0.05f, -0.5f, 0f) * gone;
+            bool thrown = throwClock >= 0f;
+            var shift = thrown ? ThrowShift.At(throwClock) : RaiseShift.At(raise);
+            var turn = thrown ? ThrowTurn.At(throwClock) : RaiseTurn.At(raise);
+            right.Open = released ? 1f - 0.6f * Curve.Step(0.16f, 0.3f, throwClock) : 0f;
+            left.transform.SetLocalPositionAndRotation(PullShift.At(raise), PullTurn);
+            left.Open = 1f - Curve.Step(0.25f, 0.38f, raise);
             float drop = motion.Drop;
             motion.Drop = 0f; // die Hand mit der Granate bleibt oben, nur die Waffe ist weggesteckt
-            motion.Place(this, position + motion.Bob, Quaternion.Euler(new Vector3(-24f * up + 60f * swing, 0f, 0f) + motion.Sway));
+            motion.Place(this, raisedPosition + shift + motion.Bob, Quaternion.Euler(turn + motion.Sway));
             motion.Drop = drop;
         }
     }

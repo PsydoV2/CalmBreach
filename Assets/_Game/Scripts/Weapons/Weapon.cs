@@ -23,6 +23,9 @@ namespace CalmBreach
         public const float ShellLift = 0.24f;
         public const float ShellClose = 0.2f;
         const float ShellBackAt = 0.42f, ShellForwardAt = 0.72f;
+        /// <summary>Ab hier hält die Hand die Patrone.</summary>
+        public const float ShellGrabAt = 0.1f;
+        const float CantSpread = 0.45f;
 
         public WeaponData data;
         public Transform eye;
@@ -32,13 +35,13 @@ namespace CalmBreach
         public WeaponView view;
 
         bool triggerHeld;
-        bool aimHeld;
+        bool aimHeld, cantHeld;
         float fireBuffer;
         float nextShot;
         float reloadClock;
         bool reloadCharges;
         float shellClock, closeClock;
-        bool interrupted;
+        bool interrupted, holding;
         Door breached;
         ReloadStage stage = ReloadStage.Done;
 
@@ -48,8 +51,16 @@ namespace CalmBreach
         public int Ammo { get; private set; }
         public WeaponStats Stats { get; private set; }
         public bool LightOn { get; private set; } = true;
-        float aimBlend, aimSpeed;
+        float aimBlend, aimSpeed, cantBlend, cantSpeed;
         public override float AimBlend => aimBlend;
+        /// <summary>0 = aufrecht, 1 = um 45 Grad gekippt.</summary>
+        public float CantBlend => cantBlend;
+        public override float Raised => Mathf.Max(aimBlend, cantBlend);
+        public override Vector3 Tip => transform.InverseTransformPoint(muzzle.position);
+        /// <summary>Streuung in der aktuellen Haltung, in Grad.</summary>
+        public float Spread => Mathf.Lerp(Stats.hipSpread * Mathf.Lerp(1f, CantSpread, CantBlend), data.aimSpread, AimBlend);
+        /// <summary>Der Laserpunkt ist gerade zu sehen.</summary>
+        public bool LaserShown { get; set; }
         /// <summary>Zielen bleibt auch im Fokus in Echtzeit.</summary>
         static float AimDelta => Time.captureFramerate > 0 ? Time.captureDeltaTime : Mathf.Max(1e-5f, Time.unscaledDeltaTime);
         public override float Zoom => Stats.zoom;
@@ -66,10 +77,19 @@ namespace CalmBreach
         public float ShellPhase => shellClock / data.shellTime;
         /// <summary>Die letzte Patrone steckt, die Hand kehrt zurück.</summary>
         public bool Closing { get; private set; }
+        /// <summary>Patronen, die außen am Gehäuse stecken. Beim Laden kommen sie zuerst dran.</summary>
+        public int Spare { get; private set; }
+        public int SpareSize => view.spare.Length;
+        /// <summary>Das Rohr ist voll, jetzt wandern Patronen vom Gürtel in den Halter.</summary>
+        public bool Stocking { get; private set; }
+        /// <summary>Die aktuelle Patrone kommt aus dem Halter, sonst vom Gürtel.</summary>
+        public bool FromHolder { get; private set; }
+        /// <summary>Platz im Halter, um den es gerade geht.</summary>
+        public int HolderSlot { get; private set; }
         /// <summary>0 bis 1, solange nach dem Laden repetiert wird.</summary>
         public float PumpProgress => Closing && reloadCharges ? closeClock / data.chargeTime : 0f;
 
-        public float ReloadProgress => Shells ? (Ammo + (stage == ReloadStage.Shell || Closing ? 0f : Mathf.Clamp01(ShellPhase / ShellInAt))) / Stats.magazineSize : reloadClock / (Stats.reloadTime + (reloadCharges ? data.chargeTime : 0f));
+        public float ReloadProgress => Shells ? ((Stocking ? Spare : Ammo) + (stage == ReloadStage.Shell || Closing ? 0f : Mathf.Clamp01(ShellPhase / ShellInAt))) / (Stocking ? SpareSize : Stats.magazineSize) : reloadClock / (Stats.reloadTime + (reloadCharges ? data.chargeTime : 0f));
 
         /// <summary>Baut die gewählten Teile an und übernimmt ihre Werte.</summary>
         public void Configure(List<AttachmentData> parts)
@@ -81,7 +101,9 @@ namespace CalmBreach
         public void Refill()
         {
             stage = ReloadStage.Done;
+            holding = false;
             Ammo = Stats.magazineSize;
+            Spare = SpareSize;
         }
 
         public void ToggleLight()
@@ -96,9 +118,11 @@ namespace CalmBreach
             // Beim Wegstecken bricht das Nachladen ab.
             stage = ReloadStage.Done;
             Closing = false;
-            aimBlend = aimSpeed = 0f;
+            if (holding && FromHolder) Spare++;
+            holding = false;
+            aimBlend = aimSpeed = cantBlend = cantSpeed = 0f;
             fireBuffer = 0f;
-            aimHeld = triggerHeld = false;
+            aimHeld = triggerHeld = cantHeld = false;
         }
 
         public override void SetAim(bool held)
@@ -109,6 +133,13 @@ namespace CalmBreach
                 Game.I.sound.Play(held ? sounds.aimIn : sounds.aimOut, Game.I.feel.volumeMechanics * 0.5f, 0.05f, null, 0f);
             }
             aimHeld = held;
+        }
+
+        public override void SetCant(bool held)
+        {
+            if (held != cantHeld && Ready && !Reloading)
+                Game.I.sound.Play(held ? Game.I.sounds.aimIn : Game.I.sounds.aimOut, Game.I.feel.volumeMechanics * 0.5f, 0.05f, null, 0f);
+            cantHeld = held;
         }
 
         public override void SetTrigger(bool held, bool pressed)
@@ -124,11 +155,14 @@ namespace CalmBreach
 
         public override void Reload()
         {
-            if (!Ready || Reloading || Ammo == Stats.magazineSize) return;
+            if (!Ready || Reloading) return;
+            Stocking = Ammo == Stats.magazineSize;
+            if (Stocking && (!Shells || Spare == SpareSize)) return;
             reloadCharges = Ammo == 0;
             reloadClock = 0f;
             shellClock = -ShellLift;
-            Closing = interrupted = false;
+            Closing = interrupted = holding = false;
+            NextShell();
             Reach(ReloadStage.Start);
         }
 
@@ -138,6 +172,9 @@ namespace CalmBreach
             float wanted = aimHeld && Ready && !Reloading ? 1f : 0f;
             aimBlend = Mathf.SmoothDamp(aimBlend, wanted, ref aimSpeed, Mathf.Max(0.01f, Game.I.feel.aimTime * Stats.aimTime) * 0.42f, Mathf.Infinity, AimDelta);
             aimBlend = Mathf.Abs(aimBlend - wanted) < 0.002f ? wanted : Mathf.Clamp01(aimBlend);
+            float tilted = cantHeld && Ready && !Reloading ? 1f : 0f;
+            cantBlend = Mathf.SmoothDamp(cantBlend, tilted, ref cantSpeed, Mathf.Max(0.01f, Game.I.feel.aimTime * Stats.aimTime) * 0.55f, Mathf.Infinity, AimDelta);
+            cantBlend = Mathf.Abs(cantBlend - tilted) < 0.002f ? tilted : Mathf.Clamp01(cantBlend);
             if (!Ready) return; // ein Klick beim Ziehen bleibt im Puffer
 
             if (Reloading)
@@ -174,7 +211,7 @@ namespace CalmBreach
             if (Stats.suppressed) game.sound.Shot(data.shotSuppressed, data.shotTail, feel.volumeShot * 0.45f, feel.volumeShot * feel.volumeTail * 0.12f);
             else game.sound.Shot(data.shot, data.shotTail, feel.volumeShot, feel.volumeShot * feel.volumeTail);
 
-            float spread = Mathf.Lerp(Stats.hipSpread, data.aimSpread, AimBlend);
+            float spread = Spread;
             var offset = UnityEngine.Random.insideUnitCircle * spread;
             var direction = eye.rotation * Quaternion.Euler(offset.y, offset.x, 0f) * Vector3.forward;
 
@@ -323,19 +360,27 @@ namespace CalmBreach
                 shellClock += dt;
                 float phase = ShellPhase;
                 bool pushed = stage == ReloadStage.Shell;
+                if (!pushed && !holding && phase >= ShellGrabAt)
+                {
+                    holding = true;
+                    if (FromHolder) Spare--;
+                }
                 if (!pushed && phase >= ShellInAt)
                 {
-                    Ammo++;
+                    holding = false;
+                    if (Stocking) Spare++;
+                    else Ammo++;
                     Reach(ReloadStage.Shell);
                 }
                 else if (pushed && phase >= 1f)
                 {
                     shellClock = 0f;
                     stage = ReloadStage.Start;
+                    NextShell();
                 }
-                // Eine Patrone, die schon am Rohr ist, geht noch hinein.
-                bool idle = stage == ReloadStage.Shell || phase < ShellInAt * 0.45f;
-                if (Ammo == Stats.magazineSize || interrupted && idle && Ammo > 0)
+                // Eine Patrone, die schon in der Hand liegt, geht noch hinein.
+                bool full = Stocking ? Spare == SpareSize : Ammo == Stats.magazineSize;
+                if (!holding && (full || interrupted && Ammo > 0))
                 {
                     Closing = true;
                     closeClock = 0f;
@@ -355,6 +400,12 @@ namespace CalmBreach
             Closing = false;
             if (interrupted) fireBuffer = FireBuffer;
             Reach(ReloadStage.Done);
+        }
+
+        void NextShell()
+        {
+            FromHolder = !Stocking && Spare > 0;
+            HolderSlot = Stocking ? Spare : Spare - 1;
         }
 
         void Reach(ReloadStage reached)

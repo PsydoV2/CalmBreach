@@ -22,6 +22,7 @@ namespace CalmBreach
         Usable thing;
         MissionBoard board;
         Door kicked;
+        Vector3 touched;
         bool wasHeld;
         bool spent;
         float heldFor;
@@ -49,6 +50,7 @@ namespace CalmBreach
                 if (board != null)
                 {
                     spent = true;
+                    arsenal.hands.Touch(touched, 0.2f);
                     Ui.Sound(s => s.uiTab);
                     Game.I.hud.MissionsOpen = true;
                 }
@@ -64,12 +66,17 @@ namespace CalmBreach
                 heldFor += Time.unscaledDeltaTime;
                 if (thing != null)
                 {
+                    arsenal.hands.Touch(thing.UsePoint, 0.1f);
                     thing.Use(Game.I.clock.PlayerDelta);
                     if (!thing.Ready) spent = true;
                 }
                 else if (door != null && !door.Open && heldFor >= HoldToKick) Kick();
             }
-            if (!held && wasHeld && !spent && door != null && thing == null) door.Use(eye.forward);
+            if (!held && wasHeld && !spent && door != null && thing == null)
+            {
+                arsenal.hands.Touch(touched, 0.24f);
+                door.Use(eye.forward);
+            }
             wasHeld = held;
         }
 
@@ -80,6 +87,7 @@ namespace CalmBreach
             kicked = door;
             kickClock = 0f;
             leg.gameObject.SetActive(true);
+            arsenal.hands.Nudge(new Vector3(0f, 0.012f, -0.035f), new Vector3(-5f, 0f, 3f)); // die Arme gehen zum Körper
             Game.I.sound.Play(Game.I.sounds.whoosh, Game.I.feel.volumeMechanics * 0.5f, 0.08f);
         }
 
@@ -97,6 +105,7 @@ namespace CalmBreach
             door = null;
             board = null;
             if (thing != null || !Physics.Raycast(eye.position, eye.forward, out var hit, BoardReach, Mask, QueryTriggerInteraction.Ignore)) return;
+            touched = hit.point;
             board = hit.collider.GetComponentInParent<MissionBoard>();
             if (hit.distance > Reach) return;
             var found = hit.collider.GetComponentInParent<Door>();
@@ -120,6 +129,7 @@ namespace CalmBreach
             {
                 Game.I.sound.Play(Game.I.sounds.kick, Game.I.feel.volumeMechanics, 0.05f);
                 Game.I.look.Shake(0.4f);
+                arsenal.hands.Nudge(new Vector3(0f, -0.02f, 0.02f), new Vector3(6f, 0f, -3f));
                 if (kicked != null) kicked.Breach(Vector3.ProjectOnPlane(eye.forward, Vector3.up).normalized);
             }
             float push = Mathf.SmoothStep(0f, 1f, kickClock / KickAt) * (1f - Mathf.SmoothStep(0f, 1f, (kickClock - KickAt - 0.06f) / (KickTime - KickAt - 0.06f)));

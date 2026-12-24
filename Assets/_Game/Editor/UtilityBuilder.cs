@@ -80,7 +80,7 @@ namespace CalmBreach.EditorTools
                 Block(hand, "Knöchelschutz", new Vector3(0.01f, 0.064f, 0.03f), new Vector3(side * 0.167f, -0.045f, 0.01f), black, 0.004f);
                 for (int i = 0; i < 4; i++) Block(hand, "Finger", new Vector3(0.05f, 0.018f, 0.018f), new Vector3(side * 0.132f, -0.013f - i * 0.021f, -0.012f), glove, 0.006f, new Vector3(0f, side * -8f, 0f));
                 Block(hand, "Daumen", new Vector3(0.046f, 0.02f, 0.019f), new Vector3(side * 0.128f, -0.022f, 0.034f), glove, 0.007f, new Vector3(0f, side * 14f, side * 10f));
-                Forearm(hand, new Vector3(side * 0.16f, -0.085f, 0.03f), new Vector3(side * 0.33f, -0.74f, 0.78f), side > 0f);
+                Arm(hand, eye, new Vector3(side * 0.16f, -0.085f, 0.03f), -side);
             }
 
             // Zünder: Griff mit Kipphebel und Sicherungsbügel
@@ -102,7 +102,7 @@ namespace CalmBreach.EditorTools
                 Block(fist, "Fingerspitze", new Vector3(0.032f, 0.018f, 0.018f), new Vector3(0f, y, 0.043f), glove, 0.006f, new Vector3(0f, -8f, 0f));
             }
             Block(fist, "Daumen", new Vector3(0.042f, 0.021f, 0.021f), new Vector3(0.004f, 0.034f, -0.031f), glove, 0.007f, new Vector3(0f, -12f, 12f));
-            Forearm(fist, new Vector3(0.03f, -0.042f, -0.034f), new Vector3(0.13f, -0.27f, -0.28f), false);
+            Arm(fist, eye, new Vector3(0.03f, -0.042f, -0.034f), 1f);
 
             charge.carried = carried.gameObject;
             charge.pack = pack.gameObject;

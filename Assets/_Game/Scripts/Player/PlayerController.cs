@@ -13,11 +13,13 @@ namespace CalmBreach
         public Interaction interaction;
         public TargetGroup[] targetGroups;
 
-        const float HoldForProne = 0.4f, HoldForOverview = 0.3f;
+        const float HoldForProne = 0.4f, HoldForOverview = 0.3f, HoldForCant = 0.3f;
 
         GameInput input;
         readonly StickLook stick = new StickLook();
         float viewHeld = -1f; // ebenso Nachtsicht und Übersicht
+        float lampHeld = -1f; // und Licht und Kippen
+        bool canted;
         float crouchHeld = -1f; // Ducken und Hinlegen auf demselben Knopf: läuft, solange er gedrückt ist
         bool crouchLater, rise;
         bool waitForFireRelease;
@@ -90,7 +92,7 @@ namespace CalmBreach
             {
                 input.Release();
                 stick.Stop();
-                crouchHeld = viewHeld = -1f;
+                crouchHeld = viewHeld = lampHeld = -1f;
                 motor.SetInput(Vector2.zero, false, false, false);
                 item.SetTrigger(false, false);
                 item.SetAim(false);
@@ -138,6 +140,7 @@ namespace CalmBreach
             look.SetLean(motor.Sprinting ? 0f : input.Lean);
             motor.SetInput(move, sprint, sneak, jump);
             item.SetAim(aim);
+            item.SetCant(canted);
             item.SetTrigger(fire, input.Fire.WasPressedThisFrame() && !waitForFireRelease);
             ReadView();
             if (input.Focus.WasPressedThisFrame()) Game.I.clock.ToggleFocus();
@@ -256,7 +259,32 @@ namespace CalmBreach
             if (input.Flash.WasReleasedThisFrame()) grenades.Throw(GrenadeKind.Blend);
 
             interaction.SetInput(input.Bash.IsPressed());
-            if (input.Lamp.WasPressedThisFrame() && arsenal.Current.Gun != null) arsenal.Current.Gun.ToggleLight();
+            ReadTilt();
+        }
+
+        /// <summary>Licht und Kippen. Am Gamepad teilen sie sich einen Knopf: antippen oder halten.</summary>
+        void ReadTilt()
+        {
+            if (input.Cant.WasPressedThisFrame())
+            {
+                if (GameInput.Doubles(input.Cant, input.Lamp)) lampHeld = 0f;
+                else canted = !canted;
+            }
+            else if (input.Lamp.WasPressedThisFrame()) ToggleLamp();
+            if (lampHeld < 0f) return;
+            lampHeld += Time.unscaledDeltaTime;
+            if (input.Cant.IsPressed())
+            {
+                if (lampHeld < HoldForCant) return;
+                canted = !canted;
+            }
+            else ToggleLamp();
+            lampHeld = -1f;
+        }
+
+        void ToggleLamp()
+        {
+            if (arsenal.Current.Gun != null) arsenal.Current.Gun.ToggleLight();
         }
 
         /// <summary>Ein Einsatz beginnt von vorn, auf dem Schießstand wird nur aufgeräumt.</summary>
