@@ -215,6 +215,8 @@ namespace CalmBreach
                 Sees = Searching = false;
                 return;
             }
+            Breathe();
+            AdjustToDark();
             if (LosesNerve())
             {
                 Surrender();
@@ -255,7 +257,7 @@ namespace CalmBreach
             float distance = way.magnitude;
             float view = Mood == Mood.Kampf ? FightView : Mood == Mood.Aufmerksam ? WaryView : CalmView;
             float off = OffGaze(way);
-            if (distance < ViewRange * Mission.sky.Reach && off < view + (distance < 6f ? Corner : 0f))
+            if (distance < Seeing && off < view + (distance < 6f ? Corner : 0f))
             {
                 var chest = eye + Vector3.down * 0.35f;
                 bool glass = Mood != Mood.Ruhig || distance < GlassRange;

@@ -32,6 +32,8 @@ namespace CalmBreach
 
         [Tooltip("Weite Halle: So viel länger dauert das Bemerken an der Grenze der Sichtweite. 0 = kein Unterschied")] public float farEase;
 
+        [Tooltip("So viel mehr Gegner tragen hier eine Gasmaske, als Anteil")] [Range(0f, 1f)] public float masks;
+
         const float TakeOverTime = 9f;
 
         float endAt = float.PositiveInfinity, calmSince = float.PositiveInfinity;
@@ -56,6 +58,21 @@ namespace CalmBreach
         public bool Shining => player.arsenal.Current.Gun is Weapon gun && gun.view.Shining;
         /// <summary>Faktor auf die Zeit bis zum Bemerken. Geduckt, schleichend, im Dunkeln und im Nebel fällt man später auf.</summary>
         public float Hidden(float distance) => sky.Concealment(distance, Shining) * (player.motor.Stance == Stance.Stehend ? 1f : player.motor.Stance == Stance.Geduckt ? 1.35f : 1.8f) * (player.motor.Sneaking ? 1.25f : 1f) * (1f + farEase * Mathf.Clamp01((distance - 7f) / 15f));
+
+        /// <summary>0 = der Spieler steht im Hellen oder leuchtet selbst, 1 = er steht im Stockdunkeln.</summary>
+        public float Gloom => Shining ? 0f : sky.Gloom;
+
+        /// <summary>Jemand hat den Strom ab- oder angeschaltet. Drinnen steht jeder erst einmal im Dunkeln und ruft.</summary>
+        public void Switch(bool power)
+        {
+            if (sky.Power == power) return;
+            sky.Switch(power);
+            foreach (var enemy in enemies)
+                if (enemy.isActiveAndEnabled) enemy.Blackout(!power);
+            if (power || Quiet) return;
+            var near = enemies.Where(e => e.Alive && !e.Surrendered && e.isActiveAndEnabled && e.Mood != Mood.Kampf).OrderBy(e => Vector3.Distance(e.Head, Eye)).Take(2).ToArray();
+            for (int i = 0; i < near.Length; i++) near[i].Voice.SayLater(i == 0 ? Game.I.sounds.voiceHold : Game.I.sounds.voiceAlert, 0.9f + 1.7f * i);
+        }
 
         public int EnemiesLeft => enemies.Count(e => e.Alive && !e.Arrested);
         /// <summary>Wer noch kämpfen könnte. Aufgegebene zählen nicht mehr dazu.</summary>
@@ -143,6 +160,8 @@ namespace CalmBreach
         void Reinforce()
         {
             reinforced = true;
+            float masked = Challenge.Masks + masks;
+            foreach (var enemy in enemies.Concat(reserve)) enemy.PutOnMask(!enemy.evasive && Random.value < masked);
             int wanted = Mathf.Min(reserve.Count, Challenge.Extra(enemies.Length));
             if (wanted <= 0) return;
             var taken = enemies.Select(e => e.transform.position).ToList();

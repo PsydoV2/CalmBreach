@@ -78,6 +78,7 @@ namespace CalmBreach.EditorTools
 
             var inside = new Bounds(new Vector3(0f, Storey, OfficeDepth * 0.5f), new Vector3(OfficeWidth, Storey * 2f, OfficeDepth));
             BuildNavigation("Wegenetz Büro", inside, office, furniture);
+            BuildFuseBox(new Vector3(OfficeWidth * 0.5f + 1.2f, 1.35f, 6.5f), Vector3.left);
 
             var posts = Empty(null, "Posten");
             var enemies = OfficeEnemies(posts);

@@ -76,6 +76,7 @@ namespace CalmBreach.EditorTools
 
             var inside = new Bounds(new Vector3(0f, 4.4f, HallDepth * 0.5f), new Vector3(HallWidth, 8.8f, HallDepth));
             BuildNavigation("Wegenetz Lagerhalle", new Bounds(new Vector3(0f, 3f, HallDepth * 0.5f), new Vector3(HallWidth, 6f, HallDepth)), hall, goods);
+            BuildFuseBox(new Vector3(-HallWidth * 0.5f - 1.2f, 1.35f, 2.6f), Vector3.right);
 
             var posts = Empty(null, "Posten");
             var enemies = WarehouseEnemies(posts);

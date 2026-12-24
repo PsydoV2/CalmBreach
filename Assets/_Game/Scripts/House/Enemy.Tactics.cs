@@ -17,6 +17,7 @@ namespace CalmBreach
         float sightBegan;
         float pressAgain;
         Vector3 throwAt;
+        bool throwsGas;
 
         /// <summary>Ist auf dem Weg um den Spieler herum oder direkt zu ihm.</summary>
         public bool Advancing => advancing;
@@ -27,7 +28,7 @@ namespace CalmBreach
         {
             get
             {
-                float chance = Mission.HitChance;
+                float chance = Mission.HitChance * Mathf.Lerp(1f, 0.6f, Mission.Gloom) * (Choking ? 0.4f : 1f);
                 if (!Mission.Challenge.Skilled) return chance;
                 float distance = Vector3.Distance(Head, Mission.Eye);
                 var pace = Mission.player.motor.Velocity;
@@ -144,6 +145,7 @@ namespace CalmBreach
             foreach (var hostage in Mission.hostages)
                 if (hostage.dummy.Alive && Vector3.Distance(hostage.transform.position, floor.point) < 6f) return false;
             throwAt = floor.point + Vector3.up * 0.15f;
+            throwsGas = Masked && Random.value < 0.5f;
             if (!FreeArc(Hand, Pitch(Hand, throwAt))) return false;
             Mission.Thrown();
             body.Hiding = false;
@@ -175,7 +177,7 @@ namespace CalmBreach
         void Release()
         {
             if (!Alive || Surrendered || dummy.Stunned) return;
-            var grenade = Instantiate(Mission.player.arsenal.grenades.fragPrefab, Hand, Random.rotation);
+            var grenade = Instantiate(throwsGas ? Mission.player.arsenal.grenades.gasPrefab : Mission.player.arsenal.grenades.fragPrefab, Hand, Random.rotation);
             grenade.hostile = true;
             grenade.fuse = Flight + Mission.Challenge.Fuse;
             grenade.Launch(Pitch(Hand, throwAt));

@@ -379,7 +379,7 @@ namespace CalmBreach
                 shotsLeft = 0;
                 body.Kneeling = false;
                 if (!Escape(out var to)) return;
-                fleeUntil = Time.time + 2.4f;
+                fleeUntil = Time.time + (fumes > 0f ? 4f : 2.4f);
                 Walk(to, 3.8f);
             }
             if (!Fleeing) return;
@@ -396,12 +396,13 @@ namespace CalmBreach
             float top = -100f;
             for (int i = 0; i < 24; i++)
             {
-                var wish = transform.position + Quaternion.Euler(0f, i * 45f + Random.Range(-15f, 15f), 0f) * Vector3.forward * (2.4f + i / 8 * 1.7f);
+                var wish = transform.position + Quaternion.Euler(0f, i * 45f + Random.Range(-15f, 15f), 0f) * Vector3.forward * (2.4f + i / 8 * (fumes > 0f ? 3f : 1.7f));
                 if (!NavMesh.SamplePosition(wish, out var spot, 0.6f, agent.areaMask) || !agent.CalculatePath(spot.position, path) || path.status != NavMeshPathStatus.PathComplete) continue;
                 float length = 0f;
                 var corners = path.corners;
                 for (int c = 1; c < corners.Length; c++) length += Vector3.Distance(corners[c - 1], corners[c]);
                 float value = Mathf.Min(7f, Vector3.Distance(spot.position, fleeFrom)) - 0.35f * length + (Sight.Open(spot.position + Vector3.up * 0.8f, fleeFrom + Vector3.up * 0.2f) ? 0f : 2.5f);
+                if (!Masked) value -= 8f * SmokeCloud.GasAt(spot.position + Vector3.up * 1.4f);
                 if (value <= top) continue;
                 top = value;
                 best = spot.position;

@@ -38,7 +38,7 @@ namespace CalmBreach
             var game = Game.I;
             var sounds = game.sounds;
             float volume = game.feel.volumeAmbience;
-            bool wet = sky.Weather == Weather.Regen, night = sky.Time == Daytime.Nacht, day = sky.Time == Daytime.Tag;
+            bool wet = sky.Weather == Weather.Regen, night = Sky.AtNight(sky.Time), day = sky.Time == Daytime.Tag;
 
             // Drinnen bleibt vom Regen nur ein leises, dumpfes Rauschen auf dem Dach.
             rain.volume = wet ? volume * Mathf.Lerp(0.45f, 0.22f, sky.Indoors) : 0f;

@@ -6,12 +6,13 @@ using UnityEngine.Rendering.Universal;
 
 namespace CalmBreach
 {
-    public enum Daytime { Tag, Abend, Nacht }
+    public enum Daytime { Tag, Abend, Nacht, Mitternacht }
     public enum Weather { Klar, Regen, Nebel }
 
     /// <summary>
     /// Tageszeit und Wetter eines Einsatzes. Gebaut ist die Karte für einen klaren Abend, alles andere leitet diese Klasse davon ab:
-    /// Sonne, Umgebungslicht, Dunst, Himmel, Lampen und Regen. Nachts ist im Haus der Strom abgestellt.
+    /// Sonne, Umgebungslicht, Dunst, Himmel, Lampen und Regen. Nachts ist im Haus der Strom abgestellt, um Mitternacht brennt nur noch
+    /// das Notlicht. Sonst lässt sich der Strom draußen am Kasten abschalten (FuseBox).
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class Sky : MonoBehaviour
@@ -23,6 +24,8 @@ namespace CalmBreach
         [Tooltip("Je Eintrag der Ersatz für die Nacht")] public Material[] dimmed;
         [Tooltip("Innenraum, hier ist der Dunst dünner")] public Bounds inside;
         [Tooltip("Fällt nur rund ums Haus")] public ParticleSystem[] rain;
+        [Tooltip("Um Mitternacht das Einzige, was drinnen leuchtet")] public Material emergency;
+        public Mesh emergencyShape;
         [Tooltip("Sichtbare Lichtbahnen, nur in der Lagerhalle")] public SunShafts shafts;
 
         struct Air
@@ -41,8 +44,23 @@ namespace CalmBreach
 
         public Daytime Time { get; private set; } = Daytime.Abend;
         public Weather Weather { get; private set; } = Weather.Klar;
-        /// <summary>0 = hell, 1 = stockdunkel.</summary>
-        public float Darkness { get; private set; }
+        /// <summary>0 = hell, 1 = stockdunkel, dort, wo die Kamera gerade ist.</summary>
+        public float Darkness => Mathf.Lerp(darkOut, darkIn, Indoors);
+        /// <summary>Wie Darkness, aber im Schein eines Notlichts ist es hell.</summary>
+        public float Gloom => Darkness * (1f - Lit);
+        /// <summary>1 = die Kamera steht mitten im Schein eines Notlichts.</summary>
+        public float Lit { get; private set; }
+        /// <summary>Strom im Haus. Nachts ist er schon abgestellt.</summary>
+        public bool Power => switched && Time != Daytime.Nacht;
+        public static bool AtNight(Daytime time) => time >= Daytime.Nacht;
+
+        bool switched = true;
+        float darkOut, darkIn, litAt;
+        Color above, around, below;
+        float gleamOut = 1f, gleamIn = 1f; // Spiegelungen, sonst glänzt Metall im Stockdunkeln
+        Color shade = Color.white; // färbt das Umgebungslicht drinnen, wenn der Strom weg ist
+        readonly List<Light> islands = new List<Light>();
+        readonly List<GameObject> bulbs = new List<GameObject>();
         /// <summary>1 = Kamera ist im Haus, 0 = im Freien.</summary>
         public float Indoors => Mathf.Clamp01(indoors);
         /// <summary>So weit sehen Gegner im Vergleich zu klarer Luft.</summary>
@@ -54,8 +72,10 @@ namespace CalmBreach
             {
                 Daytime.Tag => "Helles Licht bis in die Ecken.",
                 Daytime.Nacht => "Der Strom ist abgestellt. Im Dunkeln fällst du viel später auf, solange deine Lampe aus ist.",
+                Daytime.Mitternacht => "Kein Mond, nur einzelne Notlichter. Ohne Nachtsicht siehst du kaum die Hand vor Augen.",
                 _ => "Warmes Lampenlicht, tiefe Sonne."
             };
+            if (time != Daytime.Nacht) when += " Draußen am Kasten lässt sich der Strom abschalten.";
             return when + weather switch
             {
                 Weather.Regen => " Regen schluckt deine Schritte.",
@@ -73,7 +93,15 @@ namespace CalmBreach
         }
 
         /// <summary>Nachts tragen sie Licht.</summary>
-        public void Equip(Enemy enemy) => enemy.gun.Carry(Darkness > 0.8f);
+        public void Equip(Enemy enemy) => enemy.gun.Carry(darkIn > 0.8f);
+
+        /// <summary>Strom an oder aus. Alle Lampen gehen im selben Moment aus.</summary>
+        public void Switch(bool on)
+        {
+            if (switched == on) return;
+            switched = on;
+            Apply(Time, Weather);
+        }
 
         void OnDestroy()
         {
@@ -84,6 +112,7 @@ namespace CalmBreach
         /// <summary>Zurück zum gebauten Zustand, für den Editor nach dem Fotografieren.</summary>
         public void Undo()
         {
+            switched = true;
             Apply(Daytime.Abend, Weather.Klar);
             RenderSettings.skybox = null;
             DestroyImmediate(sky);
@@ -122,7 +151,7 @@ namespace CalmBreach
             if (weather == Weather.Regen)
             {
                 Overcast(ref air, 0.65f, 0.9f, Hex(0xB9C6D2));
-                air.Power *= time == Daytime.Nacht ? 0.6f : 0.3f;
+                air.Power *= AtNight(time) ? 0.6f : 0.3f;
                 clouds = 0.9f;
                 nearOut = 8f;
                 farOut = 80f;
@@ -139,32 +168,42 @@ namespace CalmBreach
                 nearIn = 7f;
                 farIn = 75f;
             }
-            Darkness = time == Daytime.Nacht ? 1f : time == Daytime.Abend && weather != Weather.Klar ? 0.25f : time == Daytime.Abend ? 0.1f : 0f;
+            darkOut = AtNight(time) ? 1f : time == Daytime.Abend && weather != Weather.Klar ? 0.25f : time == Daytime.Abend ? 0.1f : 0f;
+            darkIn = switched || AtNight(time) ? darkOut : time == Daytime.Abend ? 0.78f : 0.4f;
+            shade = switched || time == Daytime.Nacht ? Color.white : time == Daytime.Tag ? new Color(0.5f, 0.54f, 0.62f) : time == Daytime.Abend ? new Color(0.17f, 0.21f, 0.32f) : new Color(0.32f, 0.36f, 0.45f);
+            gleamOut = time == Daytime.Mitternacht ? 0.12f : time == Daytime.Nacht ? 0.4f : 1f;
+            gleamIn = switched || time == Daytime.Nacht ? gleamOut : gleamOut * 0.3f;
+            if (!Power) air.Lamps = 0f;
 
             sun.transform.rotation = Quaternion.Euler(air.Angle);
             sun.color = air.Sun;
             sun.intensity = air.Power;
-            RenderSettings.ambientSkyColor = air.Above;
-            RenderSettings.ambientEquatorColor = air.Around;
-            RenderSettings.ambientGroundColor = air.Below;
+            above = air.Above;
+            around = air.Around;
+            below = air.Below;
             RenderSettings.fogColor = air.Haze;
+            bool midnight = time == Daytime.Mitternacht;
+            if (midnight && islands.Count == 0) FindIslands();
             foreach (var (light, power) in lamps)
             {
                 light.intensity = power * air.Lamps;
-                light.enabled = air.Lamps > 0f;
+                light.enabled = air.Lamps > 0f && (!midnight || islands.Contains(light));
             }
+            ShowBulbs(midnight && Power);
+            Lit = 0f;
+            litAt = 0f;
             foreach (var (visual, lit) in shades)
-                if (visual != null) visual.sharedMaterials = air.Lamps > 0f ? lit : lit.Select(Dim).ToArray();
-            if (mood.profile.TryGet<WhiteBalance>(out var balance)) balance.temperature.Override(time == Daytime.Nacht ? -4f : time == Daytime.Tag ? 2f : 6f);
+                if (visual != null) visual.sharedMaterials = air.Lamps > 0f && !midnight ? lit : lit.Select(Dim).ToArray();
+            if (mood.profile.TryGet<WhiteBalance>(out var balance)) balance.temperature.Override(AtNight(time) ? -4f : time == Daytime.Tag ? 2f : 6f);
 
             if (sky == null) sky = new Material(dome);
-            bool night = time == Daytime.Nacht, clear = weather == Weather.Klar;
+            bool night = AtNight(time), clear = weather == Weather.Klar;
             sky.SetColor("_Top", air.Top);
             sky.SetColor("_Horizon", air.Horizon);
             sky.SetColor("_DiscColor", night ? Hex(0xE8EEFF) : air.Sun * 1.6f);
             sky.SetVector("_DiscDir", -sun.transform.forward);
-            sky.SetFloat("_DiscSize", clear ? night ? 1.9f : 2.3f : 0f);
-            sky.SetFloat("_Halo", clear ? night ? 0.22f : 0.4f : 0.05f);
+            sky.SetFloat("_DiscSize", clear && !midnight ? night ? 1.9f : 2.3f : 0f);
+            sky.SetFloat("_Halo", midnight ? 0f : clear ? night ? 0.22f : 0.4f : 0.05f);
             sky.SetFloat("_Stars", night && clear ? 1f : 0f);
             sky.SetFloat("_Clouds", clouds);
             sky.SetColor("_CloudColor", Color.Lerp(air.Horizon, clear ? night ? Hex(0x2B3B60) : Color.white : air.Top, 0.6f));
@@ -220,8 +259,71 @@ namespace CalmBreach
                 air.Horizon = Hex(0x2A3A5E);
                 air.Lamps = 0f;
             }
+            else if (time == Daytime.Mitternacht)
+            {
+                // Neumond: Nur die Sterne geben noch einen Hauch Licht.
+                air.Angle = new Vector3(62f, built.Angle.y - 58f, 0f);
+                air.Sun = Hex(0x8FA6DC);
+                air.Power = 0.07f;
+                air.Above = Hex(0x090D19);
+                air.Around = Hex(0x070A13);
+                air.Below = Hex(0x04060B);
+                air.Haze = Hex(0x070A13);
+                air.Top = Hex(0x04060D);
+                air.Horizon = Hex(0x0B101D);
+                air.Lamps = 0.55f;
+            }
             return air;
         }
+
+        // --- Notlicht -------------------------------------------------------------
+
+        const float IslandGap = 7.5f;
+
+        /// <summary>Wenige Lampen, weit genug auseinander, dass dazwischen Dunkelheit bleibt. Immer dieselben.</summary>
+        void FindIslands()
+        {
+            float Dice(Vector3 p) => Mathf.Repeat(Mathf.Sin(p.x * 12.99f + p.z * 78.23f + p.y * 3.7f) * 437.58f, 1f);
+            // Deckenlampen zuerst: Unter ihnen steht das Notlicht an der Decke, wo es hingehört.
+            bool Low(Vector3 p) => Physics.Raycast(p, Vector3.down, 1.75f, WallMask, QueryTriggerInteraction.Ignore);
+            foreach (var (light, _) in lamps.OrderBy(l => (Low(l.light.transform.position) ? 1f : 0f) + Dice(l.light.transform.position)))
+            {
+                var at = light.transform.position;
+                if (!light.gameObject.activeInHierarchy || !inside.Contains(at)) continue;
+                if (islands.All(i => Mathf.Abs(i.transform.position.y - at.y) > 2f || Vector3.Distance(i.transform.position, at) > IslandGap)) islands.Add(light);
+            }
+        }
+
+        void ShowBulbs(bool on)
+        {
+            foreach (var old in bulbs) DestroyImmediate(old);
+            bulbs.Clear();
+            if (!on || emergencyShape == null) return;
+            foreach (var light in islands)
+            {
+                var at = light.transform.position;
+                var bulb = new GameObject("Notlicht");
+                bulb.transform.position = Physics.Raycast(at + Vector3.right * 0.45f, Vector3.up, out var ceiling, 1.4f, WallMask, QueryTriggerInteraction.Ignore) ? ceiling.point + Vector3.down * 0.02f : at;
+                bulb.AddComponent<MeshFilter>().sharedMesh = emergencyShape;
+                bulb.AddComponent<MeshRenderer>().sharedMaterial = emergency;
+                bulbs.Add(bulb);
+            }
+        }
+
+        /// <summary>Steht der Spieler im Schein eines Notlichts?</summary>
+        void Measure(Vector3 at)
+        {
+            float most = 0f;
+            foreach (var light in islands)
+            {
+                var way = light.transform.position - at;
+                float here = Mathf.Clamp01(1.25f - way.magnitude / Mathf.Min(5.5f, light.range * 0.7f));
+                if (here > most && !Physics.Linecast(at, light.transform.position, WallMask, QueryTriggerInteraction.Ignore)) most = here;
+            }
+            Lit = Mathf.Min(1f, most * 1.4f);
+        }
+
+        const int WallMask = Layers.ShotMask & ~(1 << Layers.Target);
 
         static void Overcast(ref Air air, float gray, float bright, Color tint)
         {
@@ -238,10 +340,20 @@ namespace CalmBreach
         void Update()
         {
             var cam = DoorCamera.Showing ? DoorCamera.Eye : Camera.main;
+            if (bulbs.Count > 0 && cam != null && UnityEngine.Time.time >= litAt)
+            {
+                litAt = UnityEngine.Time.time + 0.12f;
+                Measure(cam.transform.position);
+            }
             float target = cam != null && inside.Contains(cam.transform.position) ? 1f : 0f;
             float next = indoors < 0f ? target : Mathf.MoveTowards(indoors, target, UnityEngine.Time.unscaledDeltaTime * 1.4f);
             if (next == indoors) return;
             indoors = next;
+            var tint = Color.Lerp(Color.white, shade, indoors);
+            RenderSettings.ambientSkyColor = above * tint;
+            RenderSettings.ambientEquatorColor = around * tint;
+            RenderSettings.ambientGroundColor = below * tint;
+            RenderSettings.reflectionIntensity = Mathf.Lerp(gleamOut, gleamIn, indoors);
             RenderSettings.fogStartDistance = Mathf.Lerp(nearOut, nearIn, indoors);
             RenderSettings.fogEndDistance = Mathf.Lerp(farOut, farIn, indoors);
         }
@@ -249,7 +361,7 @@ namespace CalmBreach
         /// <summary>Faktor auf die Zeit bis zum Bemerken. Dunkelheit verbirgt, die eigene Lampe verrät.</summary>
         public float Concealment(float distance, bool lampOn)
         {
-            float dark = lampOn ? 1f : Mathf.Lerp(1f, 1f + 1.8f * Mathf.Clamp01((distance - 1.5f) / 6f), Darkness);
+            float dark = lampOn ? 1f : Mathf.Lerp(1f, 1f + 1.8f * Mathf.Clamp01((distance - 1.5f) / 6f), Gloom);
             return dark * (Weather == Weather.Nebel ? Mathf.Lerp(1f, 1.7f, (distance - 4f) / 8f) : 1f);
         }
 

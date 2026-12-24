@@ -46,6 +46,7 @@ namespace CalmBreach.EditorTools
 
             var inside = new Bounds(new Vector3(0f, Storey, HotelDepth * 0.5f), new Vector3(HotelWidth, Storey * 2f, HotelDepth));
             BuildNavigation("Wegenetz Hotel", inside, hotel, furniture);
+            BuildFuseBox(new Vector3(HotelWidth * 0.5f + 2f, 1.35f, 3.7f), Vector3.left);
 
             var posts = Empty(null, "Posten");
             var enemies = HotelEnemies(posts, rooms);

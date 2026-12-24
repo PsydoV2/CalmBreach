@@ -20,7 +20,7 @@ namespace CalmBreach
         float standing;
         float untied;
         float lastTouch = -10f;
-        float nextRustle;
+        float nextRustle, nextCough;
         float turnSpeed;
         float held, heldSpeed;
         float duck, duckSpeed;
@@ -100,6 +100,15 @@ namespace CalmBreach
             held = Mathf.SmoothDamp(held, Captor != null && Captor.Gripping ? 1f : 0f, ref heldSpeed, 0.25f);
             duck = Mathf.SmoothDamp(duck, escort.Ducking ? 1f : 0f, ref duckSpeed, 0.16f);
             shove.Step(0.9f, 0.7f, dt);
+            if (Time.time > nextCough)
+            {
+                nextCough = Time.time + UnityEngine.Random.Range(1.6f, 3f);
+                if (SmokeCloud.GasAt(dummy.head.position) > 0.12f)
+                {
+                    Game.I.sound.Play(Game.I.sounds.cough, Game.I.feel.volumeVoices, 0.08f, dummy.head.position);
+                    Shove(-transform.forward * 0.25f);
+                }
+            }
 
             // Aufstehen in zwei Schritten: erst ein Fuß vor, dann hoch
             float s = Mathf.SmoothStep(0f, 1f, standing), foot = Mathf.Sin(s * Mathf.PI);
