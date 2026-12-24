@@ -145,7 +145,11 @@ namespace CalmBreach
         }
 
         /// <summary>Ruf einer Figur in fester Tonlage. Die Quelle kommt zurück, damit er sich abbrechen lässt.</summary>
-        public AudioSource Say(AudioClip clip, float volume, float pitch, Vector3 at) => Begin(clip, volume, pitch, at, 1f);
+        public AudioSource Say(AudioClip clip, float volume, float pitch, Vector3 at)
+        {
+            MusicDirector.Duck(0.35f * Presence(at), clip.length);
+            return Begin(clip, volume, pitch, at, 1f);
+        }
 
         /// <summary>Dauergeräusch, etwa Regen. Lautstärke und Klangfarbe regelt der Aufrufer.</summary>
         public AudioSource Loop(AudioClip clip, out AudioLowPassFilter filter)
@@ -185,6 +189,7 @@ namespace CalmBreach
         /// <summary>Schuss mit eigenem Nachhall. Der Hall des vorigen Schusses blendet aus, damit Dauerfeuer nicht verwäscht.</summary>
         public void Shot(AudioClip[] shot, AudioClip[] tailClips, float volume, float tailVolume)
         {
+            MusicDirector.Duck(Mathf.Lerp(0.35f, 0.7f, volume / 0.8f));
             Play(shot, volume, 0.025f, null, 0f);
             Tail(tailClips[Random.Range(0, tailClips.Length)], tailVolume);
         }
@@ -193,6 +198,7 @@ namespace CalmBreach
         {
             Play(clip, volume, 0.03f, at, 0.3f);
             float heard = Hear(at, out _);
+            MusicDirector.Duck(0.75f * Presence(at), 0.2f);
             Tail(tailClip, tailVolume * Mathf.Lerp(0.55f, 1f, heard));
         }
 
@@ -205,6 +211,9 @@ namespace CalmBreach
             tails[tail].pitch = (1f + Random.Range(-0.03f, 0.03f)) * Slowdown;
             tails[tail].Play();
         }
+
+        /// <summary>So deutlich ist ein Ereignis zu hören. Die Musik weicht nur dem, was man wirklich hört, sonst verriete sie ferne Gegner.</summary>
+        float Presence(Vector3 at) => Hear(at, out _) * Mathf.Clamp01(1.2f - Vector3.Distance(ear.position, at) / 35f);
 
         /// <summary>Luft schluckt mit der Entfernung Höhen, Wände schlucken viel mehr. Gibt den Lautstärkefaktor zurück.</summary>
         float Hear(Vector3 at, out float cutoff)

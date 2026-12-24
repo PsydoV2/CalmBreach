@@ -8,17 +8,31 @@ namespace CalmBreach.EditorTools
     public static class SoundBuilder
     {
         public const string Folder = "Assets/_Game/Audio";
+        const float MusicQuality = 0.6f;
 
         [MenuItem("CalmBreach/Geräusche neu mischen")]
         public static void Build()
         {
             Directory.CreateDirectory(Folder);
             SoundMixer.Build("Aufnahmen", Folder);
+            MusicMixer.Build("Aufnahmen", Folder);
             AssetDatabase.Refresh();
             foreach (var path in Directory.GetFiles(Folder, "*.wav"))
             {
                 var importer = (AudioImporter)AssetImporter.GetAtPath(path.Replace('\\', '/'));
                 var settings = importer.defaultSampleSettings;
+                if (Path.GetFileName(path).StartsWith("music_"))
+                {
+                    if (settings.loadType == AudioClipLoadType.CompressedInMemory && settings.compressionFormat == AudioCompressionFormat.Vorbis && settings.quality == MusicQuality) continue;
+                    // Gepackt im Speicher statt von der Platte gestreamt: So stockt die Musik auch dann nicht, wenn gerade ein Einsatz geladen wird.
+                    settings.loadType = AudioClipLoadType.CompressedInMemory;
+                    settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                    settings.quality = MusicQuality;
+                    settings.preloadAudioData = true;
+                    importer.defaultSampleSettings = settings;
+                    importer.SaveAndReimport();
+                    continue;
+                }
                 if (settings.loadType == AudioClipLoadType.DecompressOnLoad && settings.compressionFormat == AudioCompressionFormat.PCM && settings.preloadAudioData) continue;
                 // Unkomprimiert im Speicher: kein Dekodieren, also keine Verzögerung beim Schuss.
                 settings.loadType = AudioClipLoadType.DecompressOnLoad;

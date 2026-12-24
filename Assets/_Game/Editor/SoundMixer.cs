@@ -11,7 +11,7 @@ namespace CalmBreach.EditorTools
     /// </summary>
     public static class SoundMixer
     {
-        const int Rate = 48000;
+        internal const int Rate = 48000;
 
         static string source;
         static string target;
@@ -20,9 +20,7 @@ namespace CalmBreach.EditorTools
 
         public static void Build(string sourceFolder, string targetFolder)
         {
-            source = sourceFolder;
-            target = targetFolder;
-            loaded.Clear();
+            Open(sourceFolder, targetFolder);
             hall = Room(new Random(7), 14, 5, 42, 1.2);
 
             Guns();
@@ -33,6 +31,17 @@ namespace CalmBreach.EditorTools
             Interface();
             Voices();
             Nature();
+            Shotgun();
+            Arrest();
+            Devices();
+            Goals();
+        }
+
+        internal static void Open(string sourceFolder, string targetFolder)
+        {
+            source = sourceFolder;
+            target = targetFolder;
+            loaded.Clear();
         }
 
         // --- Schüsse ---------------------------------------------------------
@@ -85,6 +94,29 @@ namespace CalmBreach.EditorTools
             }
         }
 
+        /// <summary>Schrotflinte als Hauptwaffe: größer und runder als die kurze für Türschlösser, mit schwerem Vorderschaft und einzelnen Patronen.</summary>
+        static void Shotgun()
+        {
+            var weight = S("holz_hammer").Low(500).Norm();
+            for (int i = 0; i < 4; i++)
+            {
+                var shot = Shot("nova_nah_" + i % 2, "daly_nah_" + (i / 2 + i) % 2, "ak_nah_" + i, 0.9 + 0.012 * i, 0.84, 0.62, 0.16);
+                Save("shotgun_main_shot_" + i, Mix(0.7, (shot, 0, 0), (S("griff_" + i % 3).High(600).Low(5000), 0.045, -21), (shot.In(hall, 0.16), 0, -8)).Bell(3600, 0.7, -4).Drive(8).Shelf(7500, -2), -0.3);
+                if (i < 2) Save("shotgun_main_tail_" + i, shot.In(hall, 2.2).Drive(12).High(60).Low(7500), -1);
+                if (i < 3) Save("shotgun_main_quiet_" + i, Mix(0.4, (Quiet("nova_nah_" + i % 2, "nova_mitte", 0.8 + 0.02 * i), 0, 0), (S("griff_" + i % 3).High(600).Low(5000), 0.04, -13)).Drive(2.5), -1.5);
+                // Patrone: Daumen schiebt sie ins Rohr, die Sperre rastet ein. Beginnt kurz vor dem Einrasten.
+                double tune = 0.92 + 0.045 * i, from = i % 2 == 0 ? 0.385 : 0.42, catchAt = 0.047 / tune;
+                Sound shell = S("patrone_" + i % 2).Cut(from, 0.2).Env(0.006, 1, 1).Pitch(tune), push = weight.Pitch(1.15 + 0.06 * i);
+                var pushed = Mix(0.3, (shell.High(350).Low(6000).Shelf(3500, -5).Level(), 0, -2), (S("raste_" + "abc"[i % 3]).High(250).Low(4500).Level(), catchAt, -3),
+                    (push.Level(), catchAt, -3), (Rustle(200 + i, 0.3), 0, -24));
+                SaveEven("shotgun_main_shell_" + i, pushed, -18);
+                if (i == 0) SaveEven("shotgun_main_shell", pushed, -18); // für Waffen mit nur einem Klang je Handgriff
+            }
+            Save("shotgun_main_pump_back", Mix(0.34, (S("pumpe").Cut(0, 0.165).Pitch(0.86).Env(0, 0.15, 0.014).High(65).Shelf(5500, -3), 0, 0), (weight.Pitch(0.8), 0.07, -8)), -1.5);
+            Save("shotgun_main_pump_forward", Mix(0.38, (S("pumpe").Cut(0.165, 0.3).Pitch(0.86).Env(0.002, 1, 1).High(65).Shelf(5500, -3), 0, 0), (weight.Pitch(0.8), 0.024, -7), (S("metall_dumpf").Low(700).Env(0, 0.02, 0.06), 0.026, -14)), -1);
+            Save("shotgun_main_dry", Mix(0.16, (S("klick_trocken").Pitch(0.85).High(200).Low(7000), 0, 0), (weight.Pitch(1.4), 0.002, -14)), -5);
+        }
+
         /// <summary>Drei Schichten: der echte Knall aus der Nähe, ein größeres Kaliber als Körper und der Druck im Bauch.</summary>
         static Sound Shot(string crack, string body, string push, double tune, double bodyTune, double pushTune, double pushLength) => Mix(0.4,
             (S(crack).Pitch(tune).High(80).Shelf(8500, -1.5).Bell(3400, 0.7, 3), 0, 0),
@@ -109,8 +141,8 @@ namespace CalmBreach.EditorTools
             Save("rifle_bolt_forward", Mix(0.36, (S("verschluss_schlag").High(70).Shelf(6000, -1), 0, 0), (S("ar_schlag").High(250), 0.004, -6)), -1);
             Save("pistol_mag_out", Mix(0.3, (S("pistole_raste").High(350), 0, 0), (S("raste_c").High(500), 0.05, -9), (Rustle(12, 0.2), 0.05, -22)), -4);
             Save("pistol_mag_in", Mix(0.3, (S("pistole_magazin").High(250).Low(10000), 0, 0), (weight.Pitch(1.2), 0.06, -11)), -2);
-            Save("pistol_slide_back", Mix(0.2, (S("pistole_schlitten_zurueck").High(300).Shelf(4500, -5), 0, 0)), -4);
-            Save("pistol_slide_forward", Mix(0.28, (S("pistole_schlitten_vor").High(120).Shelf(4500, -5), 0, 0), (weight.Pitch(1.3), 0.002, -13)), -2);
+            Save("pistol_slide_back", Mix(0.2, (S("pistole_schlitten_zurueck").High(300).Shelf(4200, -9), 0, 0)), -4);
+            Save("pistol_slide_forward", Mix(0.28, (S("pistole_schlitten_vor").High(120).Shelf(4200, -9), 0, 0), (weight.Pitch(1.3), 0.002, -13)), -2);
             Save("pump_back", Mix(0.3, (S("pumpe").Cut(0, 0.165).Env(0, 0.13, 0.012).High(70).Shelf(6000, -2), 0, 0), (weight, 0.06, -12)), -1.5);
             Save("pump_forward", Mix(0.32, (S("pumpe").Cut(0.165, 0.3).Env(0.002, 1, 1).High(70).Shelf(6000, -2), 0, 0), (weight, 0.02, -10)), -1);
             Save("switch_click", Mix(0.12, (S("schalter").High(250).Low(9000), 0, 0)), -6);
@@ -135,8 +167,8 @@ namespace CalmBreach.EditorTools
             {
                 Save("impact_" + i, Mix(0.5, (S(stones[i]).High(120).Shelf(6500, -2).Env(0, 0.03, 0.06), 0, 0),
                     (S("schlag_mitte").Pitch(1 + 0.06 * i).Low(1600).Env(0, 0.02, 0.05), 0, -3), (S(crumbs[i]).High(500).Shelf(6000, -1), 0.07, -17)), -2);
-                Save("impact_wood_" + i, Mix(0.4, (S("holz_treffer_" + i).Shelf(6000, -1), 0, 0),
-                    (S("holz_dumpf").Pitch(1.05 - 0.05 * i).Low(900), 0, -4), (S("holz_splitter_" + i % 2).Shelf(6000, -2), 0.012, -11)), -2);
+                SaveEven("impact_wood_" + i, Mix(0.4, (S("holz_treffer_" + i).Shelf(6000, -1), 0, 0),
+                    (S("holz_dumpf").Pitch(1.05 - 0.05 * i).Low(900), 0, -4), (S("holz_splitter_" + i % 2).Shelf(6000, -2), 0.012, -11)), -17.4);
                 // Gipskarton: hohler, matter Schlag, danach rieseln Brösel
                 Save("impact_drywall_" + i, Mix(0.6, (S(i % 2 == 0 ? "schlag_a" : "schlag_b").Pitch(0.95 + 0.05 * i).Low(5300.0).Env(0, 0.03, 0.05), 0, 0),
                     (S("holz_hohl").Pitch(0.8 + 0.05 * i).Low(900).Env(0, 0.03, 0.06), 0, -4), (S(crumbs[(i + 1) % 4]).High(400).Low(9100.0), 0.06, -14), (S(crumbs[(i + 2) % 4]).High(400).Low(7700.0), 0.2, -20)), -2);
@@ -186,7 +218,7 @@ namespace CalmBreach.EditorTools
             }
             for (int i = 0; i < 3; i++)
             {
-                Save("casing_shell_" + i, Mix(0.26, (S("huelse_plastik_" + i).High(250).Low(6000).Env(0, 0.02, 0.04), 0, 0), (S("messing_" + i).Pitch(0.75).High(500).Low(5000).Env(0, 0.01, 0.03), 0.002, -8)), -5);
+                SaveEven("casing_shell_" + i, Mix(0.26, (S("huelse_plastik_" + i).High(250).Low(6000).Env(0, 0.02, 0.04), 0, 0), (S("messing_" + i).Pitch(0.75).High(500).Low(5000).Env(0, 0.01, 0.03), 0.002, -8)), -23);
                 Save("body_fall_" + i, Mix(0.8, (S(i == 1 ? "koerper_a" : "koerper_b").Pitch(0.78 + 0.07 * i).Low(1100), 0, 0), (S("stoss_dumpf").Pitch(0.8).Low(800), 0.11 + 0.03 * i, -5),
                     (Rustle(80 + i, 0.5), 0, -15), (S("raste_" + "abc"[i]).High(500).Low(4500), 0.14, -17)), -2);
             }
@@ -238,6 +270,69 @@ namespace CalmBreach.EditorTools
             Save("ui_confirm", Mix(0.5, (S("verschluss_schlag").High(90).Low(7000), 0.03, 0), (S("raste_a").High(300), 0, -8), (Rustle(52, 0.3), 0.05, -16)), -5);
         }
 
+        // --- Festnehmen, Einsatzgerät, Ziele -----------------------------------
+
+        static void Arrest()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                // Waffe fällt: Griffstück und Metall schlagen auf, kippen nach und bleiben liegen
+                double tune = 0.94 + 0.07 * i;
+                SaveEven("gun_drop_" + i, Mix(0.75, (S("metall_" + i).Pitch(1.12 * tune).High(150).Shelf(4500, -4).Env(0, 0.03, 0.07).Level(), 0, 0), (S("holz_dumpf").Pitch(tune).Low(700).Level(), 0, -3),
+                    (S("griff_2").Pitch(tune).High(300).Low(5500).Level(), 0.015, -8), (S("huelse_plastik_" + i).Pitch(0.6).High(200).Low(4000).Level(), 0.13 + 0.025 * i, -6),
+                    (S("metall_" + (i + 1) % 3).Pitch(1.35 * tune).High(200).Low(4500).Env(0, 0.015, 0.05).Level(), 0.135 + 0.025 * i, -9), (S("griff_1").High(400).Low(4500).Level(), 0.27 + 0.02 * i, -13)), -16.5);
+            }
+            // Kabelbinder: Zähne ratschen immer dichter, dann ein kurzer fester Zug
+            SaveEven("zip_tie", Mix(0.75, (Rustle(210, 0.65), 0, -12), (S("ratsche").High(500).Low(6500).Shelf(4000, -5).Swell(0.03, 0.02).Level(), 0.03, -3), (S("ratsche").Pitch(1.5).High(600).Low(6500).Shelf(4000, -5).Level(), 0.34, 0),
+                (S("raste_b").High(300).Low(5000).Level(), 0.575, -2), (S("tritt_1").Pitch(1.8).High(150).Low(600).Level(), 0.57, -10)), -19);
+        }
+
+        static void Devices()
+        {
+            Save("smoke_pop", Mix(0.6, (S("plopp").Pitch(0.62).Low(2200).Norm(), 0, 0), (S("koerper_b").Pitch(1.15).High(60).Low(700).Env(0, 0.03, 0.06).Norm(), 0, -3), (S("metall_klang").Pitch(1.2).High(250).Low(4000), 0.004, -12),
+                (S("gas_stoss").High(300).Low(4500).Shelf(3000, -4), 0.01, -9)).Drive(2), -3);
+            // Rauch: weiches Ausströmen, das von selbst versiegt
+            var gas = new List<(Sound, double, double)>();
+            for (int i = 0; i < 12; i++)
+                gas.Add((S("rauschen").Cut(0.05 + 0.09 * (i * 5 % 12), 1.1).Pitch(0.62 + 0.05 * (i * 7 % 5) / 4).High(220).Low(3400 - 170 * i).Swell(0.55, 0.85).Level(), i == 0 ? 0 : 0.5 * i, -1.15 * i));
+            SaveEven("smoke_hiss", Mix(7.4, gas.ToArray()).Swell(0.12, 2.5).Shelf(2500, -4), -25);
+
+            SaveEven("charge_place", Mix(0.75, (Rustle(214, 0.5), 0, -10), (S("klett").High(350).Low(5000).Shelf(3000, -5).Swell(0.02, 0.05).Level(), 0.02, -7), (S("schloss").High(100).Low(2600).Level(), 0.29, 0),
+                (S("tritt_0").Pitch(1.5).High(80).Low(500).Level(), 0.3, -5), (S("tritt_2").Pitch(1.7).High(90).Low(500).Level(), 0.5, -9)), -17);
+            SaveEven("charge_arm", Mix(0.5, (S("feder").High(500).Low(5000).Shelf(3000, -4).Env(0, 0.05, 0.05).Level(), 0, -9), (S("kippschalter_1").High(200).Low(5500).Level(), 0.1, 0), (S("raste_a").High(300).Low(6000).Level(), 0.26, -3)), -20);
+
+            // Türsprengung: kürzer und trockener als die Granate, dafür bricht hörbar Holz
+            var blast = Mix(1.2, (S("nova_mitte").Pitch(0.55).Low(3500).Env(0, 0.06, 0.12).Norm(), 0, 0), (S("daly_nah_0").Pitch(0.8).Shelf(7000, -2), 0, -1), (S("druckwelle").Notch(1090).Low(2200).Env(0, 0.08, 0.16), 0.003, -4),
+                (S("tuer_schlag").Low(3000), 0.006, -3), (S("holz_krachen").Shelf(6500, -2), 0.035, -9), (S("holz_faellt").Shelf(6000, -2), 0.34, -15), (S("broesel_b").High(400).Low(5500), 0.42, -21));
+            Save("charge_blast", blast.High(48).Drive(6), -0.3);
+            Save("charge_tail", blast.Mono().In(hall, 2.3).Drive(9).High(50).Low(6500), -1);
+
+            // Türkamera: biegsamer Schaft schabt unter dem Türblatt durch
+            var cable = Mix(0.8, (S("schleifen").Pitch(0.42).High(250).Low(2600).Swell(0.1, 0.12).Level(), 0, 0), (S("tuete").Cut(0.1, 0.7).High(500).Low(3000).Swell(0.15, 0.2).Level(), 0.05, -9), (Rustle(218, 0.6), 0.05, -14));
+            SaveEven("camera_in", Mix(0.85, (cable, 0, 0), (S("tick").High(300).Low(4000).Level(), 0.6, -4), (S("holz_hohl").Pitch(1.2).Low(1200).Level(), 0.03, -11)), -23);
+            SaveEven("camera_out", Mix(0.7, (cable.Pitch(1.25), 0.04, 0), (S("raste_c").High(300).Low(4500).Level(), 0.52, -4)), -23);
+        }
+
+        static void Goals()
+        {
+            for (int i = 0; i < 3; i++)
+                SaveEven("evidence_take_" + i, Mix(0.8, (S("papier_" + i).High(250).Low(6000).Shelf(3500, -4).Level(), 0, 0), (S("tuete").Cut(0.25 * i, 0.5).High(400).Low(5000).Shelf(3500, -4).Swell(0.08, 0.2).Level(), 0.16, -5),
+                    (Rustle(222 + i, 0.35), 0.34, -10), (S("tritt_" + i).Pitch(1.6).High(100).Low(600).Level(), 0.42, -6)), -20);
+
+            // Ein Uhrwerk in Holz, kein Piepen
+            SaveEven("bomb_tick", Mix(0.12, (S("kippschalter_0").Pitch(1.5).High(300).Low(3200).Env(0, 0.008, 0.016).Level(), 0, 0), (S("holz_klang").Pitch(1.6).Low(1800).Env(0, 0.004, 0.012).Level(), 0, -8)), -30);
+            SaveEven("bomb_snip", Mix(0.3, (S("schleifen").Pitch(1.1).High(500).Low(4500).Env(0.005, 0.02, 0.02).Level(), 0, -12), (S("zange").High(250).Low(6000).Shelf(3500, -4).Env(0.001, 0.035, 0.03).Level(), 0.03, 0), (S("raste_b").Pitch(0.9).High(250).Low(4500).Level(), 0.045, -5)), -19);
+            // Entschärft: das Werk läuft aus und legt sich
+            SaveEven("bomb_safe", Mix(1.1, (S("raste_a").High(250).Low(5000).Level(), 0, 0), (S("kippschalter_0").Pitch(1.15).Low(2600).Level(), 0.13, -4), (S("kippschalter_1").Pitch(0.82).Low(2200).Level(), 0.33, -5),
+                (S("metall_klang").Pitch(0.75).High(130).Low(1800).Level(), 0.34, -10)), -19);
+
+            // Glaswand: Bruch über die ganze Fläche, dann regnen große und kleine Stücke
+            for (int i = 0; i < 3; i++)
+                SaveEven("glass_pane_" + i, Mix(2.4, (S("scheibe_3").Pitch(0.8 + 0.05 * i).High(120).Shelf(4500, -7).Level(), 0, 0), (S("glas_" + i).Pitch(0.75).Shelf(4500, -7).Level(), 0.004, -2), (S("koerper_b").Low(500).Env(0, 0.03, 0.06).Level(), 0, -6),
+                    (S("scheibe_" + i).Env(0.004, 9, 1).Pitch(0.72).Shelf(4500, -7).Level(), 0.17, -5), (S("scheibe_" + (i + 1) % 3).Env(0.004, 9, 1).Pitch(0.86).Shelf(4500, -7).Level(), 0.46 + 0.05 * i, -8), (S("glas_scherben_" + i % 2).Pitch(0.9).Shelf(4500, -7).Level(), 0.74, -11),
+                    (S("scheibe_" + (i + 2) % 3).Env(0.004, 9, 1).Shelf(4500, -7).Level(), 1.15 + 0.06 * i, -17)), -15.5);
+        }
+
         /// <summary>Rufe und Laute der Gegner, so gefärbt, als kämen sie aus einem Zimmer.</summary>
         static void Voices()
         {
@@ -253,6 +348,7 @@ namespace CalmBreach.EditorTools
             Lines("cover", "stimme_nachladen", "stimme_deckung");
             Lines("down", "stimme_sanitaeter", "stimme_ruecken");
             Lines("grenade", "stimme_runter", "stimme_achtung");
+            Lines("threaten", "stimme_runter", "stimme_halt");
             for (int i = 0; i < 5; i++) Save("voice_hurt_" + i, Mix(0.6, (S("schmerz_" + i).High(140).Low(3600), 0, 0)), -5);
             for (int i = 0; i < 3; i++) Save("voice_death_" + i, Mix(0.8, (S("getroffen_" + i).Pitch(0.94).High(120).Low(2600), 0, 0)), -6);
         }
@@ -309,13 +405,13 @@ namespace CalmBreach.EditorTools
             }).ToArray());
         }
 
-        static Sound S(string name)
+        internal static Sound S(string name)
         {
             if (!loaded.TryGetValue(name, out var sound)) loaded[name] = sound = Read(Path.Combine(source, name + ".wav"));
             return sound;
         }
 
-        static Sound Mix(double seconds, params (Sound sound, double at, double db)[] parts)
+        internal static Sound Mix(double seconds, params (Sound sound, double at, double db)[] parts)
         {
             int count = (int)(seconds * Rate), channels = parts.Max(p => p.sound.ch.Length);
             var result = new float[channels][];
@@ -424,7 +520,7 @@ namespace CalmBreach.EditorTools
 
         static double Mirror(int cell, double size, double at) => cell % 2 == 0 ? cell * size + at : cell * size + size - at;
 
-        sealed class Sound
+        internal sealed class Sound
         {
             public readonly float[][] ch;
             public double Seconds => ch[0].Length / (double)Rate;
@@ -647,7 +743,7 @@ namespace CalmBreach.EditorTools
             Save(name, sound, Math.Min(-1.5, 20 * Math.Log10(sound.Peak() * gain)));
         }
 
-        static void Write(string name, Sound sound, double peakDb)
+        internal static void Write(string name, Sound sound, double peakDb, int rate = Rate)
         {
             float gain = (float)Math.Pow(10, peakDb / 20) / sound.Peak();
             int channels = sound.ch.Length, frames = sound.ch[0].Length, bytes = frames * channels * 2;
@@ -658,8 +754,8 @@ namespace CalmBreach.EditorTools
             writer.Write(16);
             writer.Write((short)1);
             writer.Write((short)channels);
-            writer.Write(Rate);
-            writer.Write(Rate * channels * 2);
+            writer.Write(rate);
+            writer.Write(rate * channels * 2);
             writer.Write((short)(channels * 2));
             writer.Write((short)16);
             writer.Write("data".ToCharArray());

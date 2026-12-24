@@ -116,6 +116,7 @@ namespace CalmBreach
         [Feel("Treffer und Kill", 0f, 1f)] public float volumeFeedback = 0.7f;
         [Feel("Mechanik und Einschläge", 0f, 1f)] public float volumeMechanics = 0.65f;
         [Feel("Musik", 0f, 1f)] public float volumeMusic = 0.35f;
+        [Feel("Musik im Einsatz", 0f, 1f, "Anteil der Musiklautstärke während eines Einsatzes, 0 = aus")] public float missionMusic = 0.3f;
         [Feel("Eigene Schritte", 0f, 1f)] public float volumeSteps = 0.45f;
         [Feel("Hülsen", 0f, 1f)] public float volumeCasings = 0.07f;
         [Feel("Umgebung", 0f, 1f, "Vögel, Grillen, Wind, Regen und Gebälk")] public float volumeAmbience = 0.5f;

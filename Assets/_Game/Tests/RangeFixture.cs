@@ -31,6 +31,9 @@ namespace CalmBreach.Tests
             Arsenal.Loadout.difficulty = Difficulty.Gelassen;
             savedFeel = JsonUtility.ToJson(Game.I.feel);
             Game.I.feel.ResetToDefaults();
+            // Ohne Musik, sonst misst jeder Klangtest sie mit. Die Musik hat eigene Tests.
+            Game.I.feel.volumeMusic = 0f;
+            MusicDirector.I.Cut();
             yield return new WaitForSeconds(0.4f);
         }
 
