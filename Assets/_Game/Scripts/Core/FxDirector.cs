@@ -3,16 +3,10 @@ using UnityEngine;
 namespace CalmBreach
 {
     /// <summary>Alle Effekte aus festen Pools: Staub, Splitter, Funken, Blut, Einschusslöcher, Leuchtspuren, Hülsen.</summary>
-    public sealed class FxDirector : MonoBehaviour
+    public sealed partial class FxDirector : MonoBehaviour
     {
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), Smoothness = Shader.PropertyToID("_Smoothness");
         const int HoleCount = 100;
-        const int SplatCount = 140;
-        const int WoundCount = 48;
-        const int PoolCount = 14;
-        const float PoolGrowTime = 4f;
-        const float PoolLifetime = 22f;
-        const float SplatReach = 4f;
         const int TracerCount = 16;
         const int CasingCount = 48;
         const float TracerSpeed = 260f;
@@ -42,19 +36,12 @@ namespace CalmBreach
         Light burst;
         float burstPeak, burstTime, burstClock;
         int soundFrame, soundsThisFrame;
-        Transform[] holes, splats, wounds;
-        BloodPool[] pools;
+        Transform[] holes;
         Tracing[] tracers;
         Casing[] casings;
         Transform[] scorches;
         int nextScorch;
-        int nextHole, nextSplat, nextWound, nextPool, nextTracer, nextCasing;
-
-        struct BloodPool
-        {
-            public Transform Body;
-            public float Size, Age;
-        }
+        int nextHole, nextTracer, nextCasing;
 
         struct Tracing
         {
@@ -88,11 +75,7 @@ namespace CalmBreach
 
             holes = MakeDecals(holePrefab, HoleCount);
             scorches = MakeDecals(scorchPrefab, 12);
-            splats = MakeDecals(splatPrefab, SplatCount);
-            wounds = MakeDecals(splatPrefab, WoundCount);
-            pools = new BloodPool[PoolCount];
-            var poolBodies = MakeDecals(splatPrefab, PoolCount);
-            for (int i = 0; i < PoolCount; i++) pools[i].Body = poolBodies[i];
+            MakeBlood();
 
             tracers = new Tracing[TracerCount];
             for (int i = 0; i < TracerCount; i++)
@@ -195,7 +178,7 @@ namespace CalmBreach
         public void PanelPunch(PerforatedPanel panel, Vector3 entry, Vector3 exit, Vector3 direction)
         {
             // Flecken und Einschüsse, die über dem neuen Loch hängen würden, verschwinden mit dem Material.
-            ClearNear(splats, panel, entry, exit);
+            WipeNear(panel, entry, exit);
             ClearNear(holes, panel, entry, exit);
 
             Dust(entry, -direction, panel.wood ? 3 : 6);
@@ -243,9 +226,9 @@ namespace CalmBreach
         public void ClearOn(Bounds area)
         {
             area.Expand(0.06f);
-            foreach (var group in new[] { holes, splats })
-                foreach (var decal in group)
-                    if (area.Contains(decal.position)) decal.gameObject.SetActive(false);
+            foreach (var decal in holes)
+                if (area.Contains(decal.position)) decal.gameObject.SetActive(false);
+            WipeOn(area);
         }
 
         // --- Granaten ----------------------------------------------------------
@@ -310,108 +293,15 @@ namespace CalmBreach
             {
                 if (!decal.gameObject.activeSelf) continue;
                 var at = decal.position;
-                if (Mathf.Min((at - entry).sqrMagnitude, (at - exit).sqrMagnitude) < 0.25f && panel.IsOpen(at)) decal.gameObject.SetActive(false);
-            }
-        }
-
-        // --- Blut ------------------------------------------------------------
-
-        /// <summary>Tropfen in Schussrichtung, Spritzer auf Wand und Boden dahinter.</summary>
-        public void Blood(Vector3 point, Vector3 direction, float strength)
-        {
-            float amount = Game.I.feel.bloodAmount * strength;
-            if (amount <= 0f) return;
-
-            int droplets = Mathf.RoundToInt(20f * amount);
-            for (int i = 0; i < droplets; i++)
-            {
-                bool backwards = i % 4 == 0;
-                var velocity = direction * (backwards ? -Random.Range(0.4f, 1.5f) : Random.Range(1.5f, 6f)) + Random.insideUnitSphere * 1.5f + Vector3.up * 0.6f;
-                Emit(drops, point + Random.insideUnitSphere * 0.03f, velocity, Random.Range(0.008f, 0.03f), Random.Range(0.35f, 0.8f), bloodColor * Random.Range(0.75f, 1.15f));
-            }
-            for (int i = 0; i < Mathf.CeilToInt(3f * amount); i++)
-                Emit(puffs, point, direction * Random.Range(0.8f, 2.4f) + Random.insideUnitSphere * 0.5f, Random.Range(0.03f, 0.075f), Random.Range(0.16f, 0.32f), bloodColor);
-
-            for (int i = 0; i < Mathf.CeilToInt(4f * amount); i++)
-                Splatter(point, direction + Random.insideUnitSphere * 0.28f, SplatReach, Random.Range(0.22f, 0.55f));
-            for (int i = 0; i < Mathf.CeilToInt(5f * amount); i++)
-            {
-                var above = point + direction * Random.Range(-0.3f, 1.4f) + new Vector3(Random.Range(-0.4f, 0.4f), 0f, Random.Range(-0.4f, 0.4f));
-                Splatter(above, Vector3.down, 3f, Random.Range(0.07f, 0.24f));
-            }
-        }
-
-        void Splatter(Vector3 from, Vector3 direction, float reach, float size)
-        {
-            const int mask = Layers.ShotMask & ~(1 << Layers.Target);
-            if (!Physics.Raycast(from, direction, out var hit, reach, mask, QueryTriggerInteraction.Ignore)) return;
-            if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && panel.IsOpen(hit.point)) return;
-            Place(splats, ref nextSplat, hit.point, hit.normal, size * Mathf.Lerp(1f, 0.55f, hit.distance / reach));
-        }
-
-        /// <summary>Wunde, die am Körperteil haftet.</summary>
-        public void Wound(Vector3 point, Vector3 normal, Transform bone)
-        {
-            if (Game.I.feel.bloodAmount <= 0f) return;
-            int slot = nextWound;
-            Place(wounds, ref nextWound, point, normal, Random.Range(0.07f, 0.11f));
-            wounds[slot].SetParent(bone, true);
-        }
-
-        /// <summary>Entfernt alle Wunden an einem Körper, bevor er wieder aufsteht.</summary>
-        public void ReleaseWounds(Transform body)
-        {
-            foreach (var wound in wounds)
-            {
-                if (!wound.IsChildOf(body)) continue;
-                wound.SetParent(transform, false);
-                wound.gameObject.SetActive(false);
-            }
-        }
-
-        /// <summary>Langsam wachsende Lache unter einem liegenden Körper.</summary>
-        public void Pool(Vector3 above)
-        {
-            const int mask = Layers.ShotMask & ~(1 << Layers.Target);
-            if (Game.I.feel.bloodAmount <= 0f || !Physics.Raycast(above + Vector3.up * 0.2f, Vector3.down, out var hit, 2f, mask, QueryTriggerInteraction.Ignore)) return;
-            ref var pool = ref pools[nextPool];
-            nextPool = (nextPool + 1) % PoolCount;
-            pool.Age = 0f;
-            pool.Size = Random.Range(0.85f, 1.2f) * Mathf.Sqrt(Mathf.Min(2f, Game.I.feel.bloodAmount));
-            pool.Body.SetPositionAndRotation(hit.point + hit.normal * 0.004f, Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-            pool.Body.localScale = Vector3.one * 0.01f;
-            pool.Body.gameObject.SetActive(true);
-        }
-
-        void UpdatePools()
-        {
-            for (int i = 0; i < PoolCount; i++)
-            {
-                ref var pool = ref pools[i];
-                if (!pool.Body.gameObject.activeSelf) continue;
-                pool.Age += Time.deltaTime;
-                float grow = 1f - Mathf.Pow(1f - Mathf.Clamp01(pool.Age / PoolGrowTime), 3f);
-                float fade = Mathf.Clamp01(PoolLifetime - pool.Age);
-                pool.Body.localScale = Vector3.one * Mathf.Max(0.01f, pool.Size * grow * fade);
-                if (fade <= 0f) pool.Body.gameObject.SetActive(false);
+                if (Hangs(panel, at, entry, exit)) decal.gameObject.SetActive(false);
             }
         }
 
         public void ClearDecals()
         {
-            foreach (var group in new[] { holes, splats, wounds, scorches })
+            foreach (var group in new[] { holes, scorches })
                 foreach (var decal in group) decal.gameObject.SetActive(false);
-            foreach (var pool in pools) pool.Body.gameObject.SetActive(false);
-        }
-
-        public int ActiveSplats
-        {
-            get
-            {
-                int count = 0;
-                foreach (var splat in splats) if (splat.gameObject.activeSelf) count++;
-                return count;
-            }
+            WipeAll();
         }
 
         public Color ColorOf(Material material) => material.HasProperty(BaseColor) ? material.GetColor(BaseColor) : Color.white;
@@ -485,7 +375,7 @@ namespace CalmBreach
 
         void Update()
         {
-            UpdatePools();
+            UpdateBlood(Time.deltaTime);
             if (burst.enabled)
             {
                 burstClock += Time.deltaTime / burstTime;

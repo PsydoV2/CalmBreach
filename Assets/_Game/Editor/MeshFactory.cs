@@ -149,31 +149,121 @@ namespace CalmBreach.EditorTools
         /// <summary>Flacher Spritzer mit Zacken und einzelnen Tropfen, Oberseite nach +Y, Durchmesser etwa 1.</summary>
         public static Mesh Splat(int seed, bool round)
         {
-            return Cached($"Spritzer_{seed}", () =>
+            return Cached($"Fleck_{seed}", () =>
             {
                 var random = new System.Random(seed * 7919);
                 float Next(float min, float max) => min + (max - min) * (float)random.NextDouble();
                 var shape = new Shape();
 
-                void Blob(Vector2 center, float radius, int corners, float rough)
+                void Blob(Vector2 center, Vector2 way, float width, float length, int corners)
+                {
+                    var side = new Vector2(way.y, -way.x);
+                    var loop = new Vector3[corners];
+                    for (int i = 0; i < corners; i++)
+                    {
+                        float angle = i / (float)corners * Mathf.PI * 2f;
+                        var at = center + way * (Mathf.Cos(angle) * length) + side * (Mathf.Sin(angle) * width);
+                        loop[i] = new Vector3(at.x, 0f, at.y);
+                    }
+                    for (int i = 0; i < corners; i++) shape.Add(Vector3.up, new Vector3(center.x, 0f, center.y), loop[i], loop[(i + 1) % corners]);
+                }
+
+                // Kern mit welligem Rand
+                const int edge = 28;
+                float core = round ? 0.36f : 0.23f, a = Next(0f, 6.28f), b = Next(0f, 6.28f);
+                float Rim(float angle) => core * (1f + 0.12f * Mathf.Sin(angle * 2f + a) + (round ? 0.05f : 0.13f) * Mathf.Sin(angle * 5f + b));
+                Vector3 On(float angle, float reach) => new Vector3(Mathf.Cos(angle) * reach, 0f, Mathf.Sin(angle) * reach);
+                for (int i = 0; i < edge; i++)
+                {
+                    float from = i / (float)edge * Mathf.PI * 2f, to = (i + 1) / (float)edge * Mathf.PI * 2f;
+                    shape.Add(Vector3.up, Vector3.zero, On(from, Rim(from)), On(to, Rim(to)));
+                }
+
+                // Dünne Zungen, die vom Rand wegschießen und in einem Tropfen enden
+                for (int i = 0; i < (round ? 5 : 12); i++)
+                {
+                    float angle = Next(0f, Mathf.PI * 2f), root = Next(0.05f, 0.11f), reach = Rim(angle) + Next(0.03f, round ? 0.08f : 0.2f);
+                    shape.Add(Vector3.up, On(angle - root, Rim(angle) * 0.93f), On(angle + root, Rim(angle) * 0.93f), On(angle, reach));
+                    float bead = Next(0.008f, 0.019f);
+                    Blob(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * reach, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), bead, bead * 1.6f, 7);
+                }
+
+                // Lose Tröpfchen, weiter draußen kleiner
+                for (int i = 0; i < (round ? 5 : 20); i++)
+                {
+                    float angle = Next(0f, Mathf.PI * 2f), far = Next(core * 1.25f, 0.56f);
+                    var way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    float size = Mathf.Lerp(0.032f, 0.01f, far / 0.56f) * Next(0.6f, 1.3f);
+                    Blob(way * far, way, size, size * Next(1f, 2f), 7);
+                }
+                return shape.ToMesh();
+            });
+        }
+
+        /// <summary>Schräg aufgetroffener Tropfen: hinten rund, nach +Z spitz ausgezogen, davor kleine Tröpfchen. Länge 1.</summary>
+        public static Mesh Splash(int seed)
+        {
+            return Cached($"Spritzer schräg_{seed}", () =>
+            {
+                var random = new System.Random(seed * 6131);
+                float Next(float min, float max) => min + (max - min) * (float)random.NextDouble();
+                var shape = new Shape();
+                void Drop(float x, float z, float width, float back, float front, int corners, float rough)
                 {
                     var loop = new Vector3[corners];
                     for (int i = 0; i < corners; i++)
                     {
-                        float angle = (i + Next(-0.25f, 0.25f)) / corners * Mathf.PI * 2f;
-                        float reach = radius * (i % 2 == 0 ? 1f : Next(1f - rough, 1f - rough * 0.4f));
-                        loop[i] = new Vector3(center.x + Mathf.Cos(angle) * reach, 0f, center.y + Mathf.Sin(angle) * reach);
+                        float angle = i / (float)corners * Mathf.PI * 2f;
+                        float ahead = Mathf.Cos(angle);
+                        float taper = ahead > 0f ? 1f - 0.55f * ahead : 1f;
+                        float reach = Next(1f - rough, 1f);
+                        loop[i] = new Vector3(x + Mathf.Sin(angle) * width * taper * reach, 0f, z + ahead * (ahead > 0f ? front * reach : back));
                     }
-                    for (int i = 0; i < corners; i++)
-                        shape.Add(Vector3.up, new Vector3(center.x, 0f, center.y), loop[i], loop[(i + 1) % corners]);
+                    for (int i = 0; i < corners; i++) shape.Add(Vector3.up, new Vector3(x, 0f, z), loop[i], loop[(i + 1) % corners]);
                 }
 
-                Blob(Vector2.zero, round ? 0.42f : 0.32f, round ? 18 : 16, round ? 0.22f : 0.6f);
-                for (int i = 0; i < (round ? 3 : 8); i++)
+                Drop(0f, -0.14f, 0.36f, 0.3f, 0.52f, 16, 0.28f);
+                for (int i = 0; i < 7; i++)
                 {
-                    float angle = Next(0f, Mathf.PI * 2f);
-                    Blob(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Next(0.33f, 0.52f), Next(0.02f, 0.065f), 6, 0.2f);
+                    float size = Next(0.022f, 0.065f);
+                    Drop(Next(-0.36f, 0.36f), Next(0.02f, 0.5f), size, size, size * 1.7f, 6, 0.15f);
                 }
+                return shape.ToMesh();
+            });
+        }
+
+        /// <summary>Glatte Lache mit Buchten. Durchmesser etwa 1.</summary>
+        public static Mesh Puddle(int seed)
+        {
+            return Cached($"Lache_{seed}", () =>
+            {
+                var random = new System.Random(seed * 4409);
+                float Next(float min, float max) => min + (max - min) * (float)random.NextDouble();
+                const int corners = 32;
+                float a = Next(0f, 6.28f), b = Next(0f, 6.28f), c = Next(0f, 6.28f);
+                var shape = new Shape();
+                var loop = new Vector3[corners];
+                for (int i = 0; i < corners; i++)
+                {
+                    float angle = i / (float)corners * Mathf.PI * 2f;
+                    float reach = 0.42f + 0.055f * Mathf.Sin(angle * 2f + a) + 0.045f * Mathf.Sin(angle * 3f + b) + 0.022f * Mathf.Sin(angle * 5f + c);
+                    loop[i] = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * reach;
+                }
+                for (int i = 0; i < corners; i++) shape.Add(Vector3.up, Vector3.zero, loop[i], loop[(i + 1) % corners]);
+                return shape.ToMesh();
+            });
+        }
+
+        /// <summary>Rinnsal an der Wand: läuft von 0 nach -Z, unten hängt ein Tropfen. Länge 1, Breite in Metern.</summary>
+        public static Mesh Trickle()
+        {
+            return Cached("Rinnsal", () =>
+            {
+                var shape = new Shape();
+                var at = new[] { 0f, 0.3f, 0.7f, 0.9f, 0.96f, 1f };
+                var half = new[] { 0.009f, 0.0055f, 0.0045f, 0.0065f, 0.0075f, 0.003f };
+                for (int i = 0; i < at.Length - 1; i++)
+                    shape.Add(Vector3.up, new Vector3(-half[i], 0f, -at[i]), new Vector3(half[i], 0f, -at[i]), new Vector3(half[i + 1], 0f, -at[i + 1]), new Vector3(-half[i + 1], 0f, -at[i + 1]));
                 return shape.ToMesh();
             });
         }

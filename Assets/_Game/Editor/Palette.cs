@@ -15,7 +15,7 @@ namespace CalmBreach.EditorTools
         public static readonly Color Floor = Hex("8C7A66"), Wall = Hex("E6D3B3"), Wood = Hex("B98350"), DarkWood = Hex("7A5236");
         public static readonly Color Teal = Hex("3F7F7D"), Sand = Hex("D9B27C"), Coral = Hex("F2603A"), Cream = Hex("F6E6C8"), Navy = Hex("2C3B4C");
         public static readonly Color Amber = Hex("F5B73B"), Gun = Hex("33383F"), GunLight = Hex("5B636C"), GunTan = Hex("B79A6E"), Glove = Hex("3D4A41"), Sleeve = Hex("596A58"), Brass = Hex("E0A83C");
-        public static readonly Color Blood = Hex("8E0F14"), Skin = Hex("D9A27A"), Jacket = Hex("D9552F"), Trousers = Hex("4A4238"), Leather = Hex("5A3B28"), Plaster = Hex("F2EEE6"), RawWood = Hex("D9B07A"), Leaf = Hex("7E9A4E"), Meadow = Hex("A9A85C");
+        public static readonly Color Blood = Hex("7E0A0D"), Skin = Hex("D9A27A"), Jacket = Hex("D9552F"), Trousers = Hex("4A4238"), Leather = Hex("5A3B28"), Plaster = Hex("F2EEE6"), RawWood = Hex("D9B07A"), Leaf = Hex("7E9A4E"), Meadow = Hex("A9A85C");
         public static readonly Color Sky = Hex("FFDCA6"), Sun = Hex("FFD9A0"), Lamp = Hex("FFC98A");
 
         public static Color Hex(string hex)

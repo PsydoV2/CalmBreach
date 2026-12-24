@@ -89,8 +89,9 @@ namespace CalmBreach
             var game = Game.I;
             if (!hit.Blunt)
             {
-                game.fx.Blood(hit.Point, hit.Direction, (bone.head ? 1.5f : 1f) * Mathf.Clamp(hit.Damage / 45f, 0.35f, 1.6f));
-                game.fx.Wound(hit.Point, hit.Normal, bone.transform);
+                game.fx.Blood(hit.Point, hit.Direction, (bone.head ? 1.5f : 1f) * Mathf.Clamp(hit.Damage / 45f, 0.35f, 1.6f), bone.body.GetComponent<Collider>());
+                game.fx.Wound(hit.Point, hit.Normal, bone.transform, hit.Direction, bone.body.GetComponent<Collider>());
+                Bleed(hit.Point, bone.transform);
             }
             game.sound.Play(game.sounds.impactBody, game.feel.volumeFeedback * 0.8f, 0.1f, hit.Point);
 
@@ -163,13 +164,15 @@ namespace CalmBreach
             nextThud = Time.time + 0.22f;
             var contact = collision.GetContact(0);
             Game.I.sound.Play(Game.I.sounds.bodyFall, Game.I.feel.volumeMechanics * Mathf.Lerp(0.25f, 0.9f, Mathf.InverseLerp(1.6f, 5f, speed)), 0.1f, contact.point);
-            if (speed > 2.4f) Game.I.fx.Dust(contact.point, contact.normal, 5);
+            if (speed > 3f) Game.I.fx.Dust(contact.point, contact.normal, 3);
         }
 
         /// <summary>Stellt die Puppe an ihrem Platz wieder auf.</summary>
         public void StandUp()
         {
             Game.I.fx.ReleaseWounds(transform);
+            bleeding = 0f;
+            woundBone = null;
             poolAt = float.PositiveInfinity;
             SetPhysics(false);
             for (int i = 0; i < bones.Length; i++)
@@ -239,10 +242,11 @@ namespace CalmBreach
                 }
             }
 
+            UpdateBleeding(dt);
             if (Time.time >= poolAt)
             {
                 poolAt = float.PositiveInfinity;
-                Game.I.fx.Pool(chest.position);
+                Game.I.fx.Pool(WoundPoint);
             }
 
             flash = Mathf.MoveTowards(flash, 0f, dt / FlashTime);

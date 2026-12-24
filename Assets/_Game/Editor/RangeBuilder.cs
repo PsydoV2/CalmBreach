@@ -217,7 +217,7 @@ namespace CalmBreach.EditorTools
             rawWood = Palette.Lit("Holz roh", Palette.RawWood, 0.05f);
             leaf = Palette.Lit("Laub", Palette.Leaf, 0f);
             meadow = Palette.Lit("Wiese", Palette.Meadow, 0f);
-            blood = Palette.Lit("Blut", Palette.Blood, 0.15f);
+            blood = Palette.Lit("Blut", Palette.Blood, 0.38f);
         }
 
         // --- Bausteine -------------------------------------------------------
@@ -1131,6 +1131,9 @@ namespace CalmBreach.EditorTools
             fx.rawWood = rawWood;
             fx.dropMesh = MeshFactory.Diamond(new Vector3(1f, 1f, 1.5f));
             fx.splatMeshes = new[] { MeshFactory.Splat(1, false), MeshFactory.Splat(2, false), MeshFactory.Splat(3, true), MeshFactory.Splat(4, false), MeshFactory.Splat(5, true) };
+            fx.splashMeshes = new[] { MeshFactory.Splash(1), MeshFactory.Splash(2), MeshFactory.Splash(3), MeshFactory.Splash(4) };
+            fx.puddleMeshes = new[] { MeshFactory.Puddle(1), MeshFactory.Puddle(2), MeshFactory.Puddle(3) };
+            fx.runMesh = MeshFactory.Trickle();
             fx.splatPrefab = SavePrefab(Part(null, "Blutspritzer", fx.splatMeshes[0], blood, Vector3.zero));
             fx.scorchPrefab = SavePrefab(Part(null, "Ruß", fx.splatMeshes[0], Palette.Lit("Ruß", Palette.Hex("3A322B"), 0f), Vector3.zero));
             fx.shardMesh = MeshFactory.Diamond(new Vector3(1f, 0.35f, 0.7f));
