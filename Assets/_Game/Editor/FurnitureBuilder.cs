@@ -127,7 +127,7 @@ namespace CalmBreach.EditorTools
             Post("Wohnzimmer 1", rifle, new[] { (-6f, 6.2f, 130f), (-7.2f, 2.6f, 60f), (-5.2f, 6.3f, 200f) }, new[] { (-3.6f, 4.9f), (-7.3f, 4.5f), (-3.55f, 5.4f) });
             Post("Wohnzimmer 2", pistol, new[] { (-2.4f, 6.2f, 270f) }, new[] { (-3.55f, 4.5f), (-7.3f, 4.9f) }, (-2.4f, 6.3f), (-5.4f, 6.5f), (-6f, 6f));
             Post("Küche", pistol, new[] { (6.8f, 1.6f, 300f), (6.5f, 3f, 220f), (3.4f, 3.3f, 20f) }, new[] { (6.15f, 2.5f), (6.15f, 2.1f) });
-            Post("Esszimmer", rifle, new[] { (7.3f, 5f, 320f), (7.2f, 6.9f, 230f), (3f, 4.7f, 60f) }, new (float, float)[0]);
+            Post("Esszimmer", Prefab<Enemy>("Gegner Schild"), new[] { (7.3f, 5f, 320f), (7.2f, 6.9f, 230f), (3f, 4.7f, 60f) }, new (float, float)[0]);
             Post("Flur", rifle, new[] { (6f, 8.5f, 270f), (-6.6f, 8.5f, 90f) }, new (float, float)[0], (6.4f, 8.5f), (-6.8f, 8.5f));
             Post("Schlafzimmer 1", pistol, new[] { (-7.1f, 10.7f, 120f), (-3.2f, 10.4f, 270f) }, new[] { (-4.3f, 12.1f) });
             Post("Schlafzimmer 2", rifle, new[] { (-3.6f, 12.4f, 200f), (-5f, 12.2f, 160f) }, new[] { (-3.85f, 12.1f) });

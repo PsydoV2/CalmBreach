@@ -37,6 +37,8 @@ namespace CalmBreach.EditorTools
             PlayerSettings.defaultScreenHeight = 1080;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
 
+            AppIcon.Apply();
+
             var tags = Settings("ProjectSettings/TagManager.asset");
             var layers = tags.FindProperty("layers");
             layers.GetArrayElementAtIndex(Layers.Player).stringValue = "Player";
