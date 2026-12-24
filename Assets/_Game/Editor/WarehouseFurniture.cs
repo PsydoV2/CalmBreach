@@ -731,9 +731,9 @@ namespace CalmBreach.EditorTools
             {
                 // Halle
                 Post(ground, "Halle Mitte", rifle, new[] { (-1.5f, 14f, 120f), (1.2f, 10.3f, 260f), (-3.3f, 10.2f, 95f) }, new[] { (1.2f, 9.8f), (-1.3f, 13.5f), (-3.1f, 9.4f) }),
-                Post(ground, "Stapler", pistol, new[] { (5.4f, 15.4f, 135f), (1f, 15.6f, 240f) }, new[] { (5.6f, 18.7f), (4.4f, 16.2f) }),
+                Post(ground, "Stapler", Prefab<Enemy>("Gegner Schild"), new[] { (5.4f, 15.4f, 135f), (1f, 15.6f, 240f) }, new[] { (5.6f, 18.7f), (4.4f, 16.2f) }),
                 Post(ground, "Band", rifle, new[] { (10f, 14.6f, 120f), (13.4f, 14.5f, 265f) }, new[] { (8.4f, 13.7f), (13.2f, 13.7f) }),
-                Post(ground, "Bereitstellung", pistol, new[] { (12.6f, 10.2f, 200f), (13.7f, 8.2f, 20f) }, new[] { (15.2f, 10.8f), (10.1f, 9.6f) }),
+                Post(ground, "Bereitstellung", Prefab<Enemy>("Gegner Schild"), new[] { (12.6f, 10.2f, 200f), (13.7f, 8.2f, 20f) }, new[] { (15.2f, 10.8f), (10.1f, 9.6f) }),
                 Post(ground, "Rampe", armored, new[] { (18.3f, 15.4f, 290f), (18.2f, 9.2f, 320f) }, new[] { (15f, 17.4f), (17.6f, 18.5f) }),
                 Post(ground, "Gang 1", pistol, new[] { (-14.8f, 16f, 180f) }, none, (-14.8f, 17.8f), (-14.8f, 6f)),
                 Post(ground, "Gang 2", rifle, new[] { (-9.3f, 14f, 180f) }, none, (-9.3f, 18.2f), (-9.3f, 7.5f)),
@@ -748,10 +748,10 @@ namespace CalmBreach.EditorTools
                 // Empore und Steg
                 Post(upper, "Büro", rifle, new[] { (-15.2f, 26.4f, 190f), (-18f, 23.6f, 100f) }, new[] { (-16.4f, 26.3f) }),
                 Post(upper, "Archiv", pistol, new[] { (-6.8f, 23.4f, 200f), (-4.4f, 26.2f, 220f) }, new[] { (-9.05f, 24.3f) }),
-                Post(upper, "Galerie", rifle, new[] { (-6f, 21.3f, 180f) }, none, (-10.5f, 21.4f), (-0.4f, 21.4f)),
+                Post(upper, "Galerie", Prefab<Enemy>("Gegner Scharfschütze"), new[] { (-6f, 21.3f, 180f), (-1f, 21.3f, 180f) }, none),
                 Post(upper, "Terrasse", pistol, new[] { (2.6f, 25.6f, 150f), (-0.8f, 24.8f, 180f) }, new[] { (2.8f, 24.4f) }),
                 Post(upper, "Steg West", pistol, new[] { (-19.2f, 12f, 90f) }, none, (-19.2f, 16.8f), (-19.2f, 5f)),
-                Post(upper, "Steg Ost", rifle, new[] { (19.2f, 16f, 270f) }, none, (19.2f, 22.5f), (19.2f, 7f)),
+                Post(upper, "Steg Ost", Prefab<Enemy>("Gegner Scharfschütze"), new[] { (19.2f, 16f, 270f), (19.2f, 10f, 270f) }, none),
                 Post(upper, "Steg Nord", armored, new[] { (10.8f, 27.2f, 200f), (6f, 27.2f, 180f) }, none)
             };
         }

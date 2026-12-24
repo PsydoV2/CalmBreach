@@ -120,6 +120,7 @@ namespace CalmBreach
 
         void OnDied(TargetDummy _)
         {
+            DropShield();
             Sees = Searching = false;
             shotsLeft = 0;
             agent.enabled = false;
@@ -217,6 +218,7 @@ namespace CalmBreach
             }
             Breathe();
             AdjustToDark();
+            Bear();
             if (LosesNerve())
             {
                 Surrender();
@@ -389,7 +391,7 @@ namespace CalmBreach
         bool Search()
         {
             nextSearch = Time.time + 1.5f;
-            if (shy) return false;
+            if (shy || role == Role.Scharfschütze) return false;
             if (SmokeCloud.At(heardAt) > 0.3f || SmokeCloud.Blocks(Head, heardAt)) return false; // geht nicht in den Rauch
             if (!agent.isOnNavMesh || !Mission.MaySearch(this)) return false;
             if (!NavMesh.SamplePosition(heardAt + Vector3.down, out var spot, 1.8f, agent.areaMask)) return false;
@@ -402,7 +404,7 @@ namespace CalmBreach
             if (!Searching) voice.Say(Sounds.voiceMove, 0.35f);
             Searching = true;
             searchUntil = Time.time + 15f;
-            agent.speed = Mission.Challenge.Pace * body.Stride;
+            agent.speed = (role == Role.Schildträger ? ShieldPace * 1.15f : Mission.Challenge.Pace) * body.Stride;
             agent.isStopped = false;
             agent.SetPath(path);
             return true;
@@ -499,6 +501,11 @@ namespace CalmBreach
 
         void Fight()
         {
+            if (role != Role.Wache)
+            {
+                PlayRole();
+                return;
+            }
             if (Threatening || TryThreaten())
             {
                 Threaten();
@@ -587,6 +594,11 @@ namespace CalmBreach
             body.Recoil();
             ShotsFired++;
             if (--shotsLeft > 0) return;
+            if (role != Role.Wache)
+            {
+                RoleBurstDone();
+                return;
+            }
             if (Smart)
             {
                 BurstDone();
@@ -682,7 +694,7 @@ namespace CalmBreach
             float yaw = transform.eulerAngles.y, wanted = Quaternion.LookRotation(way).eulerAngles.y;
             if (relaxed && Mathf.Abs(Mathf.DeltaAngle(yaw, wanted)) < HeadTurn) wanted = yaw;
             bool calm = Mood == Mood.Ruhig;
-            yaw = Mathf.SmoothDampAngle(yaw, wanted, ref turnSpeed, calm ? 0.32f : 0.16f, calm ? 160f : 380f, dt);
+            yaw = Mathf.SmoothDampAngle(yaw, wanted, ref turnSpeed, calm ? 0.32f : shield != null ? 0.24f : 0.16f, calm ? 160f : shield != null ? ShieldTurn : 380f, dt);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
     }

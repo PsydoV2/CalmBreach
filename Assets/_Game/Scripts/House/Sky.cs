@@ -88,7 +88,9 @@ namespace CalmBreach
         {
             var game = Game.I;
             var loadout = game.mission.player.arsenal.Loadout ?? LoadoutStore.Load();
-            Apply(loadout.time, loadout.weather);
+            if (Daily.Active is Daily daily) Apply(daily.Time, daily.Weather);
+            else Apply(loadout.time, loadout.weather);
+            if (Daily.Ruled(Rule.Stromausfall)) Switch(false);
             foreach (var enemy in game.mission.enemies) Equip(enemy);
         }
 

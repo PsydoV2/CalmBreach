@@ -16,6 +16,7 @@ namespace CalmBreach
         public Collider shape;
         [Min(1)] public int burst = 3;
         [Min(0.03f)] public float interval = 0.13f;
+        [Tooltip("Faktor auf den Schaden, beim Scharfschützen hoch")] [Min(0f)] public float force = 1f;
 
         float flashUntil;
         bool dropped;
@@ -86,7 +87,7 @@ namespace CalmBreach
                         game.sound.Play(game.sounds.impactMetal, game.feel.volumeMechanics, 0.06f, hit.point);
                         game.look.Shake(0.15f);
                     }
-                    else player.Hit(transform.position, game.mission.Damage * strength);
+                    else player.Hit(transform.position, game.mission.Damage * strength * force);
                     return hit.point;
                 }
                 if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && (layers < 2 || panel.IsOpen(hit.point)))

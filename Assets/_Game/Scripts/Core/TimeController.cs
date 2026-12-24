@@ -66,6 +66,7 @@ namespace CalmBreach
         public void ToggleFocus()
         {
             if (FocusOn) EndFocus();
+            else if (Daily.Ruled(Rule.OhneFokus)) return;
             else if (Charge >= MinCharge)
             {
                 FocusOn = true;

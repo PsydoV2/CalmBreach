@@ -10,7 +10,10 @@ namespace CalmBreach
         /// <summary>Räume im Rundgang, passend zu rooms.</summary>
         public enum Place { Schießbahn, Türen, Granaten, Dunkel, Festnahme, Geisel, Zugriff }
 
-        const int Suspect = 0, Guard = 1; // Plätze in mission.enemies
+        const int Suspect = 0, Guard = 1, Bearer = 2; // Plätze in mission.enemies
+        const string Spare = "Vorsicht, nicht auf die Geisel schießen.", Alive = "Er wird lebend gebraucht. Gleich noch einmal: nur zielen.", Clicked = "Das war zum Glück nur eine Übungsladung. Tür schließen und erst den Draht durchtrennen.";
+        /// <summary>Alle Hinweise, die dazwischenkommen können.</summary>
+        public static readonly string[] Warnings = { Spare, Alive, Clicked };
 
         PlayerController Player => mission.player;
         Arsenal Arsenal => mission.player.arsenal;
@@ -18,7 +21,8 @@ namespace CalmBreach
 
         Enemy suspectModel;
         int fallen, fallenInFocus;
-        bool shotThrough;
+        bool shotThrough, clicked;
+        DoorTrap wired;
         float replaceAt;
         SmokeCloud haze;
 
@@ -52,7 +56,7 @@ namespace CalmBreach
                 dummy.Hurt += Pierced;
                 dummy.Died += Pierced;
             }
-            Hostage.dummy.Hurt += _ => Warn("Vorsicht, nicht auf die Geisel schießen.");
+            Hostage.dummy.Hurt += _ => Warn(Spare);
             suspectModel = mission.enemies[Suspect];
 
             var plan = new List<Step>
@@ -149,7 +153,18 @@ namespace CalmBreach
                     Title = "Türkamera",
                     Note = () => "Vor jeder geschlossenen Tür kannst du nachsehen, wer dahinter steht. " + (Keys.PadUsed ? "Der rechte Stick" : "Die Maus") + " dreht das Bild.",
                     Room = At(Place.Türen),
+                    Begin = WireUp,
+                    Tick = WatchWire,
                     Lines = new[] { Do(Act.Türkamera, "Vor der Tür halten: durchsehen", For(0.7f, () => DoorCamera.Reached > 0.9f || inner.Breached)) }
+                },
+                new Step
+                {
+                    Title = "Verdrahtete Türen",
+                    Note = () => "Hinter manchen Türen steht eine Ladung. Hängt ein Draht an der Klinke, geh dicht heran und durchtrenne ihn, bevor du öffnest. Oder nimm einen anderen Weg.",
+                    Tick = WatchWire,
+                    Skip = Unwire,
+                    Lines = new[] { Do(Act.Benutzen, "An der Klinke halten: Draht durchtrennen", () => wired.Disarmed || inner.Breached) },
+                    End = Unwire
                 },
                 new Step
                 {
@@ -258,16 +273,24 @@ namespace CalmBreach
                 new Step
                 {
                     Title = "Zugriff",
-                    Note = () => "Hinter der Tür steht ein Gegner. Er ruft, bevor er schießt. Wirst du getroffen, geh in Deckung, dort erholst du dich von allein.",
+                    Note = () => "Hinter der Tür stehen zwei Gegner. Sie rufen, bevor sie schießen, und in Deckung erholst du dich. Den mit dem Schild triffst du an den Beinen oder von der Seite. Blendgranate und Dauerfeuer drücken den Schild weg.",
                     Begin = () =>
                     {
                         Arsenal.Refill();
                         Wake(Guard);
+                        Wake(Bearer);
                         gates[5].Sink();
                     },
-                    Tick = () => mission.enemies[Guard].Nerve = 5f, // hier wird gekämpft
-                    Skip = () => { mission.enemies[Guard].Surrender(); mission.enemies[Guard].Arrest(); },
-                    Lines = new[] { Do(Act.Schießen, "Gegner ausschalten", () => !mission.enemies[Guard].Alive || mission.enemies[Guard].Surrendered) },
+                    Tick = () => mission.enemies[Guard].Nerve = mission.enemies[Bearer].Nerve = 5f, // hier wird gekämpft
+                    Skip = () =>
+                    {
+                        foreach (int which in new[] { Guard, Bearer })
+                        {
+                            mission.enemies[which].Surrender();
+                            mission.enemies[which].Arrest();
+                        }
+                    },
+                    Lines = new[] { Do(Act.Schießen, "Gegner ausschalten", () => Beaten(Guard)), Do(Act.Blend, "Schildträger ausschalten", () => Beaten(Bearer)) },
                     End = () => gates[6].Sink()
                 },
                 new Step
@@ -337,6 +360,27 @@ namespace CalmBreach
 
         bool Settled<T>() where T : Objective => Array.Exists(mission.Objectives, o => o is T && o.Done);
 
+        bool Beaten(int which) => !mission.enemies[which].Alive || mission.enemies[which].Surrendered;
+
+        /// <summary>Hängt eine Übungsladung an die Zwischentür, auf der Seite, die man noch nicht sieht.</summary>
+        void WireUp()
+        {
+            int side = DoorTrap.Spot(inner, 1).z > DoorTrap.Spot(inner, -1).z ? 1 : -1;
+            wired = mission.SetTrap(inner, side);
+            wired.Practice = true;
+        }
+
+        void WatchWire()
+        {
+            if (wired.Triggered && !clicked && !inner.Breached) Warn(Clicked);
+            clicked = wired.Triggered;
+        }
+
+        void Unwire()
+        {
+            if (wired != null && wired.Armed) wired.Disarm();
+        }
+
         /// <summary>Lampe aus: Bei Tag stört sie, und im Dunkeln soll man sie selbst einschalten.</summary>
         void Douse()
         {
@@ -383,7 +427,7 @@ namespace CalmBreach
             {
                 replaceAt = Time.time + 2.5f;
                 Current.Lines[0].Done = Current.Lines[1].Done = false;
-                Warn("Er wird lebend gebraucht. Gleich noch einmal: nur zielen.");
+                Warn(Alive);
             }
             if (Time.time < replaceAt) return;
             replaceAt = 0f;

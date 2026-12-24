@@ -30,6 +30,8 @@ namespace CalmBreach
         {
             I = this;
             Settings.Load(feel);
+            _ = Career.Now; // hält beim ersten Start fest, was der Spieler schon hatte
+            if (mission == null) Daily.Active = null;
             if (mission != null || Tutorial.Seen) return;
             // Allererster Start: erst die Einweisung. Das eine Bild bis dahin bleibt dunkel.
             look.cam.enabled = false;

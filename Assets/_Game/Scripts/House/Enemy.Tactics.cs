@@ -28,6 +28,7 @@ namespace CalmBreach
         {
             get
             {
+                if (role == Role.Scharfschütze) return ScopeAim;
                 float chance = Mission.HitChance * Mathf.Lerp(1f, 0.6f, Mission.Gloom) * (Choking ? 0.4f : 1f);
                 if (!Mission.Challenge.Skilled) return chance;
                 float distance = Vector3.Distance(Head, Mission.Eye);
@@ -136,7 +137,7 @@ namespace CalmBreach
         /// <summary>Wirft dorthin, wo er den Spieler zuletzt sah, wenn dort weder Freunde noch Geiseln sind und die Bahn frei ist.</summary>
         bool TryThrow()
         {
-            if (evasive || Sees || body.Reloading || !Mission.MayThrow) return false;
+            if (evasive || role != Role.Wache || Sees || body.Reloading || !Mission.MayThrow) return false;
             float distance = Vector3.Distance(Head, lastSeen);
             if (distance < ThrowNear || distance > ThrowFar || Mathf.Abs(Head.y - lastSeen.y) > 1.3f) return false;
             if (!Physics.Raycast(lastSeen, Vector3.down, out var floor, 3f, WallMask, QueryTriggerInteraction.Ignore)) return false;

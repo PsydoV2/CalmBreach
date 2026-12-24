@@ -37,6 +37,7 @@ namespace CalmBreach
         [Tooltip("Platz der Waffe im Anschlag, in Koordinaten der Brust")] public Vector3 hold = new Vector3(-0.13f, 0.4f, -0.27f);
         [Tooltip("Oberschenkel rechts, links, Unterschenkel rechts, links")] public Transform[] legs;
         [Tooltip("Einhändige Waffe: kann damit eine Geisel festhalten")] public bool oneHanded;
+        [Tooltip("Nur beim Schildträger")] public EnemyShield shield;
         [Tooltip("Kabelbinder an den Handgelenken")] public GameObject[] ties;
 
         readonly int[] legIndex = new int[4];
@@ -81,6 +82,38 @@ namespace CalmBreach
                 limp[i % 2] = 1f;
                 soreLeg = legs[i % 2];
             }
+        }
+
+        /// <summary>0 = der Schild hängt an der Seite, 1 = er steht davor.</summary>
+        public float ShieldUp { get; set; }
+        /// <summary>0 = deckt ganz, 1 = weit zur Seite geklappt.</summary>
+        public float ShieldAside { get; set; }
+        float guard, guardSpeed, aside, asideSpeed, jolt;
+        bool Bears => shield != null && !shield.Dropped;
+
+        /// <summary>Ein Treffer lässt den Schild zucken.</summary>
+        public void Struck(float force) => jolt = Mathf.Clamp01(jolt + 0.25f + force / 160f);
+
+        /// <summary>Der Schild folgt dem Rumpf, in Ruhe hängt er links neben dem Körper. Gibt den Griff für die linke Hand zurück.</summary>
+        Vector3 CarryShield(float stun)
+        {
+            float dt = Time.deltaTime;
+            guard = Mathf.SmoothDamp(guard, ShieldUp, ref guardSpeed, 0.17f, Mathf.Infinity, dt);
+            aside = Mathf.SmoothDamp(aside, ShieldAside, ref asideSpeed, 0.11f, Mathf.Infinity, dt);
+            jolt = Mathf.MoveTowards(jolt, 0f, dt / 0.22f);
+            float hit = jolt * jolt;
+            var chest = dummy.chest.position;
+            Vector3 right = transform.right, forward = transform.forward;
+            float height = Mathf.Max(transform.position.y + 0.6f, chest.y + 0.23f);
+            var front = new Vector3(chest.x, height, chest.z) + forward * (0.47f - 0.07f * hit) - right * (0.05f + 0.34f * aside) - Vector3.up * (0.16f * aside);
+            var side = new Vector3(chest.x, Mathf.Max(transform.position.y + 0.6f, chest.y - 0.16f), chest.z) - right * 0.37f + forward * 0.06f;
+            var faced = Quaternion.LookRotation(forward) * Quaternion.Euler(-3f - 7f * hit, -48f * aside - 5f * hit, 4f * aside);
+            var hung = Quaternion.LookRotation(-right) * Quaternion.Euler(-5f, 8f, 0f);
+            float blend = Mathf.SmoothStep(0f, 1f, guard);
+            // Nicht quer durch den Körper, sondern in einem Bogen nach vorn
+            var at = Vector3.Lerp(side, front, blend) + (forward * 0.16f - right * 0.12f) * Mathf.Sin(blend * Mathf.PI);
+            shield.transform.SetPositionAndRotation(at, Quaternion.Slerp(hung, faced, blend));
+            return shield.handle.position;
         }
 
         public bool Kneeling { get; set; }
@@ -294,9 +327,9 @@ namespace CalmBreach
             direction = Vector3.Slerp(direction, Quaternion.AngleAxis(18f, transform.up) * direction, swap);
             gun.SetPositionAndRotation(position, Quaternion.LookRotation(direction, Vector3.up) * Quaternion.Euler(-5f * kick * kick - 16f * swap, 0f, -34f * swap));
 
-            var support = gun.TransformPoint(supportGrip);
+            var support = Bears ? CarryShield(stun) : gun.TransformPoint(supportGrip);
             if (hugs) support = Vector3.Lerp(support, hugged.chest.TransformPoint(new Vector3(0.1f, 0.3f, -0.17f)), hug);
-            if (Reloading)
+            if (Reloading && !Bears)
             {
                 var way = ReloadHand.At(load);
                 support = Vector3.Lerp(Vector3.Lerp(support, magazine.transform.position - gun.up * 0.05f, way.x), chest.TransformPoint(new Vector3(0.2f, -0.02f, -0.12f)), way.y);
@@ -307,10 +340,10 @@ namespace CalmBreach
                 support = Vector3.Lerp(support, chest.TransformPoint(ThrowHand.At(swing)), Curve.Window(0f, 0.12f, 0.72f, 1f, swing));
             }
             // Die vordere Hand fasst an die Wunde, die andere hält die Waffe.
-            if (!hugs && !Reloading && !Throwing && painClock < painTime && dummy.WoundBone != null && dummy.WoundBone != dummy.arms[1] && dummy.WoundBone != dummy.arms[3])
+            if (!hugs && !Bears && !Reloading && !Throwing && painClock < painTime && dummy.WoundBone != null && dummy.WoundBone != dummy.arms[1] && dummy.WoundBone != dummy.arms[3])
                 support = Vector3.Lerp(support, soreLeg != null ? soreLeg.TransformPoint(0f, -0.1f, -0.1f) : dummy.WoundPoint + forward * 0.03f, Pain);
             Reach(0, gun.TransformPoint(grip), 1f);
-            Reach(1, support, 1f - stun);
+            Reach(1, support, Bears ? 1f : 1f - stun);
             FrontHand = dummy.arms[3].TransformPoint(0f, -0.3f, 0f);
             // Gibt er auf, gehen die Hände genau von hier aus nach oben.
             for (int side = 0; side < 2; side++) hands[side] = chest.InverseTransformPoint(dummy.arms[side + 2].TransformPoint(0f, -0.3f, 0f));

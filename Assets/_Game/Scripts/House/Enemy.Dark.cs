@@ -12,7 +12,7 @@ namespace CalmBreach
         /// <summary>Die Augen haben sich noch nicht an die Dunkelheit gewöhnt.</summary>
         public bool Blinded => Time.time < blindUntil;
         /// <summary>So weit sieht er im Moment.</summary>
-        public float Seeing => Blinded ? BlindReach : ViewRange * Mission.sky.Reach * Mathf.Lerp(1f, DarkReach, Mission.Gloom);
+        public float Seeing => Blinded ? BlindReach : viewRange * Mission.sky.Reach * Mathf.Lerp(1f, DarkReach, Mission.Gloom);
 
         /// <summary>Der Strom ist gerade aus- oder angegangen.</summary>
         public void Blackout(bool dark)

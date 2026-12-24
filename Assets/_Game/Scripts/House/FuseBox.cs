@@ -19,7 +19,7 @@ namespace CalmBreach
 
         static Mission Mission => Game.I.mission;
 
-        public override bool Ready => Mission != null && Mission.sky.Time != Daytime.Nacht;
+        public override bool Ready => Mission != null && Mission.sky.Time != Daytime.Nacht && !Daily.Ruled(Rule.Stromausfall);
         public override string UseHint => Mission.sky.Power ? "Halten: Strom abschalten" : "Halten: Strom einschalten";
         public override Vector3 UsePoint => signal.transform.position;
         public override float Facing => 0.8f;

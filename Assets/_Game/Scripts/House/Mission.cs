@@ -32,6 +32,8 @@ namespace CalmBreach
 
         [Tooltip("Weite Halle: So viel länger dauert das Bemerken an der Grenze der Sichtweite. 0 = kein Unterschied")] public float farEase;
 
+        [Tooltip("Ladung für verdrahtete Türen")] public DoorTrap trap;
+
         [Tooltip("So viel mehr Gegner tragen hier eine Gasmaske, als Anteil")] [Range(0f, 1f)] public float masks;
 
         const float TakeOverTime = 9f;
@@ -39,6 +41,7 @@ namespace CalmBreach
         float endAt = float.PositiveInfinity, calmSince = float.PositiveInfinity;
         float nextAttack;
         bool started;
+        DailyRule rule;
 
         public Outcome Outcome { get; private set; }
         /// <summary>Der Spieler ist noch in der Luft.</summary>
@@ -121,6 +124,7 @@ namespace CalmBreach
         {
             Exit = player.transform.position;
             ThreatDice = Random.value;
+            if (Daily.Active != null && !Training) rule = gameObject.AddComponent<DailyRule>();
             Objectives = FindObjectsByType<Objective>().OrderBy(o => o.Label).ToArray();
             Doorways = FindObjectsByType<Door>().Select(d => new Doorway(d)).ToArray();
             if (hostageSpots == null || hostageSpots.Length < hostages.Length) return;
@@ -139,6 +143,78 @@ namespace CalmBreach
         public static bool Backup = true;
         const float MostExtra = 0.4f;
 
+        /// <summary>Für Prüfungen: false lässt alle Türen harmlos.</summary>
+        public static bool Wired = true;
+        const float TrapAway = 7f, HostageAway = 5f;
+
+        readonly List<DoorTrap> traps = new List<DoorTrap>();
+        public IReadOnlyList<DoorTrap> Traps => traps;
+        public int TrapsDisarmed => traps.Count(t => t.Disarmed);
+
+        /// <summary>Verdrahtet einige Türen, bei jedem Anlauf andere. Die Ladung steht auf der Seite, von der man nicht kommt.</summary>
+        void WireDoors()
+        {
+            if (trap == null || !Wired || Training) return;
+            int wanted = 1 + (int)Level + (Doorways.Length > 16 ? 1 : 0);
+            var path = new UnityEngine.AI.NavMeshPath();
+            foreach (var doorway in Doorways.OrderBy(_ => Random.value))
+            {
+                if (traps.Count >= wanted) break;
+                if (Wire(doorway, path, out int side)) SetTrap(doorway.Door, side);
+            }
+        }
+
+        public DoorTrap SetTrap(Door door, int side)
+        {
+            var set = Instantiate(trap);
+            set.Arm(door, side);
+            traps.Add(set);
+            return set;
+        }
+
+        bool Wire(Doorway doorway, UnityEngine.AI.NavMeshPath path, out int side)
+        {
+            side = 0;
+            var door = doorway.Door;
+            if (door.Open || Vector3.Distance(doorway.Center, Exit) < TrapAway || traps.Any(t => Vector3.Distance(t.transform.position, doorway.Center) < 6f)) return false;
+            if (hostages.Any(h => Vector3.Distance(h.transform.position, doorway.Center) < HostageAway)) return false;
+            var frame = door.transform.parent;
+            float near = Length(Exit, frame.position + frame.forward * 0.95f, path), far = Length(Exit, frame.position - frame.forward * 0.95f, path);
+            if (near < 0f || far < 0f || Mathf.Abs(near - far) < 1f) return false;
+            side = near > far ? 1 : -1;
+            // Dort muss Platz sein, und niemand darf auf seiner Runde darüberlaufen.
+            var spot = DoorTrap.Spot(door, side);
+            if (Physics.CheckBox(spot + Vector3.up * 0.2f, new Vector3(0.26f, 0.12f, 0.2f), frame.rotation, WallMask, QueryTriggerInteraction.Ignore)) return false;
+            foreach (var enemy in enemies)
+                for (int i = 1; i < enemy.patrol.Length; i++)
+                {
+                    if (Length(enemy.patrol[i - 1].position, enemy.patrol[i].position, path) < 0f) continue;
+                    var corners = path.corners;
+                    for (int c = 1; c < corners.Length; c++)
+                        if (Beside(corners[c - 1], corners[c], frame.position)) return false;
+                }
+            return true;
+        }
+
+        static bool Beside(Vector3 a, Vector3 b, Vector3 point)
+        {
+            var way = b - a;
+            float t = Mathf.Clamp01(Vector3.Dot(point - a, way) / Mathf.Max(0.001f, way.sqrMagnitude));
+            return Vector3.Distance(a + way * t, point) < 0.7f;
+        }
+
+        /// <summary>Länge des Fußwegs, -1 ohne Weg.</summary>
+        static float Length(Vector3 from, Vector3 to, UnityEngine.AI.NavMeshPath path)
+        {
+            const int all = UnityEngine.AI.NavMesh.AllAreas;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(from, out var a, 1.2f, all) || !UnityEngine.AI.NavMesh.SamplePosition(to, out var b, 0.3f, all)) return -1f;
+            if (!UnityEngine.AI.NavMesh.CalculatePath(a.position, b.position, all, path) || path.status != UnityEngine.AI.NavMeshPathStatus.PathComplete) return -1f;
+            float length = 0f;
+            var corners = path.corners;
+            for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
+            return length;
+        }
+
         readonly List<Enemy> reserve = new List<Enemy>();
         bool reinforced;
 
@@ -146,7 +222,7 @@ namespace CalmBreach
         void Start()
         {
             if (Training || !Backup) return;
-            var models = enemies.Where(e => !e.evasive).OrderBy(_ => Random.value).ToArray();
+            var models = enemies.Where(e => !e.evasive && e.role == Role.Wache).OrderBy(_ => Random.value).ToArray();
             for (int i = 0; i < Mathf.RoundToInt(enemies.Length * MostExtra) && models.Length > 0; i++)
             {
                 var extra = Instantiate(models[i % models.Length], models[i % models.Length].transform.parent);
@@ -160,6 +236,7 @@ namespace CalmBreach
         void Reinforce()
         {
             reinforced = true;
+            WireDoors();
             float masked = Challenge.Masks + masks;
             foreach (var enemy in enemies.Concat(reserve)) enemy.PutOnMask(!enemy.evasive && Random.value < masked);
             int wanted = Mathf.Min(reserve.Count, Challenge.Extra(enemies.Length));
@@ -265,6 +342,7 @@ namespace CalmBreach
         /// <summary>Wer in Sichtweite steht, weiß sofort Bescheid. Nebenan hört man den Ruf und sieht nach.</summary>
         public void Alarm(Enemy source)
         {
+            if (rule != null) rule.Called(source);
             foreach (var enemy in enemies)
             {
                 if (enemy == source || !enemy.Alive || !enemy.isActiveAndEnabled) continue;
@@ -374,6 +452,19 @@ namespace CalmBreach
 
         /// <summary>Start aus der Auswahl, mit Anflug.</summary>
         public static void Begin(MissionInfo info)
+        {
+            Daily.Active = null;
+            Load(info);
+        }
+
+        /// <summary>Täglicher Einsatz: Karte, Tageszeit, Wetter und Regel stehen fest.</summary>
+        public static void Begin(Daily daily)
+        {
+            Daily.Active = daily;
+            Load(daily.Mission);
+        }
+
+        static void Load(MissionInfo info)
         {
             Arrive = true;
             SceneManager.LoadScene(info.scene);

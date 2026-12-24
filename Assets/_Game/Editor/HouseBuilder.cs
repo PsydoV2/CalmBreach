@@ -71,6 +71,9 @@ namespace CalmBreach.EditorTools
             BuildEnemyPrefab("Gegner Pistole", false);
             BuildEnemyPrefab("Gegner Gepanzert", true, true);
             BuildTargetPersonPrefab();
+            BuildEnemyPrefab("Gegner Schild", false, true, role: Role.Schildträger);
+            BuildEnemyPrefab("Gegner Scharfschütze", true, role: Role.Scharfschütze);
+            BuildDoorTrap();
             BuildHostagePrefab("Geisel Petrol", Palette.Lit("Hemd Petrol", Palette.Hex("4FA39A"), 0.05f), Palette.Lit("Hemd Petrol dunkel", Palette.Hex("3C7F78"), 0.05f), navy, leather);
             BuildHostagePrefab("Geisel Weiß", linen, tileDark, teal, Palette.Lit("Haar hell", Palette.Hex("C79A55"), 0.1f));
             BuildHostagePrefab("Geisel Senf", Palette.Lit("Hemd Senf", Palette.Hex("D8A740"), 0.05f), Palette.Lit("Hemd Senf dunkel", Palette.Hex("A97F2C"), 0.05f), navy, black);
@@ -179,6 +182,7 @@ namespace CalmBreach.EditorTools
             game.sound.room = BuildHouseTone(inside);
             var mission = game.gameObject.AddComponent<Mission>();
             mission.info = info;
+            mission.trap = Prefab<DoorTrap>("Sprengfalle");
             mission.enemies = enemies;
             mission.hostages = hostages;
             mission.hostageSpots = spots;

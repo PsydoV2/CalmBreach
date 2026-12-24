@@ -198,6 +198,22 @@ namespace CalmBreach.Tests
             yield return new WaitForSeconds(0.3f);
             yield return For(2.5f, Key.Z);
 
+            // Wer den Draht übersieht, hört nur ein Klicken und darf noch einmal.
+            yield return Next("Verdrahtete Türen");
+            var trap = Object.FindAnyObjectByType<DoorTrap>();
+            Tutorial.inner.Use(Vector3.forward);
+            yield return Frames(3);
+            Assert.IsTrue(trap.Triggered && Tutorial.Warning, "Hinweis");
+            yield return new WaitForSeconds(1.2f);
+            Tutorial.inner.Use(Vector3.forward);
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsTrue(trap.Armed && !trap.Triggered && !Tutorial.Current.Lines[0].Done, "der Draht hängt wieder");
+            var handle = trap.UsePoint;
+            Move(handle.x, 12.1f, handle.x, handle.y, handle.z);
+            yield return new WaitForSeconds(0.3f);
+            yield return For(2f, Key.F);
+            Assert.IsTrue(trap.Disarmed);
+
             yield return Next("Durch Wände schießen");
             yield return new WaitForSeconds(0.8f);
             Move(-3.4f, 11f, -3.4f, 1.2f, 15f);
@@ -296,6 +312,7 @@ namespace CalmBreach.Tests
             yield return new WaitForSeconds(1.5f);
             yield return For(0.06f, Key.F);
             yield return new WaitForSeconds(0.6f);
+            Fell(Mission.enemies[2].dummy);
             Move(3f, 5.6f, guard.Head.x, guard.Head.y, guard.Head.z);
             yield return Drop(guard.dummy);
 
@@ -482,9 +499,9 @@ namespace CalmBreach.Tests
             yield return Capture("tut_start");
             var views = new (string title, float x, float z, float toX, float toY, float toZ)[]
             {
-                ("Haltung", 5f, -8f, -1f, 1.8f, 0f), ("Schießen", -2f, 1.2f, -4.2f, 1.1f, 8f), ("Fokus", -2f, 3.8f, -3.6f, 1.1f, 8f), ("Türkamera", -2f, 9.8f, -3.5f, 1.2f, 13f), ("Eintreten", -1f, 13.6f, -5f, 1.1f, 17f),
+                ("Haltung", 5f, -8f, -1f, 1.8f, 0f), ("Schießen", -2f, 1.2f, -4.2f, 1.1f, 8f), ("Fokus", -2f, 3.8f, -3.6f, 1.1f, 8f), ("Türkamera", -2f, 9.8f, -3.5f, 1.2f, 13f), ("Verdrahtete Türen", -3.3f, 11.9f, -3.2f, 1.05f, 13f), ("Eintreten", -1f, 13.6f, -5f, 1.1f, 17f),
                 ("Granaten", -1.4f, 18f, -4f, 1.1f, 24f), ("Im Dunkeln", 0.9f, 22.6f, 6f, 1.1f, 21f), ("Festnehmen", 5f, 19.2f, 3f, 1.1f, 14f), ("Geiseln", 1.8f, 12.2f, 4.5f, 0.9f, 8.6f),
-                ("Zugriff", 3.6f, 11.6f, 2f, 1.2f, 7f), ("Ziele", 2f, 6.2f, 3.6f, 0.8f, 0.5f), ("Bereit für den Einsatz", 4.6f, 5.8f, 1f, 0.8f, 2.4f)
+                ("Zugriff", 3.6f, 11.6f, 2f, 1.2f, 7f), ("Zugriff", 4.4f, 6.2f, 2.3f, 1.2f, 1.5f), ("Ziele", 2f, 6.2f, 3.6f, 0.8f, 0.5f), ("Bereit für den Einsatz", 4.6f, 5.8f, 1f, 0.8f, 2.4f)
             };
             foreach (var (title, x, z, toX, toY, toZ) in views)
             {

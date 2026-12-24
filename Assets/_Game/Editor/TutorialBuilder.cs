@@ -57,7 +57,8 @@ namespace CalmBreach.EditorTools
             var enemies = new[]
             {
                 Post(posts, "Festnahme", Prefab<Enemy>("Gegner Pistole"), new[] { (3.4f, 14.7f, 15f) }, new (float, float)[0]),
-                Post(posts, "Zugriff", Prefab<Enemy>("Gegner Gewehr"), new[] { (5.4f, 1.7f, 325f) }, new[] { (4.6f, 1.6f) })
+                Post(posts, "Zugriff", Prefab<Enemy>("Gegner Gewehr"), new[] { (5.4f, 1.7f, 325f) }, new[] { (4.6f, 1.6f) }),
+                Post(posts, "Zugriff Schild", Prefab<Enemy>("Gegner Schild"), new[] { (2.3f, 1.5f, 0f) }, new (float, float)[0])
             };
             foreach (var enemy in enemies)
             {

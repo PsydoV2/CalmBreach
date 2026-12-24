@@ -1123,14 +1123,14 @@ namespace CalmBreach.EditorTools
                 Post(ground, "Großraum 2", pistol, new[] { (-5f, 8.6f, 200f), (-12.4f, 8.6f, 110f) }, new[] { (-9.3f, 10f), (-6.7f, 10f) }, (-5f, 8.5f), (-13.2f, 8.5f)),
                 Post(ground, "Besprechung 1", rifle, new[] { (5f, 6.4f, 230f), (8.3f, 5.5f, 270f) }, new[] { (8.3f, 1.8f), (6.6f, 6f) }),
                 Post(ground, "Besprechung 2", pistol, new[] { (10.9f, 6.4f, 300f), (10.9f, 3.9f, 330f) }, new[] { (12.4f, 6.4f), (10.8f, 3.8f) }),
-                Post(ground, "Flur", rifle, new[] { (12.8f, 8.2f, 270f) }, none, (13f, 8.3f), (5.2f, 8f)),
+                Post(ground, "Flur", Prefab<Enemy>("Gegner Schild"), new[] { (12.8f, 8.2f, 270f) }, none, (13f, 8.3f), (5.2f, 8f)),
                 Post(ground, "Büro 1", pistol, new[] { (4.8f, 12.5f, 140f), (6.8f, 10.4f, 230f) }, new[] { (5.15f, 12.3f) }),
                 Post(ground, "Archiv", armored, new[] { (8f, 15.1f, 200f), (5.2f, 15.2f, 90f) }, new[] { (7.9f, 16.6f), (6.1f, 16.8f) }),
                 Post(ground, "Teeküche", rifle, new[] { (-9.4f, 14.6f, 200f), (-9.2f, 12.2f, 250f) }, new[] { (-9.75f, 15f), (-9.75f, 15.8f) }),
                 Post(ground, "Serverraum", armored, new[] { (3f, 14.6f, 250f), (0f, 14.7f, 270f), (-3f, 14f, 90f) }, new[] { (2.4f, 14.7f), (-1.9f, 13.9f) }),
 
                 // Obergeschoss
-                Post(upper, "Galerie", rifle, new[] { (-1.2f, 8f, 180f), (1.4f, 8.1f, 190f) }, new[] { (-2.9f, 8.35f) }, (-1.4f, 8f), (3.2f, 8.4f)),
+                Post(upper, "Galerie", Prefab<Enemy>("Gegner Scharfschütze"), new[] { (-1.2f, 8f, 180f), (1.4f, 8.1f, 190f) }, new[] { (-2.9f, 8.35f) }),
                 Post(upper, "Großraum oben", rifle, new[] { (-11.8f, 4.7f, 90f), (-5.8f, 4.4f, 200f) }, new[] { (-13.2f, 6.2f), (-9.4f, 4.4f) }),
                 Post(upper, "Kreativraum", pistol, new[] { (-9f, 14.3f, 200f), (-12.9f, 14.4f, 140f) }, new[] { (-10.9f, 14.2f) }),
                 Post(upper, "Konferenz", armored, new[] { (0.6f, 16.9f, 180f), (-2.8f, 16.6f, 150f), (2.6f, 12f, 230f) }, new[] { (1.5f, 16.5f), (-1.4f, 16.5f) }),

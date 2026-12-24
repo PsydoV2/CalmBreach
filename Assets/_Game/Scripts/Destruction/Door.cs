@@ -25,6 +25,8 @@ namespace CalmBreach
         /// <summary>Aufgebrochen, lässt sich nicht mehr schließen.</summary>
         public bool Breached { get; private set; }
         public float Angle => angle;
+        /// <summary>Wurde geöffnet oder aufgebrochen. true: von einem Gegner oder einer Geisel.</summary>
+        public event System.Action<bool> Moved;
 
         void Awake() => closed = transform.localRotation;
 
@@ -36,6 +38,7 @@ namespace CalmBreach
             if (Breached || Open && Mathf.Abs(angle) > 60f) return;
             Open = Breached = true;
             swinging = false;
+            Moved?.Invoke(false);
             var game = Game.I;
             game.fx.ClearOn(leaf);
 
@@ -58,6 +61,7 @@ namespace CalmBreach
             Game.I.fx.ClearOn(leaf);
             swingTo = Open ? 0f : Side(direction) * SwingAngle;
             Open = !Open;
+            if (Open) Moved?.Invoke(byEnemy);
             swinging = true;
             speed = 0f;
             Game.I.sound.Play(Game.I.sounds.doorOpen, Game.I.feel.volumeMechanics * 0.7f, 0.05f, lockPoint.position);

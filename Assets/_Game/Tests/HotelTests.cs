@@ -68,7 +68,7 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Gepanzerter_haelt_mehr_aus_aber_keinen_Kopftreffer()
         {
-            var armored = Mission.enemies.Where(e => e.dummy.maxHealth > 100f).ToArray();
+            var armored = Mission.enemies.Where(e => e.dummy.maxHealth > 100f && e.role == Role.Wache).ToArray();
             Assert.AreEqual(4, armored.Length);
             float damage = Arsenal.primary.data.damage;
             HitInfo Hit(TargetDummy dummy) => new HitInfo { Point = dummy.chest.position, Normal = Vector3.back, Direction = Vector3.forward, Damage = damage, ImpactFactor = 1f };
@@ -96,7 +96,7 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Auf_hoeherer_Stufe_drueckt_der_Gegner_nach()
         {
-            // Meisterlich: nach dem Sichtverlust blind schießen oder die Stellung wechseln, die Chance liegt bei 85 %.
+            // Meisterlich: Er geht in Deckung, hält kurz den Winkel und schießt dann blind oder wechselt die Stellung. Das dauert bis zu fünf Sekunden.
             int pressed = 0;
             for (int i = 0; i < 4; i++)
             {
@@ -105,13 +105,13 @@ namespace CalmBreach.Tests
                 yield return new WaitForSeconds(0.1f);
                 int shots = enemy.ShotsFired;
                 var stood = enemy.transform.position;
-                yield return new WaitForSeconds(3f);
+                yield return new WaitForSeconds(6f);
                 if (enemy.ShotsFired > shots || Flat(enemy.transform.position - stood).magnitude > 0.6f) pressed++;
                 enemy.enabled = false;
                 yield return null;
                 enemy.enabled = true;
             }
-            Assert.GreaterOrEqual(pressed, 2, "wird aktiv, wenn der Spieler verschwindet");
+            Assert.GreaterOrEqual(pressed, 3, "wird aktiv, wenn der Spieler verschwindet");
         }
 
         [UnityTest]

@@ -622,21 +622,21 @@ namespace CalmBreach.EditorTools
                 Post(ground, "Eingangshalle", rifle, new[] { (-1.2f, 7.4f, 180f), (1.4f, 7.3f, 190f), (-4.6f, 6.6f, 150f) }, new[] { (0.2f, 7f), (1.3f, 6.95f), (-3.5f, 5.9f) }),
                 Post(ground, "Cafeteria", pistol, new[] { (-17.5f, 6.6f, 160f), (-14f, 6.4f, 210f), (-14.2f, 0.8f, 280f) }, new[] { (-12f, 2f), (-12f, 3.2f) }, (-17.4f, 6.6f), (-13.8f, 6.4f), (-17.5f, 3.2f)),
                 Post(ground, "Küche", pistol, new[] { (-9.8f, 4.4f, 200f), (-7.7f, 1.2f, 330f) }, new[] { (-8.8f, 5f), (-7.7f, 3.2f) }),
-                Post(ground, "Sicherheit", armored, new[] { (8.2f, 6.4f, 230f), (7.7f, 3f, 340f) }, new[] { (7.2f, 1.2f), (8.6f, 5.2f) }),
+                Post(ground, "Sicherheit", Prefab<Enemy>("Gegner Schild"), new[] { (8.2f, 6.4f, 230f), (7.7f, 3f, 340f) }, new[] { (7.2f, 1.2f), (8.6f, 5.2f) }),
                 Post(ground, "Hörsaal", rifle, new[] { (19f, 6.4f, 270f), (17f, 6.4f, 280f), (12f, 6.6f, 90f) }, new[] { (20.2f, 4.4f), (18.6f, 3.2f), (15.2f, 5.9f) }),
                 Post(ground, "Flur Süd", rifle, new[] { (-16.4f, 9f, 90f) }, none, (-19.6f, 9f), (-9.2f, 9f)),
                 Post(ground, "Labor 1", rifle, new[] { (-17.3f, 16.8f, 170f), (-14.8f, 16.6f, 200f), (-17.3f, 11.4f, 20f) }, new[] { (-18.8f, 16.4f), (-15.9f, 15.8f), (-17.4f, 13.6f) }),
                 Post(ground, "Labor 2", pistol, new[] { (-9.4f, 16.4f, 180f), (-9.2f, 11.4f, 60f) }, new[] { (-10.9f, 15.8f), (-11.95f, 13.1f) }),
                 Post(ground, "Server", armored, new[] { (9f, 16.7f, 180f), (12.9f, 13.8f, 270f) }, new[] { (9f, 15.4f), (12.8f, 14f) }),
                 Post(ground, "Werkstatt", rifle, new[] { (18.6f, 16.7f, 200f), (19.2f, 13.4f, 120f), (15.8f, 13f, 290f) }, new[] { (17.3f, 16.8f), (18.4f, 15.6f), (17.2f, 12.9f) }),
-                Post(ground, "Flur Nord", pistol, new[] { (12f, 19f, 270f) }, none, (17.6f, 19f), (9.2f, 19f)),
+                Post(ground, "Flur Nord", Prefab<Enemy>("Gegner Schild"), new[] { (12f, 19f, 270f) }, none, (17.6f, 19f), (9.2f, 19f)),
                 Post(ground, "Station", rifle, new[] { (-12.4f, 26.6f, 190f), (-12.6f, 21.4f, 100f) }, new[] { (-13.2f, 24.6f), (-12.6f, 26.8f) }),
                 Post(ground, "Behandlung", armored, new[] { (-4.8f, 22f, 160f), (-2.3f, 26.8f, 200f) }, new[] { (-3.5f, 26.2f), (-2.4f, 23.4f) }),
                 Post(ground, "Kühlraum", pistol, new[] { (13.8f, 26.8f, 200f), (11.6f, 26.6f, 170f) }, new[] { (12.6f, 25f), (12.2f, 22.9f) }),
 
                 // Erster Stock
                 Post(upper, "Büros", pistol, new[] { (-17.2f, 1.2f, 20f), (-13.4f, 6.6f, 210f) }, new[] { (-18.2f, 4.2f), (-12.2f, 4f) }),
-                Post(upper, "Bibliothek", rifle, new[] { (1.4f, 6.8f, 0f), (-1f, 6.8f, 350f), (2.4f, 1.4f, 330f) }, new[] { (-2.6f, 5.6f), (1.9f, 3.6f) }),
+                Post(upper, "Bibliothek", Prefab<Enemy>("Gegner Scharfschütze"), new[] { (1.4f, 6.8f, 0f), (-1f, 6.8f, 350f), (2.4f, 1.4f, 330f) }, new[] { (-2.6f, 5.6f), (1.9f, 3.6f) }),
                 Post(upper, "Flur Süd", rifle, new[] { (4.6f, 9f, 270f) }, none, (6.8f, 9f), (-6.8f, 9f)),
                 Post(upper, "Sekretariat", armored, new[] { (6f, 6.6f, 0f), (8.6f, 5f, 320f) }, new[] { (7.9f, 4.7f), (8.8f, 6.8f) }),
                 Post(upper, "Direktion", boss, new[] { (19.4f, 3.4f, 280f), (15.6f, 6.2f, 340f), (15.2f, 1.6f, 20f) }, new[] { (19.4f, 2.8f), (19.4f, 4.4f) }),
@@ -650,7 +650,7 @@ namespace CalmBreach.EditorTools
 
                 // Zweiter Stock
                 Post(top, "Klimalabor", armored, new[] { (-13f, 23.4f, 160f), (-7.4f, 25f, 100f), (-11f, 27f, 180f) }, new[] { (-11.8f, 26.4f), (-10f, 26.4f) }),
-                Post(top, "Leitwarte", rifle, new[] { (-1f, 21.6f, 190f), (-1f, 26.4f, 180f), (3f, 21.4f, 230f) }, new[] { (-1f, 24.4f), (-1.2f, 26f) }),
+                Post(top, "Leitwarte", Prefab<Enemy>("Gegner Scharfschütze"), new[] { (-1f, 21.6f, 190f), (-1f, 26.4f, 180f), (3f, 21.4f, 230f) }, new[] { (-1f, 24.4f), (-1.2f, 26f) }),
                 Post(top, "Datenarchiv", rifle, new[] { (6f, 25.4f, 200f), (12.6f, 27.2f, 220f), (5.2f, 23.6f, 260f) }, new[] { (6.8f, 26.4f), (12.4f, 25.8f) }),
                 Post(top, "Flur oben", armored, new[] { (12f, 19f, 270f) }, none, (14.8f, 19f), (7.2f, 19f))
             };

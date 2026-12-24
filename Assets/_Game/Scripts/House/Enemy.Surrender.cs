@@ -26,7 +26,7 @@ namespace CalmBreach
 
         void RollNerve()
         {
-            Nerve = evasive ? Random.Range(0.1f, 0.35f) : Random.Range(0.3f, 1.2f) + (dummy.maxHealth > 100f ? 0.25f : 0f);
+            Nerve = evasive ? Random.Range(0.1f, 0.35f) : Random.Range(0.3f, 1.2f) + (dummy.maxHealth > 100f || role != Role.Wache ? 0.25f : 0f);
             // Ganz selten wehrt sich auch die Zielperson, auf der ruhigsten Stufe nie.
             shy = evasive && Random.value >= (int)Mission.Level * 0.06f;
         }
@@ -93,6 +93,7 @@ namespace CalmBreach
             agent.avoidancePriority = 0;
             dummy.Recover();
             body.GiveUp();
+            DropShield();
             gun.Drop(transform.forward * 1.1f + transform.right * 0.3f + Vector3.up * 0.4f);
             // Sie soll zu Boden fallen und nicht an ihm lehnen bleiben. Erst jetzt, vorher ist ihr Collider aus.
             foreach (var bone in dummy.bones)

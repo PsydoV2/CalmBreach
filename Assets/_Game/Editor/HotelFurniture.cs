@@ -315,7 +315,7 @@ namespace CalmBreach.EditorTools
                 Post(ground, "Speisesaal 2", pistol, new[] { (-6f, 6.2f, 200f), (-6.3f, 3f, 350f) }, new[] { (-8.6f, 4.35f) }),
                 Post(ground, "Salon 1", armored, new[] { (12.6f, 3.6f, 270f), (10f, 1.2f, 300f) }, new[] { (12.2f, 3.4f), (9.1f, 3.4f) }),
                 Post(ground, "Salon 2", pistol, new[] { (7f, 5.6f, 230f), (9.4f, 5.9f, 250f) }, new[] { (9.05f, 2.4f), (12.2f, 4.2f) }),
-                Post(ground, "Flur West", rifle, new[] { (-13.6f, 8.2f, 90f) }, none, (-13.8f, 8.2f), (-6.4f, 8.2f)),
+                Post(ground, "Flur West", Prefab<Enemy>("Gegner Schild"), new[] { (-13.6f, 8.2f, 90f) }, none, (-13.8f, 8.2f), (-6.4f, 8.2f)),
                 Post(ground, "Küche", pistol, new[] { (-13.6f, 10.4f, 70f), (-11.8f, 12.75f, 180f), (-9f, 10.2f, 260f) }, new[] { (-11.4f, 12.75f), (-12.3f, 12.75f) }),
                 Post(ground, "Personalraum", rifle, new[] { (-4f, 12.2f, 200f), (-3.6f, 16.1f, 230f), (-7f, 12.7f, 170f) }, none, (-3.7f, 12.3f), (-3.5f, 15.9f)),
                 Post(ground, "Büro", rifle, new[] { (4.6f, 12.7f, 150f), (7.6f, 12.3f, 200f) }, new[] { (4.9f, 12.6f), (5.6f, 12.6f) }),
