@@ -13,6 +13,8 @@ namespace CalmBreach
         public float ImpactFactor;
         /// <summary>Stumpfer Schlag: wirft um, blutet aber nicht.</summary>
         public bool Blunt;
+        /// <summary>Druckwelle: wirft den ganzen Körper.</summary>
+        public bool Blast;
     }
 
     /// <summary>Alles, was auf einen Schuss reagiert.</summary>

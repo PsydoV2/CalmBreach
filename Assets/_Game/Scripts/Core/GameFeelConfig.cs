@@ -36,9 +36,11 @@ namespace CalmBreach
         [Feel("Hitstop Kill (ms)", 0f, 150f)] public float hitstopKillMs = 40f;
         [Feel("Hitmarker-Dauer (s)", 0.05f, 0.6f)] public float hitmarkerTime = 0.2f;
         [Feel("Trefferhilfe (m)", 0f, 0.2f, "Knappe Fehlschüsse zählen noch. 0 = aus")] public float bulletAssist = 0.04f;
-        [Feel("Ragdoll-Wucht (m/s)", 0f, 15f)] public float ragdollForce = 7.5f;
-        [Feel("Ragdoll-Auftrieb (m/s)", 0f, 5f)] public float ragdollLift = 1.3f;
+        [Feel("Ragdoll-Wucht (m/s)", 0f, 15f, "Stoß am getroffenen Körperteil")] public float ragdollForce = 7.5f;
+        [Feel("Ragdoll-Auftrieb (m/s)", 0f, 5f, "Nur bei Druckwellen")] public float ragdollLift = 1.3f;
         [Feel("Ragdoll-Drall", 0f, 12f, "Wie stark der Körper beim Fallen verdreht")] public float ragdollSpin = 4f;
+        [Feel("Ragdoll-Spannung (s)", 0f, 2f, "So lange hält der Oberkörper noch, bevor er ganz erschlafft")] public float ragdollTension = 0.4f;
+        [Feel("Ragdoll-Gelenkreibung", 0f, 12f, "Größer bewegt sich schwerer")] public float ragdollFriction = 2.6f;
         [Feel("Zucken bei Treffern (Grad)", 0f, 60f)] public float flinchAngle = 26f;
         [Feel("Blutmenge", 0f, 3f, "0 = aus")] public float bloodAmount = 1f;
 

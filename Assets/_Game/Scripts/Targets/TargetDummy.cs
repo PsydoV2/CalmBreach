@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CalmBreach
 {
     /// <summary>Zielpuppe: das getroffene Körperteil zuckt, sie blutet, fällt als Ragdoll in Schussrichtung und kann wieder aufgestellt werden.</summary>
-    public sealed class TargetDummy : MonoBehaviour
+    public sealed partial class TargetDummy : MonoBehaviour
     {
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         const float FlinchFrequency = 2.6f; // der Körper gibt nach und federt zurück
@@ -75,6 +75,7 @@ namespace CalmBreach
 
             legs = Array.ConvertAll(new[] { "Oberschenkel links", "Oberschenkel rechts", "Unterschenkel links", "Unterschenkel rechts" }, n => Array.FindIndex(bones, b => b.name == n));
 
+            PrepareRagdoll();
             block = new MaterialPropertyBlock();
             renderers = pelvis.GetComponentsInChildren<Renderer>();
             colors = new Color[renderers.Length];
@@ -96,7 +97,8 @@ namespace CalmBreach
             if (!Alive)
             {
                 // Liegende Puppen reagieren noch, geben aber keine Trefferwertung mehr.
-                bone.body.AddForceAtPosition(hit.Direction * (game.feel.ragdollForce * 0.55f * hit.ImpactFactor), hit.Point, ForceMode.VelocityChange);
+                Loosen();
+                bone.body.AddForceAtPosition(hit.Direction * (game.feel.ragdollForce * (bone.damageFactor < 1f ? 0.6f : 0.38f) * hit.ImpactFactor), hit.Point, ForceMode.VelocityChange);
                 return HitResult.None;
             }
 
@@ -118,22 +120,10 @@ namespace CalmBreach
         {
             Alive = false;
             tumble = default;
-            var feel = Game.I.feel;
-            float force = feel.ragdollForce * hit.ImpactFactor;
-            var push = hit.Direction * (force * 0.65f) + Vector3.up * feel.ragdollLift;
-
             pop = 1f;
             pelvis.localScale = Vector3.one;
             SetPhysics(true);
-            foreach (var part in bones) part.body.linearVelocity = push;
-            bone.body.AddForceAtPosition(hit.Direction * force, hit.Point, ForceMode.VelocityChange);
-
-            // Drall: Der Körper dreht sich weg und die Beine knicken ein, statt wie ein Brett umzufallen.
-            var chestBody = chest.GetComponent<Rigidbody>();
-            float side = Mathf.Sign(Vector3.Dot(Vector3.Cross(hit.Direction, hit.Point - chestBody.worldCenterOfMass), Vector3.up));
-            chestBody.AddTorque(Vector3.Cross(Vector3.up, hit.Direction) * feel.ragdollSpin + Vector3.up * (side * feel.ragdollSpin * UnityEngine.Random.Range(0.4f, 1.2f)), ForceMode.VelocityChange);
-            foreach (var part in bones)
-                if (part.damageFactor < 1f) part.body.AddTorque(UnityEngine.Random.insideUnitSphere * feel.ragdollSpin, ForceMode.VelocityChange);
+            Collapse(hit, bone);
 
             if (!hit.Blunt) poolAt = Time.time + 1.1f;
             nextThud = Time.time + 0.12f;
@@ -168,11 +158,12 @@ namespace CalmBreach
 
         public void OnBoneCollision(Collision collision)
         {
-            if (Alive || Time.time < nextThud || collision.relativeVelocity.sqrMagnitude < 4f) return;
-            nextThud = Time.time + 0.3f;
+            float speed = collision.relativeVelocity.magnitude;
+            if (Alive || Time.time < nextThud || speed < 1.6f) return;
+            nextThud = Time.time + 0.22f;
             var contact = collision.GetContact(0);
-            Game.I.sound.Play(Game.I.sounds.bodyFall, Game.I.feel.volumeMechanics * 0.8f, 0.1f, contact.point);
-            Game.I.fx.Dust(contact.point, contact.normal, 5);
+            Game.I.sound.Play(Game.I.sounds.bodyFall, Game.I.feel.volumeMechanics * Mathf.Lerp(0.25f, 0.9f, Mathf.InverseLerp(1.6f, 5f, speed)), 0.1f, contact.point);
+            if (speed > 2.4f) Game.I.fx.Dust(contact.point, contact.normal, 5);
         }
 
         /// <summary>Stellt die Puppe an ihrem Platz wieder auf.</summary>
@@ -192,6 +183,11 @@ namespace CalmBreach
             pop = 0f;
             pelvis.localScale = Vector3.one * 0.01f;
             Alive = true;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                seenAt[i] = bones[i].transform.position;
+                moving[i] = Vector3.zero;
+            }
         }
 
         void SetPhysics(bool active)

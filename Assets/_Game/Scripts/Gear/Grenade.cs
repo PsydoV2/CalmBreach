@@ -110,7 +110,7 @@ namespace CalmBreach
                 var result = dummy.TakeHit(new HitInfo
                 {
                     Point = point - away * 0.14f, Normal = -away, Direction = (away + Vector3.up * 0.45f).normalized,
-                    Damage = damage * Mathf.Sqrt(near) * exposure, ImpactFactor = Mathf.Lerp(0.6f, 1.7f, near)
+                    Damage = damage * Mathf.Sqrt(near) * exposure, ImpactFactor = Mathf.Lerp(0.6f, 1.7f, near), Blast = true
                 }, chest);
                 if (result > best) best = result;
             }

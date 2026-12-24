@@ -816,14 +816,16 @@ namespace CalmBreach.EditorTools
                 return box;
             }
 
+            // low und high sind Drehungen des Knochens um die Achse: Hängendes schwingt bei Plus nach vorne, Aufrechtes nach hinten.
+            // Unity zählt am Gelenk andersherum, deshalb werden die Grenzen getauscht.
             void Joint(Hitbox bone, Hitbox to, Vector3 axis, Vector3 swing, float low, float high, float side, float twist)
             {
                 var joint = bone.gameObject.AddComponent<CharacterJoint>();
                 joint.connectedBody = to.body;
                 joint.axis = axis;
                 joint.swingAxis = swing;
-                joint.lowTwistLimit = new SoftJointLimit { limit = low };
-                joint.highTwistLimit = new SoftJointLimit { limit = high };
+                joint.lowTwistLimit = new SoftJointLimit { limit = -high };
+                joint.highTwistLimit = new SoftJointLimit { limit = -low };
                 joint.swing1Limit = new SoftJointLimit { limit = side };
                 joint.swing2Limit = new SoftJointLimit { limit = twist };
                 joint.enableProjection = true;
@@ -865,7 +867,7 @@ namespace CalmBreach.EditorTools
             Add(chest, "Funkgerät", MeshFactory.Box(new Vector3(0.05f, 0.1f, 0.035f), 0.008f), black, new Vector3(0.115f, 0.31f, -0.17f));
             Add(chest, "Antenne", MeshFactory.Cylinder(6, 0.005f, 0.004f, 0.15f), black, new Vector3(0.13f, 0.42f, -0.17f));
             Add(chest, "Rucksack", MeshFactory.Box(new Vector3(0.26f, 0.3f, 0.11f), 0.03f), trousers, new Vector3(0f, 0.22f, 0.2f));
-            Joint(chest, pelvis, Vector3.right, Vector3.forward, -30f, 40f, 25f, 25f);
+            Joint(chest, pelvis, Vector3.right, Vector3.forward, -48f, 14f, 24f, 24f);
 
             var head = Bone("Kopf", chest.transform, new Vector3(0f, 1.52f, 0f), new Vector3(0.19f, 0.24f, 0.21f), new Vector3(0f, 0.14f, 0f), 5f, 3f, skin, 0.94f);
             head.head = true;
@@ -881,7 +883,7 @@ namespace CalmBreach.EditorTools
             }
             Add(head, "Mütze", MeshFactory.Box(new Vector3(0.215f, 0.09f, 0.235f), 0.04f, 0.72f), hat, new Vector3(0f, 0.27f, 0f));
             Add(head, "Mützenbund", MeshFactory.Box(new Vector3(0.222f, 0.045f, 0.242f), 0.018f), jacketDark, new Vector3(0f, 0.222f, 0f));
-            Joint(head, chest, Vector3.right, Vector3.forward, -45f, 35f, 35f, 35f);
+            Joint(head, chest, Vector3.right, Vector3.forward, -42f, 28f, 30f, 40f);
 
             foreach (int side in new[] { -1, 1 })
             {
@@ -890,7 +892,7 @@ namespace CalmBreach.EditorTools
                 Add(upperArm, "Schulterkappe", MeshFactory.Ball(0.074f), jacket, new Vector3(side * 0.005f, 0.005f, 0f));
                 Add(upperArm, "Falte", MeshFactory.Box(new Vector3(0.122f, 0.03f, 0.13f), 0.014f), jacketDark, new Vector3(side * 0.01f, -0.2f, 0f), new Vector3(0f, 0f, side * 8f));
                 Add(upperArm, "Abzeichen", MeshFactory.Box(new Vector3(0.012f, 0.065f, 0.055f), 0.004f), amber, new Vector3(side * 0.07f, -0.08f, 0f));
-                Joint(upperArm, chest, Vector3.right, Vector3.forward, -80f, 80f, 75f, 45f);
+                Joint(upperArm, chest, Vector3.right, Vector3.forward, -55f, 120f, 75f, 45f);
 
                 var lowerArm = Bone("Unterarm" + label, upperArm.transform, new Vector3(side * 0.275f, 1.17f, 0f), new Vector3(0.095f, 0.26f, 0.1f), new Vector3(0f, -0.12f, 0f), 1.8f, 0.8f, jacket, 1.15f);
                 Add(lowerArm, "Ellbogenschutz", MeshFactory.Box(new Vector3(0.09f, 0.09f, 0.03f), 0.014f), black, new Vector3(0f, -0.01f, 0.058f));
@@ -904,7 +906,7 @@ namespace CalmBreach.EditorTools
                 Add(upperLeg, "Beintasche", MeshFactory.Box(new Vector3(0.035f, 0.14f, 0.12f), 0.012f), trousers, new Vector3(side * 0.088f, -0.2f, 0f));
                 Add(upperLeg, "Taschenklappe", MeshFactory.Box(new Vector3(0.04f, 0.035f, 0.125f), 0.01f), leather, new Vector3(side * 0.089f, -0.14f, 0f));
                 Add(upperLeg, "Beingurt", MeshFactory.Box(new Vector3(0.166f, 0.025f, 0.18f), 0.008f), black, new Vector3(0f, -0.08f, 0f));
-                Joint(upperLeg, pelvis, Vector3.right, Vector3.forward, -35f, 95f, 40f, 25f);
+                Joint(upperLeg, pelvis, Vector3.right, Vector3.forward, -12f, 108f, 34f, 22f);
 
                 var lowerLeg = Bone("Unterschenkel" + label, upperLeg.transform, new Vector3(side * 0.1f, 0.48f, 0f), new Vector3(0.125f, 0.4f, 0.135f), new Vector3(0f, -0.19f, 0f), 4f, 0.8f, trousers, 1.12f);
                 Add(lowerLeg, "Knieschoner", MeshFactory.Box(new Vector3(0.115f, 0.13f, 0.045f), 0.022f), black, new Vector3(0f, 0.01f, -0.078f));
