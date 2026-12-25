@@ -20,6 +20,8 @@ namespace CalmBreach.EditorTools
         [MenuItem("CalmBreach/Windows-Build erstellen")]
         public static void BuildWindows()
         {
+            // Unity 6.7 schaltet die Diagnose für verknüpfte Projekte von selbst ein. Dann meldet sich das Spiel bei jedem Start bei Unity.
+            UnityEditor.EngineDiagnostics.EngineDiagnosticsSettings.enabled = false;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = RangeBuilder.Scenes,

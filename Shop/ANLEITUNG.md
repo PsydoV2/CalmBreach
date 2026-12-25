@@ -59,6 +59,10 @@ Unter „Steam Cloud“ die Auto-Cloud einrichten, Kontingent zum Beispiel 1 MB 
 1. Den Inhalt von `Builds/Windows` mit SteamPipe hochladen (Steamworks SDK, Ordner `tools/ContentBuilder`, oder über die Webseite als ZIP). Ordner mit `DontShip` oder `DoNotShip` im Namen gehören nicht dazu. In `Builds/CalmBreach-Windows.zip` fehlen sie schon.
 2. Startoption: `CalmBreach.exe`, Windows, 64 Bit.
 
+## Datenschutz
+
+Das Spiel schickt von allein nichts ins Netz, das ist am fertigen Build geprüft. Unitys Statistik und Diagnose sind ausgeschaltet. Das gilt für Builds über das Menü CalmBreach. Wer über Unitys eigenes Build-Fenster baut, schaltet dort „Diagnostic Data“ auf „Disabled“. Mit eingetragener App-Nummer spricht das Spiel außerdem mit Steam.
+
 ## 6. Termine
 
 - Die Seite muss mindestens zwei Wochen als „Demnächst“ sichtbar sein. Länger ist besser, weil sich in dieser Zeit Wunschlisten sammeln.
