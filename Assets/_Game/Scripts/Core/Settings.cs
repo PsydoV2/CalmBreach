@@ -36,6 +36,8 @@ namespace CalmBreach
         /// <summary>Bilder pro Sekunde ohne Bildabgleich, -1 = unbegrenzt.</summary>
         public int frameRate = 240;
         public float brightness;
+        /// <summary>Untertitel: 0 = aus, 1 = normal, 2 = groß.</summary>
+        public int captions = 1;
 
         public bool invertY, aimToggle, crouchHold, sneakToggle, sprintToggle, leanToggle;
         public float padSensitivity = 1f, padDeadzone = 0.12f;

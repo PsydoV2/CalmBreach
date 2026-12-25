@@ -82,6 +82,8 @@ namespace CalmBreach
             Tuned(p, nameof(GameFeelConfig.volumeFeedback), "Treffertöne", Percent);
             Tuned(p, nameof(GameFeelConfig.volumeVoices), "Stimmen", Percent);
             Tuned(p, nameof(GameFeelConfig.volumeAmbience), "Umgebung", Percent, "Vögel, Grillen, Wind, Regen und Gebälk");
+            Choice(p, "untertitel", "Untertitel", () => Now.captions, i => Now.captions = i, 1, "Aus", "Normal", "Groß");
+            Note(p, () => "Zeigt, was Gegner und Geiseln rufen, solange man sie hören kann.");
         }
 
         void BuildPicture(Page p)
@@ -101,6 +103,7 @@ namespace CalmBreach
             p.Refresh += () => rate.SetEnabled(!Now.vSync);
             Note(p, () => Now.vSync ? "Jedes Bild kommt im Takt des Monitors, das läuft am ruhigsten." : "Ohne Abgleich reagiert die Maus etwas direkter, dafür kann das Bild reißen.");
             Tuned(p, nameof(GameFeelConfig.fovHip), "Sichtfeld", v => $"{v:0}°", "", 1f);
+            Tuned(p, nameof(GameFeelConfig.bloodAmount), "Blut", v => v < 0.001f ? "aus" : Percent(v), "", 0.25f);
             Number(p, "helligkeit", "Helligkeit", -1f, 1f, () => Now.brightness, v => { Now.brightness = v; Screenwork.Apply(Now); }, 0f, v => v == 0f ? "normal" : $"{v * 100f:+0;-0} %", 0.05f);
         }
 

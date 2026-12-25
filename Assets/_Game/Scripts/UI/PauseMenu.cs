@@ -50,6 +50,7 @@ namespace CalmBreach
             foreach (var (id, text, action, sound) in items) Item(id, text, action, sound);
             menu.Add(Ui.Still("grow"));
             Item("beenden", "Beenden", quit);
+            menu.Add(Ui.Text("Version " + Application.version, "text small soft pause__version"));
             Add(menu);
 
             var columns = Ui.Still("controls__columns");

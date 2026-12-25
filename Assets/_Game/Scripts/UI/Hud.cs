@@ -46,6 +46,7 @@ namespace CalmBreach
         Lesson lesson;
         PauseMenu pause;
         SettingsMenu settings;
+        AboutScreen about;
         MissionMenu missions;
         MenuFocus menuFocus;
         VisualElement arrival;
@@ -56,6 +57,7 @@ namespace CalmBreach
         int shownEnemies = -1, shownHostages = -1;
 
         Arsenal Arsenal => player.arsenal;
+        public Captions Captions { get; private set; }
 
         /// <summary>Zeigt, was im Einsatz noch offen ist, dazu Munition und Granaten. Auf dem Schießstand gibt es nichts zu zeigen.</summary>
         public void ShowOverview(bool pressed)
@@ -88,10 +90,25 @@ namespace CalmBreach
             }
         }
 
+        /// <summary>Version, Mitwirkende und Fehlerbericht, erreichbar aus der Pause auf dem Schießstand.</summary>
+        public bool AboutOpen
+        {
+            get => Ui.IsOpen(about);
+            set
+            {
+                if (value == AboutOpen) return;
+                if (value) about.Open(Reports.Pending);
+                Ui.Open(about, value);
+                // Nach dem Hinweis auf einen Absturz geht es gleich ins Spiel.
+                PauseOpen = !value && !Reports.Pending;
+                if (!value) Reports.Pending = false;
+            }
+        }
+
         /// <summary>Was das Gamepad oder die Pfeiltasten im Menü gerade gewählt haben.</summary>
         public VisualElement Focused => menuFocus.At;
 
-        public void Navigate(GameInput input) => menuFocus.Update(ResultOpen ? result : SettingsOpen ? settings : PauseOpen ? pause : LoadoutOpen ? loadout : MissionsOpen ? missions : null, input, Typing, Time.unscaledDeltaTime);
+        public void Navigate(GameInput input) => menuFocus.Update(ResultOpen ? result : AboutOpen ? about : SettingsOpen ? settings : PauseOpen ? pause : LoadoutOpen ? loadout : MissionsOpen ? missions : null, input, Typing, Time.unscaledDeltaTime);
 
         public bool LoadoutOpen
         {
@@ -123,7 +140,7 @@ namespace CalmBreach
         /// <summary>Im Namensfeld eines Speicherplatzes wird getippt.</summary>
         public bool Typing => LoadoutOpen && loadout.Typing;
         public bool ResultOpen => Ui.IsOpen(result);
-        public bool MenuOpen => PauseOpen || SettingsOpen || LoadoutOpen || MissionsOpen || ResultOpen;
+        public bool MenuOpen => PauseOpen || SettingsOpen || AboutOpen || LoadoutOpen || MissionsOpen || ResultOpen;
         public string PromptText => prompt.ClassListContains("prompt--on") ? promptText.text : null;
         public int ThreatArcs => threats.Arcs;
         public GearStrip Gear => gear;
@@ -183,6 +200,7 @@ namespace CalmBreach
             edge.style.backgroundImage = EdgeTexture();
             spatter = new VisorSpatter { color = bloodColor };
             playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt);
+            playing.Add(Captions = new Captions());
             overview = onMission ? new Overview(Game.I.mission) : null;
             if (onMission) playing.Add(overview);
             lesson = onMission && Game.I.mission.Training ? new Lesson(Game.I.mission.tutorial) : null;
@@ -199,9 +217,11 @@ namespace CalmBreach
             pause = new PauseMenu(Quit, PauseItems());
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
+            about = new AboutScreen(() => AboutOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, spatter, mask, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, result);
-            foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, result }) Ui.Open(screen, false);
+            root.Holding(edge, spatter, mask, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, about, result);
+            foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, about, result }) Ui.Open(screen, false);
+            if (Reports.Pending && !onMission && Tutorial.Seen) AboutOpen = true;
             menuFocus = new MenuFocus(root);
             Language.Changed += Retell;
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
@@ -218,6 +238,7 @@ namespace CalmBreach
         {
             Language.Changed -= Retell;
             settings?.Close();
+            Captions?.Release();
             overview?.Release();
             lesson?.Release();
             if (player != null && player.health != null)
@@ -302,7 +323,7 @@ namespace CalmBreach
             if (mission == null) return new[]
             {
                 resume, gear, options, ("zuruecksetzen", "Schießstand zurücksetzen", Reset, s => s.uiConfirm),
-                ("andere-karte", "Einsätze", () => Switch(() => MissionsOpen = true), s => s.uiTab), ("tutorial", "Tutorial", Tutorial.Play, s => s.uiTab)
+                ("andere-karte", "Einsätze", () => Switch(() => MissionsOpen = true), s => s.uiTab), ("tutorial", "Tutorial", Tutorial.Play, s => s.uiTab), ("ueber", "Über das Spiel", () => Switch(() => AboutOpen = true), s => s.uiTab)
             };
             if (mission.Training) return new[]
             {
@@ -353,7 +374,7 @@ namespace CalmBreach
         {
             var feel = Game.I.feel;
             float dt = Time.unscaledDeltaTime;
-            bool menu = LoadoutOpen || PauseOpen || SettingsOpen || MissionsOpen || ResultOpen, arriving = Game.I.mission != null && Game.I.mission.Arriving;
+            bool menu = MenuOpen, arriving = Game.I.mission != null && Game.I.mission.Arriving;
             bool hidden = menu || arriving;
             arrival.EnableInClassList("arrival--on", arriving && !MenuOpen);
 
@@ -383,6 +404,7 @@ namespace CalmBreach
             gear.Refresh(dt);
             RefreshPrompt(gun != null && gun.Ammo == 0 && !reloading);
             RefreshMission(dt);
+            Captions.Refresh(menu ? 0f : dt);
             if (overview != null)
             {
                 overview.Refresh(menu ? 0f : dt);

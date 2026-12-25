@@ -36,6 +36,9 @@ namespace CalmBreach.Tests
             Records.File.Name = $"bestwerte-test-{run}.json";
             Career.File.Name = $"laufbahn-test-{run}.json";
             Tutorial.File.Name = $"tutorial-test-{run}.json";
+            Feats.File.Name = $"erfolge-test-{run}.json";
+            Feats.File.Delete();
+            Feats.Forget();
             LoadoutStore.Delete();
             Settings.File.Delete();
             Records.File.Delete();
@@ -90,6 +93,9 @@ namespace CalmBreach.Tests
             Career.File.Name = Career.File.Standard;
             Career.Everything = false;
             Career.Forget();
+            Feats.File.Delete();
+            Feats.File.Name = Feats.File.Standard;
+            Feats.Forget();
             Daily.Active = null;
             Language.Standard = null;
             Tutorial.File.Delete();

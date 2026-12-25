@@ -13,6 +13,7 @@ namespace CalmBreach
         const int TailCount = 3;
         const float FullDistance = 2.5f;
         const float MaxDistance = 60f;
+        const float Audible = 0.12f; // darunter versteht man auch mit guten Ohren kein Wort mehr
         const int WallMask = Layers.ShotMask & ~(1 << Layers.Target);
 
         [Tooltip("Nachhall des Raums, in dem der Spieler steht")] public AudioReverbZone room;
@@ -147,7 +148,9 @@ namespace CalmBreach
         /// <summary>Ruf einer Figur in fester Tonlage. Die Quelle kommt zurück, damit er sich abbrechen lässt.</summary>
         public AudioSource Say(AudioClip clip, float volume, float pitch, Vector3 at)
         {
-            MusicDirector.Duck(0.35f * Presence(at), clip.length);
+            float presence = Presence(at);
+            MusicDirector.Duck(0.35f * presence, clip.length);
+            if (presence > Audible) Game.I.hud.Captions.Say(clip);
             return Begin(clip, volume, pitch, at, 1f);
         }
 

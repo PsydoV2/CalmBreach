@@ -12,7 +12,7 @@ namespace CalmBreach
 
         public JsonFile(string name) => Standard = Name = name;
 
-        string FilePath => Path.Combine(Application.persistentDataPath, Name);
+        public string FilePath => Path.Combine(Application.persistentDataPath, Name);
 
         public T Load()
         {

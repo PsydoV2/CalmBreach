@@ -117,14 +117,18 @@
 .lesson__tick { width: 18px; height: 16px; margin-left: 12px; color: var(--teal); visibility: hidden; }
 .lesson__line--done .lesson__tick { visibility: visible; }
 
+.captions { position: absolute; left: 50%; width: 760px; margin-left: -380px; bottom: 84px; align-items: center; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95); }
+.captions__line { font-size: 22px; margin: 0; padding: 4px 72px; -unity-text-align: middle-center; -unity-text-outline-width: 0.4px; -unity-text-outline-color: rgba(0, 0, 0, 0.7); }
+.captions--big .captions__line { font-size: 32px; padding: 5px 96px; }
+
 /* --- Auswertung --- */
 .result { width: 620px; padding: 60px 56px 44px 64px; background-color: var(--ink-panel); }
 .result__title { margin-bottom: 4px; }
 .result__rank { font-size: 26px; -unity-font-style: bold; color: var(--amber); margin: 0; padding: 0; }
 .result__remark { margin: 10px 0 26px 0; }
-.result__line { flex-direction: row; justify-content: space-between; align-items: center; height: 40px; flex-shrink: 0; border-bottom-width: 1px; border-color: var(--line); }
+.result__line { flex-direction: row; justify-content: space-between; align-items: center; min-height: 40px; flex-shrink: 0; border-bottom-width: 1px; border-color: var(--line); }
 .result__value { font-size: 21px; -unity-font-style: bold; margin: 0; padding: 0; }
-.result__news { font-size: 16px; color: var(--amber); margin: 0 14px 0 0; padding: 0; }
+.result__news { font-size: 16px; color: var(--amber); margin: 0 14px 0 0; padding: 0; flex-shrink: 1; max-width: 300px; white-space: normal; -unity-text-align: middle-right; }
 .result__button { margin-top: 10px; flex-shrink: 0; }
 
 /* --- Pause --- */
@@ -145,6 +149,16 @@
 .controls__line { flex-direction: row; align-items: center; height: 38px; }
 .controls__keys { flex-direction: row; width: 190px; flex-shrink: 0; }
 .controls__keys .key { margin-right: 6px; }
+
+.pause__version { margin: 10px 0 0 22px; }
+.about__title { margin-bottom: 2px; }
+.about__version { margin-bottom: 26px; }
+.about__status { margin: 8px 0 0 22px; }
+.about__list { flex-grow: 1; flex-shrink: 1; }
+.about__heading { font-size: 21px; margin-top: 18px; }
+.about__text { max-width: 860px; margin-bottom: 6px; }
+.about__crash { margin-bottom: 14px; padding: 16px 20px 14px 18px; background-color: rgba(245, 183, 59, 0.08); border-left-width: 4px; border-color: var(--amber); border-radius: 5px; flex-shrink: 0; }
+.about__crash .heading { margin-bottom: 8px; }
 
 /* --- Einsatzauswahl --- */
 .mission__rail { width: 470px; padding: 48px 30px 40px 56px; background-color: var(--ink-panel); }

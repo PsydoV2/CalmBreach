@@ -81,6 +81,7 @@ namespace CalmBreach
         public static void Leave(bool chooseMission)
         {
             Remember();
+            if (Game.I.mission != null && Game.I.mission.Training && Game.I.mission.tutorial.Over) Feats.Grant("TUTORIAL");
             OpenMissions = chooseMission;
             SceneManager.LoadScene(Game.RangeScene);
         }

@@ -459,6 +459,7 @@ namespace CalmBreach.Tests
             Find();
             Arsenal.Loadout.difficulty = Difficulty.Gelassen;
             Records.Note(Game.HouseScene, Difficulty.Gelassen, Rank.Solide, 300f, 0.3f);
+            foreach (var feat in Feats.All) Feats.Grant(feat.Id); // die stehen sonst auch als Neues da
             Mission.CountShot(HitResult.Body);
             yield return Finish();
             var best = Records.File.Load().Of(Game.HouseScene, Difficulty.Gelassen);

@@ -75,6 +75,9 @@ namespace CalmBreach
             if (bonus > 0) Line("Täglicher Einsatz", $"+{bonus}", "Regel gehalten");
             Line("Punkte", $"+{worth}", Career.Reachable is string next ? $"Reicht für: {next}" : "");
             Line("Zum Ausgeben", Career.Write(Career.Now.points));
+            var feats = Feats.Check(mission, earned);
+            if (feats.Count == 1) Line("Neuer Erfolg", feats[0].Name);
+            else if (feats.Count > 1) Line("Neue Erfolge", feats.Count.ToString(), string.Join(", ", feats.Select(f => f.Name)));
             if (done) Line("Abschlüsse auf dieser Stufe", gain.Count.ToString(), gain.First ? "Zum ersten Mal geschafft" : "");
         }
 
