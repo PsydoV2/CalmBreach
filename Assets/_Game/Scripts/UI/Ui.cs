@@ -11,7 +11,7 @@ namespace CalmBreach
         static FontAsset font;
 
         /// <summary>
-        /// Bahnschrift gehört zu Windows. Fehlt sie, bleibt die Standardschrift.
+        /// Barlow liegt dem Spiel bei (Resources/Schrift), damit es auf jedem PC gleich aussieht. Fett ist der eigene Schnitt SemiBold.
         /// Alle Szenen teilen sich ein Schriftobjekt.
         /// Der klassische Textgenerator ist Absicht: Der neue von Unity 6.7 zeichnete in 11 von 40 Programmstarts riesige oder verzerrte Buchstaben.
         /// </summary>
@@ -20,15 +20,18 @@ namespace CalmBreach
             root.style.unityTextGenerator = TextGeneratorType.Standard;
             if (font == null)
             {
-                font = FontAsset.CreateFontAsset("Bahnschrift", "Regular", 64);
-                if (font != null)
-                {
-                    font.hideFlags = HideFlags.HideAndDontSave;
-                    if (font.material != null) font.material.hideFlags = HideFlags.HideAndDontSave;
-                    foreach (var atlas in font.atlasTextures) if (atlas != null) atlas.hideFlags = HideFlags.HideAndDontSave;
-                }
+                font = Cut("Regular");
+                font.fontWeightTable[7].regularTypeface = Cut("SemiBold"); // 7 = fett
             }
-            if (font != null) root.style.unityFontDefinition = FontDefinition.FromSDFFont(font);
+            root.style.unityFontDefinition = FontDefinition.FromSDFFont(font);
+        }
+
+        static FontAsset Cut(string style)
+        {
+            var cut = FontAsset.CreateFontAsset(Resources.Load<Font>("Schrift/Barlow-" + style), 64, 6, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
+            cut.hideFlags = cut.material.hideFlags = HideFlags.HideAndDontSave;
+            foreach (var atlas in cut.atlasTextures) if (atlas != null) atlas.hideFlags = HideFlags.HideAndDontSave;
+            return cut;
         }
 
         public static T With<T>(this T element, string classes) where T : VisualElement
