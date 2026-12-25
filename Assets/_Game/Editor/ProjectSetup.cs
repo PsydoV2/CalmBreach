@@ -27,12 +27,33 @@ namespace CalmBreach.EditorTools
                 target = BuildTarget.StandaloneWindows64
             });
             Debug.Log($"Build: {report.summary.result}, {report.summary.totalErrors} Fehler");
+            if (report.summary.result == BuildResult.Succeeded) WriteLicences("Builds/Windows/Lizenzen.txt");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
-        static void Configure()
+        /// <summary>Was mitgeliefert wird, bringt seine Lizenz mit.</summary>
+        static void WriteLicences(string path)
+        {
+            const string line = "\r\n\r\n================================================================\r\n\r\n";
+            string text = "CALMBREACH: LIZENZEN / LICENCES" + line
+                + "Geräusche und Stimmen / sounds and voices\r\n\r\nAlle Aufnahmen sind CC0 (gemeinfrei) von opengameart.org und commons.wikimedia.org.\r\nAll recordings are CC0 (public domain) from opengameart.org and commons.wikimedia.org." + line
+                + "Barlow (Schrift / typeface)\r\n\r\n" + File.ReadAllText("Assets/_Game/Resources/Schrift/OFL.txt") + line
+                + "Steamworks.NET\r\n\r\n" + File.ReadAllText("Assets/Plugins/Steamworks.NET/LICENSE.md") + line
+                + "steam_api64.dll\r\n\r\n© Valve Corporation. All rights reserved.\r\n";
+            File.WriteAllText(path, text.Replace("\r\n", "\n").Replace("\n", "\r\n"), new System.Text.UTF8Encoding(true));
+        }
+
+        [MenuItem("CalmBreach/Nur Projekteinstellungen setzen")]
+        public static void Configure()
         {
             PlayerSettings.companyName = "CalmBreach";
+            PlayerSettings.bundleVersion = "0.9.0";
+            PlayerSettings.forceSingleInstance = true;
+            PlayerSettings.SplashScreen.show = PlayerSettings.SplashScreen.showUnityLogo = false;
+            // Unity soll keine Angaben zum PC der Spieler sammeln.
+            var player = Settings("ProjectSettings/ProjectSettings.asset");
+            player.FindProperty("submitAnalytics").boolValue = false;
+            player.ApplyModifiedPropertiesWithoutUndo();
             PlayerSettings.defaultScreenWidth = 1920;
             PlayerSettings.defaultScreenHeight = 1080;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
