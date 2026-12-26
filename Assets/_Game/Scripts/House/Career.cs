@@ -133,6 +133,8 @@ namespace CalmBreach
             if (mission.Outcome == Outcome.Geschafft)
             {
                 sum += ForFinish + mission.HostagesSafe * PerHostage;
+                // Wer nichts gemerkt hat, zählt so viel wie jemand, der ausgeschaltet ist.
+                if (mission.Unnoticed) sum += mission.EnemiesLeft * PerEnemy;
                 sum *= rank == Rank.Meisterhaft ? 1.5f : rank == Rank.Souverän ? 1.2f : 1f;
             }
             return Mathf.RoundToInt((sum * Weight(mission.Level) + (first ? ForFirst : 0)) / 5f) * 5;

@@ -47,12 +47,13 @@ namespace CalmBreach
         /// <summary>null, solange der Einsatz auf dieser Stufe noch nicht geschafft ist.</summary>
         public Best Of(string mission, Difficulty level) => list.Find(b => b.mission == mission && b.level == level.ToString());
 
-        /// <summary>Der beste Rang über alle Stufen, bei Gleichstand der auf der schwereren.</summary>
+        /// <summary>Der beste Rang über alle Stufen und Aufträge, bei Gleichstand der auf der schwereren.</summary>
         public (Rank rank, Difficulty level)? TopRank(string mission)
         {
             (Rank rank, Difficulty level)? top = null;
             foreach (Difficulty level in Enum.GetValues(typeof(Difficulty)))
-                if (Of(mission, level) is Best best && (top == null || best.rank >= top.Value.rank)) top = (best.rank, level);
+                foreach (Order order in Enum.GetValues(typeof(Order)))
+                    if (Of(Orders.Key(mission, order), level) is Best best && (top == null || best.rank >= top.Value.rank)) top = (best.rank, level);
             return top;
         }
 

@@ -40,6 +40,8 @@ namespace CalmBreach
             new Feat { Id = "DAILY_7", Name = "Eine ganze Woche", What = "Schaffe sieben tägliche Einsätze.", Earned = (m, r) => Career.Now.dailies >= 7 },
             new Feat { Id = "WINDOW", Name = "Quereinstieg", What = "Klettere durch ein Fenster und schaffe den Einsatz.", Earned = (m, r) => m.player.motor.Climbs > 0 },
             new Feat { Id = "WORDS", Name = "Nur Worte", What = "Schaffe einen Einsatz mit mindestens fünf Festnahmen und höchstens fünf Schüssen.", Earned = (m, r) => m.Arrests >= 5 && m.Shots <= 5 },
+            new Feat { Id = "GHOST", Name = "Wie nie dagewesen", What = "Schaffe eine Evakuierung, ohne aufzufallen.", Earned = (m, r) => m.Unnoticed },
+            new Feat { Id = "HOLD", Name = "Standhaft", What = "Halte eine Stellung, bis die Ablösung kommt.", Earned = (m, r) => m.Order == Order.Stellung },
             new Feat { Id = "COURSE", Name = "Eingespielt", What = "Schaffe den Parcours auf dem Schießstand in weniger als 40 Sekunden." },
             new Feat { Id = "COMFORT", Name = "Wie zu Hause", What = "Richte den Schießstand vollständig ein." },
             new Feat { Id = "GRADE", Name = "Den Laden im Griff", What = "Erreiche den Dienstgrad Einsatzleitung.", Earned = (m, r) => Career.Now.earned >= 18000 }

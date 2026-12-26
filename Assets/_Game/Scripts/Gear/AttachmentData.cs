@@ -163,6 +163,7 @@ namespace CalmBreach
 
         public Difficulty difficulty = Difficulty.Fordernd;
         [Tooltip("Szene des zuletzt gewählten Einsatzes")] public string mission;
+        public Order order;
         [Tooltip("Name des Startplatzes, leer ist am Fahrzeug")] public string start;
         public Daytime time = Daytime.Abend;
         public Weather weather = Weather.Klar;

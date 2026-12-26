@@ -40,18 +40,19 @@ namespace CalmBreach
             title.text = done ? "Einsatz geschafft" : "Zurückgezogen";
             // In größeren Häusern darf man öfter getroffen werden.
             bool untouched = mission.TimesHit <= mission.enemies.Length / 3;
-            int good = (free == all ? 1 : 0) + (mission.Accuracy >= 0.6f ? 1 : 0) + (untouched ? 1 : 0);
+            int good = (free == all ? 1 : 0) + (mission.Accuracy >= 0.6f || mission.Unnoticed && mission.Shots == 0 ? 1 : 0) + (untouched ? 1 : 0);
             // Wer die Hände hebt, soll sie auch behalten: Das kostet nur den besten Rang, ebenso ein verfehltes Zusatzziel.
             if (mission.ShotYielded > 0 || mission.Objectives.Any(o => o.Failed)) good = Mathf.Min(good, 2);
             if (mission.Returns > 0) good = Mathf.Min(good, 1);
             var earned = good == 3 ? Rank.Meisterhaft : good == 2 ? Rank.Souverän : Rank.Solide;
-            var gain = done ? Records.Note(mission.info.scene, mission.Level, earned, mission.Seconds, mission.Shots == 0 ? -1f : mission.Accuracy) : default;
+            var gain = done ? Records.Note(mission.RecordKey, mission.Level, earned, mission.Seconds, mission.Shots == 0 ? -1f : mission.Accuracy) : default;
             int grade = Career.GradeAt(Career.Now.earned);
             var (worth, bonus) = Career.Credit(mission, earned, gain.First);
             Tally.Note(mission);
             rank.text = !done ? "Durchatmen" : gain.Rank ? $"{earned}, dein bester Rang bisher" : earned.ToString();
             remark.text = !done ? "Nichts verloren. Der nächste Versuch beginnt sofort."
                 : all == 0 ? good == 3 ? "Ruhig vorgegangen, sauber geschossen." : "Alles gesichert. Mit dem Fokus wird es noch ruhiger."
+                : mission.Unnoticed ? "Alle frei, und drinnen hat es niemand gemerkt."
                 : good == 3 ? "Alle frei, sauber geschossen, kaum getroffen worden."
                 : free < all ? "Beim nächsten Mal kommen alle mit nach Hause."
                 : mission.ShotYielded > 0 ? "Alle frei. Wer die Hände hebt, kommt beim nächsten Mal mit hinaus."
@@ -61,6 +62,7 @@ namespace CalmBreach
 
             lines.Clear();
             Line("Einsatz", mission.info.displayName);
+            if (mission.Order != Order.Zugriff) Line("Auftrag", mission.Order.ToString());
             Line("Schwierigkeit", mission.Level.ToString());
             if (all > 0)
             {

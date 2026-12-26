@@ -63,6 +63,8 @@ namespace CalmBreach.Tests
             ["DAILY_7"] = p => { Sheet(p); for (int i = 0; i < 7; i++) p.Disc(i < 4 ? 30 + i * 13.3f : 36.6f + (i - 4) * 13.3f, i < 4 ? 52 : 67, 4.6f, i == 6 ? Teal : Amber); },
             ["WINDOW"] = p => { p.Box(Cream, 22, 16, 56, 62); p.Box(Dark, 28, 22, 44, 50); p.Box(Teal, 16, 76, 68, 8); p.Head(50, 40, 1.4f, Amber); p.Line(Amber, 7, 40, 66, 30, 78); },
             ["WORDS"] = p => { p.Area(Cream, 16, 22, 84, 22, 84, 64, 46, 64, 30, 80, 32, 64, 16, 64); p.Line(Teal, 6, 28, 36, 72, 36); p.Line(Amber, 6, 28, 50, 58, 50); },
+            ["GHOST"] = p => { p.Head(36, 38, 1.3f, Teal); p.Head(56, 38, 1.3f, Teal); p.Head(72, 30, 1.6f, Amber); p.Line(Cream, 5, 16, 74, 34, 74, 40, 70); p.Line(Cream, 5, 50, 82, 68, 82, 74, 78); },
+            ["HOLD"] = p => { p.Area(Teal, 50, 12, 80, 24, 76, 62, 50, 88, 24, 62, 20, 24); p.Area(Wall, 50, 24, 69, 32, 66, 57, 50, 74, 34, 57, 31, 32); p.Star(Amber, 50, 47, 14); },
             ["COURSE"] = p => { p.Box(Teal, 44, 12, 12, 12); p.Ring(50, 56, 28, 7, Cream); p.Line(Amber, 6, 50, 56, 50, 38); p.Line(Amber, 6, 50, 56, 62, 62); },
             ["COMFORT"] = p => { p.Box(Teal, 24, 34, 52, 26); p.Box(Cream, 16, 46, 14, 30); p.Box(Cream, 70, 46, 14, 30); p.Box(Amber, 30, 56, 40, 16); p.Line(Cream, 5, 24, 78, 24, 86); p.Line(Cream, 5, 76, 78, 76, 86); },
             ["GRADE"] = p => { p.Line(Teal, 9, 26, 84, 50, 70, 74, 84); p.Line(Cream, 9, 26, 66, 50, 52, 74, 66); p.Star(Amber, 50, 30, 16); }

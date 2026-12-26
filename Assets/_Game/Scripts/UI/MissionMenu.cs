@@ -15,7 +15,7 @@ namespace CalmBreach
         readonly List<(Button button, Func<Loadout, bool> on)> choices = new List<(Button, Func<Loadout, bool>)>();
         readonly VisualElement picture = Ui.Still("mission__picture"), facts = Ui.Still("mission__facts"), goals = Ui.Still("mission__goals"), bests = Ui.Still("mission__bests");
         readonly Label[] ranks, kinds;
-        readonly Label title = Ui.Text("", "title mission__title"), briefing = Ui.Text("", "text soft mission__briefing"), effect = Ui.Text("", "text soft small mission__effect"), air = Ui.Text("", "text soft small mission__effect");
+        readonly Label title = Ui.Text("", "title mission__title"), briefing = Ui.Text("", "text soft mission__briefing"), effect = Ui.Text("", "text soft small mission__effect"), task = Ui.Text("", "text small mission__task"), air = Ui.Text("", "text soft small mission__effect");
         readonly Button dailyCard;
         readonly Label dailyKind = Ui.Text("", "pick__kind"), dailyMark = Ui.Text("", "mission__rank");
         readonly PlanView plan;
@@ -59,6 +59,7 @@ namespace CalmBreach
             back.name = "zurueck";
             rail.Add(back);
 
+            var order = Row<Order>("Auftrag", "auftrag-", l => l.order, (l, v) => l.order = v);
             var level = Row<Difficulty>("Stufe", "stufe-", l => l.difficulty, (l, v) => l.difficulty = v);
             var time = Row<Daytime>("Tageszeit", "zeit-", l => l.time, (l, v) => l.time = v);
             var weather = Row<Weather>("Wetter", "wetter-", l => l.weather, (l, v) => l.weather = v);
@@ -79,8 +80,8 @@ namespace CalmBreach
 
             Add(rail);
             Add(Ui.Box("mission").Holding(picture, Ui.Box("mission__body").Holding(
-                Ui.Box("mission__text").Holding(title, briefing, goals, Ui.Still("grow"), bests, facts),
-                Ui.Box("mission__side").Holding(level, time, weather, starts, effect, air, Ui.Still("grow"), Ui.Box("row").Holding(gear, go)))));
+                Ui.Box("mission__text").Holding(title, briefing, task, goals, Ui.Still("grow"), bests, facts),
+                Ui.Box("mission__side").Holding(order, starts, level, time, weather, effect, air, Ui.Still("grow"), Ui.Box("row").Holding(gear, go)))));
         }
 
         /// <summary>Eine Zeile mit Knöpfen, einer je Wert.</summary>
@@ -133,11 +134,14 @@ namespace CalmBreach
             planButton.style.display = mission.plans.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (planOpen) plan.Show(mission, loadout.start);
             ListStarts(mission, mission.StartOf(loadout.start));
+            var order = dailyChosen ? Order.Zugriff : loadout.order;
+            task.text = Orders.Describe(order);
+            task.style.display = order == Order.Zugriff ? DisplayStyle.None : DisplayStyle.Flex;
             goals.Clear();
-            foreach (string goal in mission.goals ?? new string[0]) goals.Add(Ui.Text(goal, "mission__goal"));
+            foreach (string goal in order == Order.Evakuierung ? new string[0] : mission.goals ?? new string[0]) goals.Add(Ui.Text(goal, "mission__goal"));
             goals.style.display = goals.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             bests.Clear();
-            if (records.Of(mission.scene, arsenal.Loadout.difficulty) is Records.Best best)
+            if (records.Of(Orders.Key(mission.scene, order), arsenal.Loadout.difficulty) is Records.Best best)
             {
                 Best("Bester Rang", best.rank.ToString());
                 Best("Bestzeit", Records.Clock(best.seconds));

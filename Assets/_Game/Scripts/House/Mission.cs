@@ -42,6 +42,7 @@ namespace CalmBreach
         float nextAttack;
         bool started;
         DailyRule rule;
+        QuietGoal quiet;
 
         public Outcome Outcome { get; private set; }
         /// <summary>Der Spieler ist noch in der Luft.</summary>
@@ -92,6 +93,10 @@ namespace CalmBreach
         /// <summary>Er kommt zu Fuß von einer anderen Seite, dorthin fliegt kein Heli.</summary>
         public bool OnFoot { get; private set; }
         public int HostagesFree => hostages.Count(h => h.Free);
+        public Order Order { get; private set; }
+        /// <summary>Alle Geiseln sind draußen, und niemand hat etwas gemerkt. Dann darf im Haus stehen, wer will.</summary>
+        public bool Unnoticed => quiet != null && quiet.Done;
+        public string RecordKey => Orders.Key(info.scene, Order);
         /// <summary>Weitere Ziele, in jedem Einsatz andere.</summary>
         public Objective[] Objectives { get; private set; } = new Objective[0];
         public int HostagesLost => hostages.Count(h => !h.dummy.Alive);
@@ -127,7 +132,16 @@ namespace CalmBreach
         void Awake()
         {
             Exit = Entry = player.transform.position;
-            if (!Training) StepOff(info.StartOf(LoadoutStore.Load().start));
+            var chosen = LoadoutStore.Load();
+            if (!Training) StepOff(info.StartOf(chosen.start));
+            Order = Training || Daily.Active != null || hostages.Length == 0 ? Order.Zugriff : chosen.order;
+            if (Order == Order.Evakuierung)
+            {
+                // Hier zählen nur die Geiseln, Zusatzziele der Karte entfallen.
+                foreach (var other in FindObjectsByType<Objective>()) other.gameObject.SetActive(false);
+                quiet = gameObject.AddComponent<QuietGoal>();
+            }
+            else if (Order == Order.Stellung) gameObject.AddComponent<HoldGoal>();
             ThreatDice = Random.value;
             if (Daily.Active != null && !Training) rule = gameObject.AddComponent<DailyRule>();
             Objectives = FindObjectsByType<Objective>().OrderBy(o => o.Label).ToArray();
@@ -279,6 +293,15 @@ namespace CalmBreach
             enemies = all.ToArray();
         }
 
+        /// <summary>Jemand kommt mitten im Einsatz dazu. Platz und Runde müssen schon feststehen.</summary>
+        public void Join(Enemy extra)
+        {
+            extra.PutOnMask(Random.value < Challenge.Masks + masks);
+            extra.gameObject.SetActive(true);
+            sky.Equip(extra);
+            enemies = enemies.Append(extra).ToArray();
+        }
+
         void OnEnable() => health.Hurt += OnHurt;
         void OnDisable() => health.Hurt -= OnHurt;
 
@@ -324,7 +347,7 @@ namespace CalmBreach
             {
                 // Wer nur noch kniet und wartet, den übernehmen nach einer ruhigen Weile die Kollegen.
                 if (float.IsPositiveInfinity(calmSince)) calmSince = Time.time;
-                if (EnemiesLeft > 0)
+                if (EnemiesLeft > 0 && !Unnoticed)
                 {
                     if (Time.time < calmSince + TakeOverTime) return;
                     foreach (var enemy in enemies)
@@ -407,7 +430,7 @@ namespace CalmBreach
         }
 
         /// <summary>Niemand kämpft mehr, alle Lebenden sind frei und damit auf dem Weg nach draußen, jedes Ziel ist entschieden.</summary>
-        bool AllSettled => Fighting == 0 && hostages.All(h => h.Free || !h.dummy.Alive)
+        bool AllSettled => (Fighting == 0 || Unnoticed) && hostages.All(h => h.Free || !h.dummy.Alive)
             && Objectives.All(o => o.Done || o.Failed || o is ArrestTarget { person: { Surrendered: true } });
 
         void End(Outcome outcome)
@@ -455,6 +478,7 @@ namespace CalmBreach
         public void Alarm(Enemy source)
         {
             if (rule != null) rule.Called(source);
+            if (quiet != null) quiet.Called(source);
             foreach (var enemy in enemies)
             {
                 if (enemy == source || !enemy.Alive || !enemy.isActiveAndEnabled) continue;
