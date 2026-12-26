@@ -103,6 +103,10 @@ namespace CalmBreach
             p.Refresh += () => rate.SetEnabled(!Now.vSync);
             Note(p, () => Now.vSync ? "Jedes Bild kommt im Takt des Monitors, das läuft am ruhigsten." : "Ohne Abgleich reagiert die Maus etwas direkter, dafür kann das Bild reißen.");
             Tuned(p, nameof(GameFeelConfig.fovHip), "Sichtfeld", v => $"{v:0}°", "", 1f);
+            Number(p, "wackeln", "Kamerawackeln", 0f, 1.5f, () => Now.shake, v => Now.shake = v, 1f, OffOrPercent, 0.05f, "Bei Schüssen und Druckwellen");
+            Number(p, "kopfbewegung", "Kopfbewegung", 0f, 1.5f, () => Now.headMotion, v => Now.headMotion = v, 1f, OffOrPercent, 0.05f, "Beim Gehen und Landen. Aus hilft, wenn dir beim Spielen schwindlig wird");
+            Choice(p, "fadenkreuz", "Fadenkreuz", () => (int)Now.crosshair, i => Now.crosshair = (Crosshair)i, (int)Crosshair.Punkt, Enum.GetNames(typeof(Crosshair)));
+            Number(p, "anzeigen", "Größe der Anzeigen", 0.8f, 1.5f, () => Now.hudSize, v => Now.hudSize = v, 1f, Percent, 0.05f);
             Tuned(p, nameof(GameFeelConfig.bloodAmount), "Blut", v => v < 0.001f ? "aus" : Percent(v), "", 0.25f);
             Number(p, "helligkeit", "Helligkeit", -1f, 1f, () => Now.brightness, v => { Now.brightness = v; Screenwork.Apply(Now); }, 0f, v => v == 0f ? "normal" : $"{v * 100f:+0;-0} %", 0.05f);
         }
@@ -148,6 +152,7 @@ namespace CalmBreach
         }
 
         static string Percent(float value) => $"{value * 100f:0} %";
+        static string OffOrPercent(float value) => value < 0.001f ? "aus" : Percent(value);
 
         static VisualElement Row(Page p, string title, string tip = "")
         {

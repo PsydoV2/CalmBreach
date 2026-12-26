@@ -440,7 +440,9 @@ namespace CalmBreach
             bool reloading = gun != null && gun.Reloading || launcher != null && launcher.Reloading;
             reticle.crosshairAlpha = hidden || reloading || DoorCamera.Showing ? 0f : Mathf.Clamp01(1f - item.AimBlend * 2f) * (gun != null && gun.LaserShown ? 1f - gun.CantBlend : 1f);
             reticle.reload = reloading && !hidden ? gun != null ? gun.ReloadProgress : launcher.ReloadProgress : -1f;
+            reticle.shape = Settings.Now.crosshair;
             reticle.MarkDirtyRepaint();
+            Resize(Settings.Now.hudSize);
 
             playing.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
             gear.Refresh(dt);
@@ -462,6 +464,19 @@ namespace CalmBreach
             focusFade.Update(dt);
             healthFade.Update(dt);
             if (menuBlur != null) menuBlur.weight = Mathf.MoveTowards(menuBlur.weight, menu ? 1f : 0f, dt * 7f);
+        }
+
+        float size = 1f;
+
+        /// <summary>Die Anzeigen wachsen aus einer entsprechend kleineren Fläche, so bleibt jede an ihrem Rand und die Mitte in der Mitte.</summary>
+        void Resize(float wanted)
+        {
+            if (Mathf.Approximately(size, wanted)) return;
+            size = wanted;
+            playing.style.right = playing.style.bottom = StyleKeyword.Auto;
+            playing.style.width = playing.style.height = Length.Percent(100f / size);
+            playing.style.transformOrigin = new TransformOrigin(0f, 0f);
+            playing.style.scale = new Scale(Vector2.one * size);
         }
 
         /// <summary>Tür oder Geisel vor dem Spieler gehen dem Hinweis aufs Nachladen vor.</summary>

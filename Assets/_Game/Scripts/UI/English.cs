@@ -598,6 +598,13 @@ namespace CalmBreach
             ["Tausend Dank."] = "Many thanks.",
             ["Gehen wir."] = "Let's go.",
             ["Untertitel"] = "Subtitles",
+            ["Kamerawackeln"] = "Camera shake",
+            ["Bei Schüssen und Druckwellen"] = "From shots and blasts",
+            ["Kopfbewegung"] = "Head movement",
+            ["Beim Gehen und Landen. Aus hilft, wenn dir beim Spielen schwindlig wird"] = "When walking and landing. Turn it off if playing makes you dizzy",
+            ["Fadenkreuz"] = "Crosshair",
+            ["Punkt"] = "Dot",
+            ["Größe der Anzeigen"] = "HUD size",
             ["Groß"] = "Large",
             ["Zeigt, was Gegner und Geiseln rufen, solange man sie hören kann."] = "Shows what enemies and hostages say while you can hear them.",
 

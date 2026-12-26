@@ -6,6 +6,7 @@ using UnityEngine;
 namespace CalmBreach
 {
     public enum Quality { Niedrig, Mittel, Hoch, Höchste }
+    public enum Crosshair { Aus, Punkt, Groß, Kreuz }
 
     /// <summary>Alles, was der Spieler im Einstellungsmenü wählt.</summary>
     [Serializable]
@@ -38,6 +39,13 @@ namespace CalmBreach
         public float brightness;
         /// <summary>Untertitel: 0 = aus, 1 = normal, 2 = groß.</summary>
         public int captions = 1;
+        /// <summary>Wackeln bei Schüssen und Druckwellen, 0 = aus.</summary>
+        public float shake = 1f;
+        /// <summary>Gang, Neigung und Federn der Kamera, 0 = aus.</summary>
+        public float headMotion = 1f;
+        public Crosshair crosshair = Crosshair.Punkt;
+        /// <summary>Größe der Anzeigen im Spiel.</summary>
+        public float hudSize = 1f;
 
         public bool invertY, aimToggle, crouchHold, sneakToggle, sprintToggle, leanToggle;
         public float padSensitivity = 1f, padDeadzone = 0.12f;

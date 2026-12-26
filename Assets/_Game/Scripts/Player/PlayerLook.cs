@@ -58,8 +58,8 @@ namespace CalmBreach
         }
 
         // Die Knie fangen den Aufprall ab.
-        void OnLanded(float speed) => dip.Push(Vector3.down * (0.13f * Mathf.Clamp01(speed / 9f) * Game.I.feel.landingDip), DipFrequency);
-        void OnJumped() => dip.Push(Vector3.down * (0.03f * Game.I.feel.landingDip), DipFrequency);
+        void OnLanded(float speed) => dip.Push(Vector3.down * (0.13f * Mathf.Clamp01(speed / 9f) * Game.I.feel.landingDip * Settings.Now.headMotion), DipFrequency);
+        void OnJumped() => dip.Push(Vector3.down * (0.03f * Game.I.feel.landingDip * Settings.Now.headMotion), DipFrequency);
 
         /// <summary>Das Bild rückt weich ein Stück heran, etwa nach einem Kill.</summary>
         public void Pull(float degrees) => pull.Push(Vector3.left * degrees, PullFrequency);
@@ -151,7 +151,7 @@ namespace CalmBreach
 
             trauma = Mathf.Max(0f, trauma - feel.shakeFalloff * trauma * dt - 0.05f * dt);
             float t = Time.time * feel.shakeFrequency;
-            var shake = new Vector3(Noise(0f, t), Noise(17f, t), Noise(43f, t)) * (feel.shakeAngle * trauma);
+            var shake = new Vector3(Noise(0f, t), Noise(17f, t), Noise(43f, t)) * (feel.shakeAngle * trauma * Settings.Now.shake);
             UpdateBody(dt);
             UpdateLean(dt);
             ApplyRotation(shake);
@@ -168,11 +168,11 @@ namespace CalmBreach
             var feel = Game.I.feel;
             dip.Step(DipFrequency, 0.75f, dt);
             float side = Mathf.Clamp(motor.LocalVelocity.x / feel.walkSpeed, -1.2f, 1.2f);
-            tilt = Mathf.SmoothDamp(tilt, -side * feel.strafeTilt, ref tiltSpeed, 0.12f, Mathf.Infinity, dt + 1e-6f);
+            tilt = Mathf.SmoothDamp(tilt, -side * feel.strafeTilt * Settings.Now.headMotion, ref tiltSpeed, 0.12f, Mathf.Infinity, dt + 1e-6f);
 
             // Liegende Acht ohne Knick: tiefster Punkt genau beim Auftreten
             float phase = motor.StepPhase * Mathf.PI;
-            float weight = motor.MoveWeight * feel.headBob * Mathf.Lerp(1f, 0.25f, arsenal.AimBlend);
+            float weight = motor.MoveWeight * feel.headBob * Settings.Now.headMotion * Mathf.Lerp(1f, 0.25f, arsenal.AimBlend);
             weight *= Mathf.Lerp(1f, 1.5f, Mathf.InverseLerp(feel.walkSpeed, feel.sprintSpeed, motor.LocalVelocity.magnitude));
             bob = new Vector3(Mathf.Sin(phase) * 0.006f, -Mathf.Cos(phase * 2f) * 0.009f, 0f) * weight;
             bobRoll = Mathf.Sin(phase) * 0.12f * weight;
