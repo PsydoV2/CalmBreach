@@ -66,7 +66,7 @@ namespace CalmBreach.EditorTools
                 }
                 var jar = Empty(bar, "Bohnen", new Vector3(0.55f, 0.895f, -0.08f));
                 Part(jar, "Bohnen", MeshFactory.Cylinder(14, 0.075f, 0.075f, 0.15f), leather, Vector3.up * 0.08f);
-                Part(jar, "Glas", MeshFactory.Cylinder(14, 0.085f, 0.085f, 0.22f), Palette.Glass("Fensterglas", Palette.Hex("CFE6E8"), 0.16f), Vector3.up * 0.11f);
+                Part(jar, "Glas", MeshFactory.Cylinder(14, 0.085f, 0.085f, 0.22f), Palette.Glass("Vorratsglas", Palette.Hex("CFE6E8"), 0.05f), Vector3.up * 0.11f);
                 Part(jar, "Deckel", MeshFactory.Cylinder(14, 0.088f, 0.088f, 0.03f), wood, Vector3.up * 0.235f);
             });
             Comfort(root, "Plattenspieler", music =>
@@ -97,7 +97,9 @@ namespace CalmBreach.EditorTools
                 tank.localEulerAngles = new Vector3(0f, 90f, 0f);
                 Solid(tank, "Unterschrank", new Vector3(1.3f, 0.7f, 0.5f), new Vector3(0f, 0.35f, 0f), darkWood, 0.015f);
                 Solid(tank, "Kies", new Vector3(1.2f, 0.06f, 0.42f), new Vector3(0f, 0.74f, 0f), sand, 0.01f);
-                Solid(tank, "Wasser", new Vector3(1.22f, 0.5f, 0.44f), new Vector3(0f, 0.97f, 0f), Palette.Glass("Aquarium", Palette.Hex("7FD0D6"), 0.28f), 0.005f);
+                Solid(tank, "Wasser", new Vector3(1.22f, 0.5f, 0.44f), new Vector3(0f, 0.97f, 0f), Palette.Glass("Aquarium", Palette.Hex("7FD0D6"), 0.07f), 0.005f);
+                // Verdeckt den Heizkörper dahinter und lässt die Fische leuchten.
+                Part(tank, "Rückwand", MeshFactory.Box(new Vector3(1.22f, 0.5f, 0.015f), 0.002f), Palette.Lit("Aquarium Rückwand", Palette.Hex("1F5F6B"), 0.1f), new Vector3(0f, 0.97f, -0.228f));
                 Solid(tank, "Abdeckung", new Vector3(1.28f, 0.06f, 0.5f), new Vector3(0f, 1.25f, 0f), black, 0.01f);
                 Part(tank, "Leuchte", MeshFactory.Box(new Vector3(1.1f, 0.01f, 0.1f), 0.002f), Palette.Glow("Aquariumlicht", Palette.Hex("BFEFF0"), 1.6f), new Vector3(0f, 1.214f, 0f));
                 for (int i = 0; i < 9; i++)
