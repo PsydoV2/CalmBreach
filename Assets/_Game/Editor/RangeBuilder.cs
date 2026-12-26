@@ -188,7 +188,7 @@ namespace CalmBreach.EditorTools
             bank.glassPane = SoundBuilder.Clips("glass_pane");
             bank.musicRange = SoundBuilder.Clip("music_range");
             bank.musicMission = SoundBuilder.Clip("music_mission");
-            bank.musicMore = SoundBuilder.Clips("music_mission_");
+            bank.musicMore = new[] { "rain", "corridor", "dawn" }.Select(piece => SoundBuilder.Clip("music_mission_" + piece)).ToArray();
             bank.musicResult = SoundBuilder.Clip("music_result");
             bank.uiHover = SoundBuilder.Clip("ui_hover");
             bank.uiClick = SoundBuilder.Clip("ui_click");

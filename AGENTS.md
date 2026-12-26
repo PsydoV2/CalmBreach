@@ -87,7 +87,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 - **Karte:** `MissionInfo`, in `RangeBuilder.Scenes` eintragen, mit `FinishMission` abschließen, freier Luftraum über dem Start für den Anflug, Stromkasten außen (`BuildFuseBox`), Plätze für Schildträger und Scharfschützen, verdrahtbare Türen. Am Landepunkt darf niemand den Spieler von selbst entdecken.
 - **Startplätze:** `StartPoint` an `FinishMission` geben, auch dort darf niemand den Spieler von selbst entdecken. Der Grundriss entsteht dann von allein (`PlanBuilder`).
 - **Auftrag:** in `Orders.cs`, als `Objective` zur Laufzeit, damit er auf jeder Karte geht. Bestwerte stehen unter `Mission.RecordKey`.
-- **Musik für den Einsatz:** Stück in `MusicMixer.cs` mit Namen `music_mission_…`, es wechselt sich dann von allein ab.
+- **Musik für den Einsatz:** Stück in `MusicMixer.cs` mit Namen `music_mission_…`, dazu den Namen bei `musicMore` in `RangeBuilder.cs`. Gewechselt wird dann von allein.
 - **Kleidung:** je Karte in `OutfitBuilder.cs`, die rote Mütze bleibt überall.
 - **Möbel:** zerbrechlich über `Furniture()` und `Fracture.Mark`, Ausnahmen stehen in `Fracture.Firm`.
 - **Geräusch:** aus echten Aufnahmen mischen, Varianten mit `SaveEven` gleich laut machen, Quelle in `Aufnahmen/QUELLEN.md`. Nur CC0, Downloads vorher freigeben lassen.

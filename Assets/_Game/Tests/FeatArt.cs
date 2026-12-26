@@ -75,6 +75,7 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Erfolge()
         {
+            Directory.CreateDirectory("TestResults");
             foreach (var feat in Feats.All)
             {
                 Assert.IsTrue(Motifs.TryGetValue(feat.Id, out var draw), $"Kein Bild für {feat.Id}");

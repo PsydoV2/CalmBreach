@@ -7,6 +7,47 @@ using UnityEngine.UIElements;
 
 namespace CalmBreach.Tests
 {
+    /// <summary>Laufbahnseite und der voll eingerichtete Schießstand zum Ansehen.</summary>
+    [Category("Parcoursbilder")]
+    public sealed class CoursePictures : MenuFixture
+    {
+        [UnityTest]
+        public IEnumerator Schiessstand_und_Laufbahn()
+        {
+            var scenes = new[] { Game.HouseScene, Game.HotelScene, Game.OfficeScene, Game.WarehouseScene };
+            for (int i = 0; i < scenes.Length; i++) Records.Note(scenes[i], Difficulty.Fordernd, (Rank)(i % 3), 300f, 0.7f);
+            yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(Game.RangeScene);
+            yield return null;
+            Find();
+            Player.motor.enabled = false;
+            foreach (var (name, at, to) in new[]
+            {
+                ("schiessstand_1_wand", new Vector3(0f, 0.05f, 1.6f), new Vector3(0f, 1.7f, -4f)), ("schiessstand_2_links", new Vector3(0.6f, 0.05f, 0.6f), new Vector3(-5.6f, 0.9f, -2.2f)),
+                ("schiessstand_3_rechts", new Vector3(-0.6f, 0.05f, 0.4f), new Vector3(3.4f, 1.1f, -3.6f)), ("schiessstand_4_kaffee", new Vector3(1.4f, 0.05f, -1.6f), new Vector3(1.5f, 0.9f, -3.7f)),
+                ("schiessstand_5_platten", new Vector3(-1.4f, 0.05f, -1.8f), new Vector3(-1.3f, 0.7f, -3.7f)), ("schiessstand_6_aquarium", new Vector3(-4.2f, 0.05f, -0.8f), new Vector3(-6.4f, 1f, -0.75f)),
+                ("schiessstand_7_parcours", new Vector3(2.2f, 0.05f, 0.6f), new Vector3(2.7f, 1f, 2.1f)), ("schiessstand_8_bahn", new Vector3(0f, 0.05f, -1f), new Vector3(0.6f, 1.3f, 9f))
+            })
+            {
+                Player.transform.position = at;
+                Physics.SyncTransforms();
+                yield return new WaitForSeconds(0.15f);
+                Look.LookAt(to);
+                yield return null;
+                yield return Capture(name);
+            }
+            Career.Everything = false;
+            Career.Now.earned = 7400;
+            Career.Now.points = 950;
+            Hud.PauseOpen = true;
+            Press("laufbahn");
+            foreach (string page in new[] { "statistik", "erfolge", "einrichtung" })
+            {
+                Press("laufbahn-" + page);
+                yield return Capture("laufbahn_" + page);
+            }
+        }
+    }
+
     /// <summary>Alles, was im Schießstand mit der Laufbahn wächst, und der Parcours.</summary>
     [Category("Parcours")]
     public sealed class CourseTests : MenuFixture
@@ -22,6 +63,7 @@ namespace CalmBreach.Tests
             Player.transform.position = course.transform.position + new Vector3(0f, 0.05f, -0.9f);
             Physics.SyncTransforms();
             Look.LookAt(course.UsePoint);
+            Player.interaction.SetInput(false);
             yield return Frames(3);
             Assert.AreEqual("Halten: Parcours starten", Hud.PromptText);
             for (float end = Time.realtimeSinceStartup + 0.8f; Time.realtimeSinceStartup < end;) { Player.interaction.SetInput(true); yield return null; }

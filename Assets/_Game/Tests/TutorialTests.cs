@@ -389,14 +389,16 @@ namespace CalmBreach.Tests
             var first = Mission.enemies[0];
             first.Surrender();
             yield return Frames(3);
-            Assert.IsTrue(Tutorial.Current.Lines[0].Done);
+            Assert.IsTrue(Tutorial.Current.Lines[1].Done);
+            Assert.IsFalse(Tutorial.Current.Lines[0].Done, "gerufen hat noch niemand");
             Fell(first.dummy);
             yield return Frames(3);
             Assert.IsTrue(Tutorial.Warning, "ein Hinweis, kein Vorwurf");
-            Assert.IsFalse(Tutorial.Current.Lines[0].Done);
+            Assert.IsFalse(Tutorial.Current.Lines[1].Done);
             yield return Until(() => Mission.enemies[0] != first, 4f, "Ersatz");
             yield return Frames(3);
             Assert.IsTrue(Mission.enemies[0].Alive && Mission.enemies[0].isActiveAndEnabled);
+            Player.Callout.Call();
             Mission.enemies[0].Surrender();
             Mission.enemies[0].Arrest();
             yield return Until(() => Tutorial.Current.Title == "Übersicht", 4f, "geschafft");

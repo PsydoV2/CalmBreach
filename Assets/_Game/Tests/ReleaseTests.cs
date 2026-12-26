@@ -146,7 +146,7 @@ namespace CalmBreach.Tests
                 {
                     string text = Captions.Of(clip);
                     if (clip.name.Contains("hurt") || clip.name.Contains("death")) Assert.IsNull(text, clip.name);
-                    else StringAssert.IsMatch(tongue == Tongue.Deutsch ? "^(Gegner|Geisel): ." : "^(Enemy|Hostage): .", Language.Of(text ?? clip.name));
+                    else StringAssert.IsMatch(tongue == Tongue.Deutsch ? "^(Gegner|Geisel|Du): ." : "^(Enemy|Hostage|You): .", Language.Of(text ?? clip.name));
                 }
             }
             Assert.IsEmpty(Language.Missing);

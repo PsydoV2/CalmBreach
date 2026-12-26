@@ -82,6 +82,7 @@ namespace CalmBreach.Tests
             var image = new Texture2D(width, height, TextureFormat.RGB24, false);
             image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             RenderTexture.active = null;
+            Directory.CreateDirectory("TestResults");
             File.WriteAllBytes($"TestResults/{name}.png", image.EncodeToPNG());
             cam.targetTexture = null;
             cam.ResetProjectionMatrix();
@@ -162,6 +163,7 @@ namespace CalmBreach.Tests
             var all = image.GetPixels();
             for (int i = 0; i < all.Length; i++) if (all[i].a > 0f) all[i] = new Color(all[i].r / all[i].a, all[i].g / all[i].a, all[i].b / all[i].a, all[i].a);
             image.SetPixels(all);
+            Directory.CreateDirectory("TestResults");
             File.WriteAllBytes("TestResults/library_logo_1280.png", image.EncodeToPNG());
         }
     }
