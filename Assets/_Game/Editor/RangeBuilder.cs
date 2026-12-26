@@ -626,11 +626,14 @@ namespace CalmBreach.EditorTools
                     Part(bench, "Schublade", MeshFactory.Box(new Vector3(0.6f, 0.23f, 0.03f), 0.01f), teal, new Vector3(x * 1.1f, 0.17f + i * 0.26f, 0.33f));
                     Part(bench, "Griff", MeshFactory.Box(new Vector3(0.16f, 0.02f, 0.03f), 0.006f), brass, new Vector3(x * 1.1f, 0.2f + i * 0.26f, 0.355f));
                 }
-            Part(bench, "Matte", MeshFactory.Box(new Vector3(0.9f, 0.012f, 0.45f), 0.004f), navy, new Vector3(0f, 0.95f, 0f));
-            for (int i = 0; i < 3; i++)
+            Part(bench, "Matte", MeshFactory.Box(new Vector3(0.9f, 0.012f, 0.45f), 0.004f), navy, new Vector3(0f, 0.95f, 0.06f));
+            Armoury(bench);
+            for (int i = 0; i < 2; i++)
             {
-                Part(bench, "Munitionskiste", MeshFactory.Box(new Vector3(0.28f, 0.18f, 0.16f), 0.015f), sleeve, new Vector3(0.8f + i * 0.02f, 1.035f + i * 0.185f, -0.12f), new Vector3(0f, i * 9f, 0f));
-                Part(bench, "Verschluss", MeshFactory.Box(new Vector3(0.05f, 0.05f, 0.02f), 0.005f), brass, new Vector3(0.8f, 1.07f + i * 0.185f, -0.03f));
+                var chest = Empty(bench, "Munitionskiste", new Vector3(0.7f + i * 0.31f, 1.035f, -0.2f));
+                chest.localEulerAngles = new Vector3(0f, 4f - i * 9f, 0f);
+                Part(chest, "Kasten", MeshFactory.Box(new Vector3(0.28f, 0.18f, 0.16f), 0.015f), sleeve, Vector3.zero);
+                Part(chest, "Verschluss", MeshFactory.Box(new Vector3(0.05f, 0.05f, 0.02f), 0.005f), brass, new Vector3(0f, 0.035f, 0.085f));
             }
             Part(bench, "Becher", MeshFactory.Cylinder(10, 0.035f, 0.042f, 0.1f), coral, new Vector3(-0.62f, 0.995f, 0.1f));
             var radio = Empty(bench, "Radio", new Vector3(-1.05f, 1.06f, 0f));
@@ -665,48 +668,112 @@ namespace CalmBreach.EditorTools
             }
         }
 
+        /// <summary>Macht aus der Werkbank die Waffenwerkbank: Lochwand mit Haken für alle Waffen, Schraubstock, Putzzeug, Arbeitslampe.</summary>
+        static void Armoury(Transform bench)
+        {
+            const float wallAt = -0.36f;
+            var board = Palette.Lit("Lochwand", Palette.Hex("6E7F86"), 0.08f);
+            Solid(bench, "Lochwand", new Vector3(2.9f, 1.42f, 0.03f), new Vector3(0f, 1.69f, wallAt), board, 0.006f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Part(bench, "Rahmen hoch", MeshFactory.Box(new Vector3(0.06f, 1.5f, 0.05f), 0.008f), darkWood, new Vector3(side * 1.47f, 1.69f, wallAt));
+                Part(bench, "Rahmen quer", MeshFactory.Box(new Vector3(3f, 0.06f, 0.05f), 0.008f), darkWood, new Vector3(0f, 1.69f + side * 0.72f, wallAt));
+            }
+            for (int row = 0; row < 10; row++)
+                for (int i = 0; i < 21; i++) Part(bench, "Loch", MeshFactory.Box(new Vector3(0.012f, 0.012f, 0.002f), 0.0005f), black, new Vector3(-1.35f + i * 0.135f, 1.1f + row * 0.135f, wallAt + 0.0155f));
+
+            // Sechs lange Waffen in zwei Spalten, darunter die beiden kurzen. Die Mündung zeigt nach links.
+            var station = bench.gameObject.AddComponent<Workbench>();
+            var places = new[] { new Vector2(0.72f, 2.2f), new Vector2(-0.72f, 2.2f), new Vector2(0.72f, 1.83f), new Vector2(-0.72f, 1.83f), new Vector2(0.72f, 1.46f), new Vector2(-0.72f, 1.46f), new Vector2(0.24f, 1.2f), new Vector2(-0.24f, 1.2f) };
+            station.hooks = new Transform[places.Length];
+            for (int i = 0; i < places.Length; i++)
+            {
+                bool small = i > 5;
+                station.hooks[i] = Empty(bench, "Waffenplatz", new Vector3(places[i].x, places[i].y, wallAt + 0.03f));
+                station.hooks[i].localEulerAngles = new Vector3(0f, 90f, 0f);
+                foreach (int side in new[] { -1, 1 })
+                    Part(bench, "Haken", MeshFactory.Cylinder(6, 0.007f, 0.007f, 0.09f), brass, new Vector3(places[i].x + side * (small ? 0.05f : 0.17f), places[i].y - 0.03f, wallAt + 0.05f), new Vector3(90f, 0f, 0f));
+            }
+
+            // Schraubstock vorn rechts
+            var vice = Empty(bench, "Schraubstock", new Vector3(-0.66f, 0.945f, 0.2f));
+            Part(vice, "Fuß", MeshFactory.Box(new Vector3(0.16f, 0.05f, 0.18f), 0.01f), gun, new Vector3(0f, 0.025f, 0f));
+            Part(vice, "Backe", MeshFactory.Box(new Vector3(0.15f, 0.1f, 0.06f), 0.01f), coral, new Vector3(0f, 0.1f, -0.045f));
+            Part(vice, "Backe", MeshFactory.Box(new Vector3(0.15f, 0.1f, 0.05f), 0.01f), coral, new Vector3(0f, 0.1f, 0.055f));
+            Part(vice, "Spindel", MeshFactory.Cylinder(8, 0.013f, 0.013f, 0.12f), gunLight, new Vector3(0f, 0.085f, 0.13f), new Vector3(90f, 0f, 0f));
+            Part(vice, "Knebel", MeshFactory.Cylinder(6, 0.007f, 0.007f, 0.17f), gunLight, new Vector3(0f, 0.085f, 0.185f), new Vector3(0f, 0f, 78f));
+
+            // Auf der Matte liegt, womit man gerade arbeitet.
+            Part(bench, "Putzstock", MeshFactory.Cylinder(6, 0.004f, 0.004f, 0.62f), brass, new Vector3(0.02f, 0.962f, 0.22f), new Vector3(0f, 6f, 90f));
+            foreach (int i in new[] { 0, 1, 2 })
+            {
+                Part(bench, "Schraubendreher", MeshFactory.Cylinder(6, 0.012f, 0.014f, 0.09f), i == 1 ? teal : amber, new Vector3(0.24f + i * 0.055f, 0.968f, 0.08f), new Vector3(90f, 8f - i * 7f, 0f));
+                Part(bench, "Klinge", MeshFactory.Cylinder(6, 0.004f, 0.004f, 0.1f), gunLight, new Vector3(0.24f + i * 0.055f - 0.012f * (1 - i), 0.968f, -0.015f), new Vector3(90f, 8f - i * 7f, 0f));
+            }
+            Part(bench, "Schale", MeshFactory.Box(new Vector3(0.17f, 0.022f, 0.11f), 0.008f), gunLight, new Vector3(-0.27f, 0.966f, 0f));
+            for (int i = 0; i < 6; i++) Part(bench, "Schraube", MeshFactory.Cylinder(6, 0.007f, 0.007f, 0.012f), brass, new Vector3(-0.32f + i % 3 * 0.045f, 0.982f, -0.02f + i / 3 * 0.04f));
+            Part(bench, "Ölflasche", MeshFactory.Cylinder(8, 0.025f, 0.025f, 0.1f), coral, new Vector3(-0.12f, 1.005f, -0.08f));
+            Part(bench, "Tülle", MeshFactory.Cylinder(6, 0.012f, 0.004f, 0.05f), cream, new Vector3(-0.12f, 1.08f, -0.08f));
+            Part(bench, "Lappen", MeshFactory.Box(new Vector3(0.18f, 0.014f, 0.13f), 0.005f), cream, new Vector3(-0.3f, 0.963f, 0.17f), new Vector3(0f, 24f, 0f));
+
+            // Leuchtleiste über der Lochwand
+            Part(bench, "Leuchte", MeshFactory.Box(new Vector3(1.7f, 0.05f, 0.1f), 0.012f), black, new Vector3(0f, 2.5f, wallAt + 0.16f));
+            foreach (int side in new[] { -1, 1 }) Part(bench, "Arm", MeshFactory.Box(new Vector3(0.03f, 0.03f, 0.17f), 0.005f), black, new Vector3(side * 0.6f, 2.5f, wallAt + 0.08f));
+            Part(bench, "Leuchtband", MeshFactory.Box(new Vector3(1.6f, 0.012f, 0.06f), 0.003f), Palette.Glow("Werkbanklicht", Palette.Lamp, 1.8f), new Vector3(0f, 2.472f, wallAt + 0.16f));
+            var light = Empty(bench, "Arbeitslicht", new Vector3(0f, 2.45f, 0.35f)).gameObject.AddComponent<Light>();
+            light.transform.localEulerAngles = new Vector3(68f, 180f, 0f);
+            light.type = LightType.Spot;
+            light.spotAngle = 125f;
+            light.innerSpotAngle = 50f;
+            light.range = 3.6f;
+            light.color = Palette.Lamp;
+            light.intensity = 7f;
+            light.shadows = LightShadows.None;
+        }
+
         /// <summary>Einsatztafel gleich beim Start: Fotos der Einsatzorte, Notizen und Faden auf Kork. Die Vorderseite zeigt nach +Z.</summary>
         static void Board(Transform parent, Vector3 position, float turn)
         {
+            // Höchstens drei Fotos je Reihe. Der Kork wächst mit der Zahl der Einsätze, damit immer alle daraufpassen.
+            const float across = 0.86f, down = 0.57f, scale = 0.9f, bottom = 0.82f;
+            int count = Pictures.Length, columns = Mathf.Min(count, 3), rows = (count + columns - 1) / columns, last = count - (rows - 1) * columns;
+            bool full = last == columns; // dann bleibt neben den Fotos kein Platz für Zettel, sie hängen darunter
+            float width = Mathf.Max(2f, columns * across + 0.14f), high = rows * down + (full ? 0.36f : 0.1f), middle = bottom + high * 0.5f, top = bottom + high;
+
             var board = Empty(parent, "Einsatztafel", position);
             board.localEulerAngles = new Vector3(0f, turn, 0f);
             foreach (int side in new[] { -1, 1 })
             {
-                Solid(board, "Ständer", new Vector3(0.08f, 2.05f, 0.08f), new Vector3(side * 1.08f, 1.02f, 0f), darkWood, 0.012f);
-                Solid(board, "Standfuß", new Vector3(0.1f, 0.08f, 0.7f), new Vector3(side * 1.08f, 0.04f, 0f), darkWood, 0.015f);
+                Solid(board, "Ständer", new Vector3(0.08f, top + 0.12f, 0.08f), new Vector3(side * (width * 0.5f + 0.04f), (top + 0.12f) * 0.5f, 0f), darkWood, 0.012f);
+                Solid(board, "Standfuß", new Vector3(0.1f, 0.08f, 0.7f), new Vector3(side * (width * 0.5f + 0.04f), 0.04f, 0f), darkWood, 0.015f);
             }
             var cork = Palette.Lit("Kork", Palette.Hex("C99B62"), 0.02f);
-            Solid(board, "Kork", new Vector3(2.08f, 1.24f, 0.05f), new Vector3(0f, 1.35f, 0f), cork, 0.008f);
-            foreach (int side in new[] { -1, 1 }) Part(board, "Rahmen", MeshFactory.Box(new Vector3(2.16f, 0.07f, 0.08f), 0.012f), wood, new Vector3(0f, 1.35f + side * 0.63f, 0f));
-            Part(board, "Schild", MeshFactory.Box(new Vector3(0.9f, 0.16f, 0.03f), 0.01f), teal, new Vector3(0f, 2.07f, 0.02f));
-            Part(board, "Schildstreifen", MeshFactory.Box(new Vector3(0.62f, 0.035f, 0.01f), 0.003f), amber, new Vector3(0f, 2.07f, 0.038f));
+            Solid(board, "Kork", new Vector3(width, high, 0.05f), new Vector3(0f, middle, 0f), cork, 0.008f);
+            foreach (int side in new[] { -1, 1 }) Part(board, "Rahmen", MeshFactory.Box(new Vector3(width + 0.08f, 0.07f, 0.08f), 0.012f), wood, new Vector3(0f, middle + side * (high * 0.5f + 0.01f), 0f));
+            Part(board, "Schild", MeshFactory.Box(new Vector3(0.9f, 0.16f, 0.03f), 0.01f), teal, new Vector3(0f, top + 0.12f, 0.02f));
+            Part(board, "Schildstreifen", MeshFactory.Box(new Vector3(0.62f, 0.035f, 0.01f), 0.003f), amber, new Vector3(0f, top + 0.12f, 0.038f));
 
-            // Bis zwei Fotos hängen groß nebeneinander, danach kleiner in zwei Reihen. Ein einzelnes in der letzten Reihe hängt mittig.
-            int count = Pictures.Length;
-            bool two = count > 2;
             var pins = new Vector3[count];
             for (int i = 0; i < count; i++)
             {
-                bool alone = i == count - 1 && i % 2 == 0;
-                float side = alone ? 0f : i % 2 == 0 ? 1f : -1f, tilt = alone ? -2f : side * (i < 2 ? 3f : -2.5f);
-                var photo = Empty(board, "Foto", new Vector3(side * 0.5f, two ? 1.7f - i / 2 * 0.47f : 1.52f, 0.032f));
-                photo.localEulerAngles = new Vector3(0f, 180f, tilt);
-                photo.localScale = Vector3.one * (two ? 0.78f : 1f);
-                pins[i] = photo.localPosition + new Vector3(0f, 0.25f * photo.localScale.x, 0.018f);
+                int row = i / columns, inRow = row == rows - 1 ? last : columns, at = i % columns;
+                if (row % 2 == 1) at = inRow - 1 - at; // jede zweite Reihe läuft zurück, so bleibt der Faden kurz
+                var photo = Empty(board, "Foto", new Vector3(((inRow - 1) * 0.5f - at) * across, top - 0.05f - (row + 0.5f) * down, 0.032f));
+                photo.localEulerAngles = new Vector3(0f, 180f, new[] { 1.6f, -1.2f, 2f, -1.8f, 1.1f }[i % 5]);
+                photo.localScale = Vector3.one * scale;
+                pins[i] = photo.localPosition + new Vector3(0f, 0.25f * scale, 0.018f);
                 Part(photo, "Papier", MeshFactory.Box(new Vector3(0.88f, 0.55f, 0.008f), 0.002f), cream, Vector3.zero);
                 Quad(photo, Pictures[i], new Vector3(0f, 0.015f, -0.006f), new Vector2(0.8f, 0.45f));
                 Part(photo, "Nadel", MeshFactory.Ball(0.018f), coral, new Vector3(0f, 0.25f, -0.012f));
             }
-            var notes = new[] { amber, cream, teal, cream, coral };
-            for (int i = 0; i < 5; i++)
+            var notes = new[] { amber, cream, teal, coral };
+            float edge = (width * 0.5f + last * across * 0.5f) * 0.5f;
+            for (int i = 0; i < notes.Length; i++)
             {
-                // Bei drei Fotos ist neben dem unteren Platz, bei vieren nur darunter.
-                var at = !two ? new Vector2(-0.82f + i * 0.41f, 0.93f + i % 2 * 0.05f)
-                    : count == 3 ? new[] { new Vector2(-0.8f, 1.27f), new Vector2(-0.55f, 1.0f), new Vector2(0.82f, 1.25f), new Vector2(0.56f, 1.03f), new Vector2(-0.86f, 0.93f) }[i]
-                    : new Vector2(-0.8f + i * 0.4f, 0.865f + i % 2 * 0.02f);
+                var at = full ? new Vector2((i - 1.5f) * width / 4.6f, bottom + 0.15f + i % 2 * 0.02f) : new Vector2((i % 2 == 0 ? -1f : 1f) * edge, bottom + 0.17f + i / 2 * 0.24f);
                 var note = Empty(board, "Notiz", new Vector3(at.x, at.y, 0.03f));
                 note.localEulerAngles = new Vector3(0f, 0f, i * 23f % 11f - 5f);
-                if (two) note.localScale = new Vector3(count == 3 ? 0.9f : 0.75f, count == 3 ? 0.9f : 0.75f, 1f);
+                note.localScale = new Vector3(0.9f, 0.9f, 1f);
                 Part(note, "Zettel", MeshFactory.Box(new Vector3(0.24f, 0.2f, 0.006f), 0.002f), notes[i], Vector3.zero);
                 for (int line = 0; line < 3; line++) Part(note, "Zeile", MeshFactory.Box(new Vector3(0.16f - line * 0.03f, 0.012f, 0.004f), 0.001f), navy, new Vector3(-0.01f, 0.05f - line * 0.045f, 0.004f));
             }

@@ -42,6 +42,67 @@ namespace CalmBreach.Tests
             Assert.IsFalse(Hud.MenuOpen);
         }
 
+        [Test]
+        public void Alle_Einsaetze_passen_auf_die_Tafel()
+        {
+            var board = Object.FindAnyObjectByType<MissionBoard>().transform;
+            var parts = board.GetComponentsInChildren<MeshRenderer>();
+            Rect Area(MeshRenderer part)
+            {
+                var shape = part.GetComponent<MeshFilter>().sharedMesh.bounds;
+                var min = Vector2.one * 100f;
+                var max = -min;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = shape.center + Vector3.Scale(shape.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+                    Vector2 at = board.InverseTransformPoint(part.transform.TransformPoint(corner));
+                    min = Vector2.Min(min, at);
+                    max = Vector2.Max(max, at);
+                }
+                return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+            var cork = Area(parts.Single(p => p.sharedMaterial.name == "Kork"));
+            var photos = parts.Where(p => p.sharedMaterial.name.StartsWith("Foto ")).Select(Area).ToArray();
+            Assert.AreEqual(Game.I.missions.Length, photos.Length, "ein Foto je Einsatz");
+            for (int i = 0; i < photos.Length; i++)
+            {
+                Assert.IsTrue(photos[i].xMin > cork.xMin && photos[i].xMax < cork.xMax && photos[i].yMin > cork.yMin && photos[i].yMax < cork.yMax, $"Foto {i} {photos[i]} hängt auf dem Kork {cork}");
+                for (int j = 0; j < i; j++) Assert.IsFalse(photos[i].Overlaps(photos[j]), $"Foto {i} verdeckt {j}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator An_der_Werkbank_oeffnet_sich_die_Ausruestung_und_die_uebrigen_Waffen_haengen_an_der_Wand()
+        {
+            var bench = Object.FindAnyObjectByType<Workbench>();
+            var guns = Arsenal.primaries.Concat(Arsenal.secondaries).ToArray();
+            Assert.AreEqual(guns.Length, bench.hooks.Length, "ein Haken je Waffe");
+            var front = bench.transform.position + bench.transform.forward * 1.3f;
+            Player.motor.enabled = false;
+            Player.transform.position = new Vector3(front.x, 0.05f, front.z);
+            Physics.SyncTransforms();
+            Look.LookAt(bench.transform.position + Vector3.up * 1.7f);
+            yield return null;
+            Player.interaction.SetInput(false);
+            Assert.AreSame(bench, Player.interaction.Station);
+            Assert.AreEqual("Ausrüstung anpassen", Player.interaction.Hint);
+            Player.interaction.SetInput(true);
+            yield return null;
+            Player.interaction.SetInput(false);
+            Assert.IsTrue(Hud.LoadoutOpen);
+
+            void Check() => CollectionAssert.AreEquivalent(guns.Where(g => g != Arsenal.primary && g != Arsenal.secondary).Select(g => g.data.name), bench.Hanging);
+            Check();
+            string before = Arsenal.primary.data.name;
+            Press("waffe-" + Arsenal.primaries.First(g => g != Arsenal.primary).data.name);
+            yield return null;
+            Check();
+            CollectionAssert.Contains(bench.Hanging, before, "die abgelegte Waffe hängt wieder dort");
+            Hud.LoadoutOpen = false;
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.IsFalse(Hud.MenuOpen);
+        }
+
         [UnityTest]
         public IEnumerator Tafel_oeffnet_die_Auswahl_und_der_Einsatz_startet()
         {
@@ -53,7 +114,7 @@ namespace CalmBreach.Tests
             Look.LookAt(board.transform.position + Vector3.up * 1.4f);
             yield return null;
             Player.interaction.SetInput(false);
-            Assert.AreSame(board, Player.interaction.Board);
+            Assert.AreSame(board, Player.interaction.Station);
             Assert.AreEqual("Einsatz wählen", Player.interaction.Hint);
             Player.interaction.SetInput(true);
             yield return null;

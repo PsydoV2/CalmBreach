@@ -2,11 +2,11 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Die Taste F: Tür leise öffnen, gehalten eintreten, Geiseln befreien und anderes benutzen (Usable), Einsatztafel lesen. Ohne etwas in Reichweite stößt der Schild zu.</summary>
+    /// <summary>Die Taste F: Tür leise öffnen, gehalten eintreten, Geiseln befreien und anderes benutzen (Usable), Einsatztafel lesen, an die Werkbank gehen. Ohne etwas in Reichweite stößt der Schild zu.</summary>
     public sealed class Interaction : MonoBehaviour
     {
         const float Reach = 2f;
-        const float BoardReach = 3f;
+        const float StationReach = 3f;
         const float HoldToKick = 0.24f;
         const float KickAt = 0.11f;
         const float KickTime = 0.42f;
@@ -20,7 +20,7 @@ namespace CalmBreach
 
         Door door;
         Usable thing;
-        MissionBoard board;
+        Station station;
         Door kicked;
         Vector3 touched;
         bool wasHeld;
@@ -32,10 +32,11 @@ namespace CalmBreach
         /// <summary>Geisel, Beweis und Ähnliches, das gerade in Reichweite ist.</summary>
         public Usable Thing => thing;
         public Hostage Hostage => thing as Hostage;
-        public MissionBoard Board => board;
+        /// <summary>Einsatztafel oder Werkbank, vor der man gerade steht.</summary>
+        public Station Station => station;
         /// <summary>Fortschritt beim Halten, sonst 0.</summary>
         public float Progress => thing != null ? thing.Progress : 0f;
-        public string Hint => thing != null ? thing.UseHint : board != null ? "Einsatz wählen" : door == null ? null : door.Open ? "Tür schließen" : "Tür öffnen, halten: eintreten";
+        public string Hint => thing != null ? thing.UseHint : station != null ? station.UseHint : door == null ? null : door.Open ? "Tür schließen" : "Tür öffnen, halten: eintreten";
 
         void Awake() => leg.gameObject.SetActive(false);
 
@@ -47,12 +48,12 @@ namespace CalmBreach
             {
                 heldFor = 0f;
                 spent = false;
-                if (board != null)
+                if (station != null)
                 {
                     spent = true;
                     arsenal.hands.Touch(touched, 0.2f);
                     Ui.Sound(s => s.uiTab);
-                    Game.I.hud.MissionsOpen = true;
+                    station.Open();
                 }
                 else if (thing == null && door == null)
                 {
@@ -103,10 +104,10 @@ namespace CalmBreach
             }
 
             door = null;
-            board = null;
-            if (thing != null || !Physics.Raycast(eye.position, eye.forward, out var hit, BoardReach, Mask, QueryTriggerInteraction.Ignore)) return;
+            station = null;
+            if (thing != null || !Physics.Raycast(eye.position, eye.forward, out var hit, StationReach, Mask, QueryTriggerInteraction.Ignore)) return;
             touched = hit.point;
-            board = hit.collider.GetComponentInParent<MissionBoard>();
+            station = hit.collider.GetComponentInParent<Station>();
             if (hit.distance > Reach) return;
             var found = hit.collider.GetComponentInParent<Door>();
             if (found != null && !found.Breached) door = found;

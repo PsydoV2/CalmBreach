@@ -57,12 +57,12 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 | Geändert | Gruppen |
 |---|---|
 | Irgendetwas | `Bereit`, `Verhalten` |
-| Texte, Menüs, HUD | `Sprache`, `Menue`, `Uebersicht`, Bilder: `Menuebilder`, `Sprachbilder` |
+| Texte, Menüs, HUD | `Sprache`, `Menue`, `Uebersicht`, `Ueberlagerung` bis `Ueberlagerung4`, Bilder: `Menuebilder`, `Sprachbilder`, `Breitbilder` |
 | Waffen, Rückstoß, Anbauteile | `Rueckstoss`, `Rueckstoss2`, `Kammer`, `Schwer`, `Animation`, Bilder: `Rueckstossbilder` |
 | Handbewegungen, Animation | `Animation`, Bilder: `Animationsbilder` bis `Animationsbilder4` |
 | Bewegung, Flüssigkeit | `Fluss`, `Klettern`, `Verhalten` |
 | Aufträge, Startplätze, Rückweg, Zwischenstand | `Auftrag`, `Auftrag2`, `Start` bis `Start3`, `Rueckweg`, `Rueckweg2`, `Ablauf` |
-| Parcours, Einrichtung, Erinnerungswand | `Parcours`, `Laufbahn`, Bilder: `Parcoursbilder` |
+| Parcours, Einrichtung, Erinnerungswand, Einsatztafel, Werkbank | `Parcours`, `Laufbahn`, `Hotel`, Bilder: `Parcoursbilder` |
 | Gegner | `Gegner` bis `Gegner3`, `Wache`, `Deckung`, `Gefecht` bis `Gefecht5`, `Rollen`, `Aufgeben` |
 | Geiseln und Wege | `Leute`, `Geleit`, `Geleit2` |
 | Granaten, Gas, Werfer, Geräte | `Geraet`, `Geraet2`, `Werfer`, `Gas`, `Fallen` |
@@ -74,6 +74,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 | Tutorial, Laufbahn, Erfolge | `Tutorial`, `Laufbahn`, `Bereit` |
 
 - Die Gruppen mit „bilder“ prüfen kaum etwas, sie legen PNGs ab. **Ansehen**, bevor etwas Sichtbares als fertig gilt.
+- Die Projektleitung spielt in 3440×1440. Oberflächen deshalb nicht nur in 16:9 ansehen: `Ueberlagerung` misst 21:9, 16:9, 16:10 und 4:3, `Breitbilder` legt Bilder in 21:9 ab. Schmalere Bildschirme als 16:9 bekommen in Ausrüstung und Einsatzauswahl die Klasse `slim`.
 - Gegner handeln mit Zufall, und unter voller Last kippen zeitabhängige Tests. Einen roten Lauf dreimal wiederholen: einmal rot ist Zufall, mehrmals rot ist ein Fehler. Grenzwerte nicht lockern, nur damit es grün wird.
 - Tests schreiben in eigene Speicherdateien, die Spielstände bleiben unberührt. Neue Speicherdateien in `RangeFixture.Load` genauso umleiten.
 - Klang, Stimmen und Spielgefühl lassen sich messen, aber nicht beurteilen. Offen sagen, dass die Projektleitung es selbst hören oder spielen muss.
@@ -84,7 +85,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 - **Waffe, Anbauteil, Tarnung:** eigene Rückstoßwerte (`WeaponData`, `AttachmentData`), Preis in `Career.cs`, falls es freigeschaltet werden soll. Ohne Preis hat es jeder.
 - **Mechanik:** ein Schritt im Tutorial (`Tutorial.Steps.cs`). Er gilt erst, wenn der Spieler es wirklich getan hat.
 - **Taste:** in `Keys.cs`, dann ist sie von selbst umbelegbar. Spielcode fragt Eingaben über `GameInput` ab, nie direkt bei Tastatur oder Maus.
-- **Ziel:** von `Objective` ableiten, mit `Task`, `Remaining` und `Detail` für die Übersicht. Benutzbares von `Usable`.
+- **Ziel:** von `Objective` ableiten, mit `Task`, `Remaining` und `Detail` für die Übersicht. Benutzbares von `Usable`, was im Schießstand ein Menü öffnet, von `Station` (Einsatztafel, Werkbank).
 - **Karte:** `MissionInfo`, in `RangeBuilder.Scenes` eintragen, mit `FinishMission` abschließen, freier Luftraum über dem Start für den Anflug, Stromkasten außen (`BuildFuseBox`), Plätze für Schildträger und Scharfschützen, verdrahtbare Türen. Am Landepunkt darf niemand den Spieler von selbst entdecken.
 - **Startplätze:** `StartPoint` an `FinishMission` geben, auch dort darf niemand den Spieler von selbst entdecken. Der Grundriss entsteht dann von allein (`PlanBuilder`).
 - **Auftrag:** in `Orders.cs`, als `Objective` zur Laufzeit, damit er auf jeder Karte geht. Bestwerte stehen unter `Mission.RecordKey`.

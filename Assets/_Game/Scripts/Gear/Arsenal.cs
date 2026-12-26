@@ -21,6 +21,9 @@ namespace CalmBreach
         public Outfit outfit;
         public HandMotion hands;
 
+        /// <summary>Die Ausrüstung wurde gerade übernommen.</summary>
+        public static event System.Action<Arsenal> Changed;
+
         Weapon picked, pickedSecond;
         int slot;
         HeldItem shown;
@@ -75,6 +78,7 @@ namespace CalmBreach
             Game.I.sound.KeenEars = loadout.helmet == Helmet.Gehörschutz;
             Refill();
             if (inspected == null) Swap();
+            Changed?.Invoke(this);
         }
 
         public void Refill()

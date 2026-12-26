@@ -82,7 +82,7 @@ namespace CalmBreach.Tests
             foreach (string sentence in new[]
             {
                 "Halten: Laptop sichern", "Halten: Akten sichern", "Halten: Festplatte sichern", "Halten: Draht 2 von 3", "Halten: Bombe entschärfen", "Halten: Strom abschalten", "Halten: Strom einschalten",
-                "Halten: Festnehmen", "Halten: Geisel befreien", "Komm mit", "Warte hier", "Halten: Draht durchtrennen", "Tür schließen", "Tür öffnen, halten: eintreten", "Einsatz wählen", "Nachladen", "Andere Munition",
+                "Halten: Festnehmen", "Halten: Geisel befreien", "Komm mit", "Warte hier", "Halten: Draht durchtrennen", "Tür schließen", "Tür öffnen, halten: eintreten", "Einsatz wählen", "Ausrüstung anpassen", "Nachladen", "Andere Munition",
                 "Erst zurücktreten", "Zünden", "Halten: Ladung anbringen", "Splitter", "Blend", "Tränengas", "2 auf dem Weg nach draußen, 1 verloren", "von 30, 2 festzunehmen", "noch 4:12", "gibt auf", "verfehlt", "nicht mehr zu schaffen",
                 "„Ducken“ liegt jetzt auf Leertaste.", "Getauscht: „Hinlegen“ liegt jetzt auf Strg.", "Reicht für: Großes Zielfernrohr", "Neue Bestzeit, bisher 4:12"
             }) Language.Of(sentence);

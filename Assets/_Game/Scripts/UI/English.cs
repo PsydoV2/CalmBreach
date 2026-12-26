@@ -9,6 +9,7 @@ namespace CalmBreach
         {
             // --- Anzeigen im Spiel -------------------------------------------------------
             ["Einsatz wählen"] = "Choose mission",
+            ["Ausrüstung anpassen"] = "Adjust loadout",
             ["Steuerung"] = "Controls",
             ["Nachtsicht"] = "Night vision",
             ["Nachladen"] = "Reload",
@@ -225,7 +226,7 @@ namespace CalmBreach
             ["Gasmaske"] = "Gas mask",
             ["Fokus"] = "Focus",
             ["Türen und Menschen"] = "Doors and people",
-            ["Tür öffnen, Tafel lesen"] = "Open door, read board",
+            ["Tür öffnen, Tafel, Werkbank"] = "Open door, board, workbench",
             ["Halten: eintreten, befreien"] = "Hold: kick in, free",
             ["Halten: Türkamera"] = "Hold: door camera",
             ["Halten: hinlegen"] = "Hold: go prone",

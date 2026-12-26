@@ -35,6 +35,15 @@ namespace CalmBreach.Tests
                 yield return null;
                 yield return Capture(name);
             }
+            foreach (var (name, at, to) in new[] { ("werkbank_1", new Vector3(5.2f, 0.05f, -1.1f), new Vector3(5.2f, 1.6f, -3.7f)), ("werkbank_2_nah", new Vector3(5.4f, 0.05f, -2.4f), new Vector3(5f, 1.3f, -3.6f)), ("tafel", new Vector3(-2.4f, 0.05f, 1.55f), new Vector3(-3.7f, 1.45f, 3.3f)) })
+            {
+                Player.transform.position = at;
+                Physics.SyncTransforms();
+                yield return new WaitForSeconds(0.15f);
+                Look.LookAt(to);
+                yield return null;
+                yield return Capture("schiessstand_" + name, 2150, Height);
+            }
             Career.Everything = false;
             Career.Now.earned = 7400;
             Career.Now.points = 950;
