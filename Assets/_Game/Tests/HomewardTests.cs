@@ -29,6 +29,7 @@ namespace CalmBreach.Tests
             yield return new WaitForSeconds(0.3f);
             Settle();
             yield return Until(() => Mission.Homeward, 1f, "Heimweg");
+            yield return Until(() => Hud.Told != null, 0.5f, "Hinweis blendet ein");
             Assert.AreEqual("Alles erledigt. Zurück zum Fahrzeug.", Hud.Told);
             float clock = Mission.Seconds;
             yield return new WaitForSeconds(2.5f);

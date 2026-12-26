@@ -76,6 +76,7 @@ namespace CalmBreach.Tests
             foreach (var dummy in course.groups.SelectMany(g => g.members)) Down(dummy);
             yield return Frames(3);
             Assert.IsFalse(course.Running);
+            yield return Until(() => Hud.Told != null, 0.5f, "Hinweis blendet ein");
             float best = Tally.File.Load().course;
             Assert.That(best, Is.InRange(1f, 10f));
             StringAssert.Contains("Neue Bestzeit", Hud.Told);

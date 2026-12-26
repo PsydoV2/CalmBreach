@@ -62,7 +62,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 | Handbewegungen, Animation | `Animation`, Bilder: `Animationsbilder` bis `Animationsbilder4` |
 | Bewegung, Flüssigkeit | `Fluss`, `Klettern`, `Verhalten` |
 | Aufträge, Startplätze, Rückweg, Zwischenstand | `Auftrag`, `Auftrag2`, `Start` bis `Start3`, `Rueckweg`, `Rueckweg2`, `Ablauf` |
-| Parcours, Einrichtung, Erinnerungswand | `Parcours`, `Laufbahn` |
+| Parcours, Einrichtung, Erinnerungswand | `Parcours`, `Laufbahn`, Bilder: `Parcoursbilder` |
 | Gegner | `Gegner` bis `Gegner3`, `Wache`, `Deckung`, `Gefecht` bis `Gefecht5`, `Rollen`, `Aufgeben` |
 | Geiseln und Wege | `Leute`, `Geleit`, `Geleit2` |
 | Granaten, Gas, Werfer, Geräte | `Geraet`, `Geraet2`, `Werfer`, `Gas`, `Fallen` |
@@ -70,6 +70,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 | Zerstörung, Körper, Blut | `Zerstoerung` bis `Zerstoerung3`, `Ragdoll`, `Blut`, `Trefferwirkung` |
 | Karten | `Haus`, `Hotel`, `Buero`, `Lager`, `Institut` bis `Institut3`, `Einsatz`, dazu `Geleit` und die passenden Bilder |
 | Klang, Stimmen, Musik | `Klang`, `Stimmen` |
+| Kleidung der Gegner | `Kleidung` (legt auch Bilder ab) |
 | Tutorial, Laufbahn, Erfolge | `Tutorial`, `Laufbahn`, `Bereit` |
 
 - Die Gruppen mit „bilder“ prüfen kaum etwas, sie legen PNGs ab. **Ansehen**, bevor etwas Sichtbares als fertig gilt.
