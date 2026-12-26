@@ -92,7 +92,7 @@ namespace CalmBreach
             }
             float scale = Mathf.Min(1f, room / Mathf.Max(0.01f, bounds.size.z));
             model.transform.localScale = Vector3.one * scale;
-            model.transform.localPosition = -scale * new Vector3(bounds.max.x, bounds.center.y, bounds.center.z);
+            model.transform.localPosition = -scale * new Vector3(bounds.max.x, 0f, bounds.center.z); // der Lauf liegt auf den Haken, nicht die Mitte samt Magazin
             return model;
         }
 

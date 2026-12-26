@@ -641,7 +641,7 @@ namespace CalmBreach.EditorTools
             Part(radio, "Lautsprecher", MeshFactory.Cylinder(12, 0.075f, 0.075f, 0.01f), sand, new Vector3(-0.08f, 0f, 0.068f), new Vector3(90f, 0f, 0f));
             Part(radio, "Skala", MeshFactory.Box(new Vector3(0.12f, 0.05f, 0.01f), 0.003f), Palette.Glow("Skala", Palette.Amber, 1f), new Vector3(0.09f, 0.05f, 0.068f));
             foreach (float x in new[] { 0.055f, 0.125f }) Part(radio, "Knopf", MeshFactory.Cylinder(10, 0.018f, 0.018f, 0.02f), brass, new Vector3(x, -0.04f, 0.072f), new Vector3(90f, 0f, 0f));
-            Part(radio, "Antenne", MeshFactory.Cylinder(6, 0.004f, 0.003f, 0.4f), gunLight, new Vector3(0.18f, 0.26f, -0.02f), new Vector3(0f, 0f, -22f));
+            Part(radio, "Antenne", MeshFactory.Cylinder(6, 0.004f, 0.003f, 0.22f), gunLight, new Vector3(0.18f, 0.2f, -0.02f), new Vector3(0f, 0f, -22f));
 
             var chair = Empty(props, "Sessel", new Vector3(-5.2f, 0f, -2.6f));
             chair.localEulerAngles = new Vector3(0f, 38f, 0f);
@@ -720,12 +720,12 @@ namespace CalmBreach.EditorTools
             Part(bench, "Leuchte", MeshFactory.Box(new Vector3(1.7f, 0.05f, 0.1f), 0.012f), black, new Vector3(0f, 2.5f, wallAt + 0.16f));
             foreach (int side in new[] { -1, 1 }) Part(bench, "Arm", MeshFactory.Box(new Vector3(0.03f, 0.03f, 0.17f), 0.005f), black, new Vector3(side * 0.6f, 2.5f, wallAt + 0.08f));
             Part(bench, "Leuchtband", MeshFactory.Box(new Vector3(1.6f, 0.012f, 0.06f), 0.003f), Palette.Glow("Werkbanklicht", Palette.Lamp, 1.8f), new Vector3(0f, 2.472f, wallAt + 0.16f));
-            var light = Empty(bench, "Arbeitslicht", new Vector3(0f, 2.45f, 0.35f)).gameObject.AddComponent<Light>();
-            light.transform.localEulerAngles = new Vector3(68f, 180f, 0f);
+            var light = Empty(bench, "Arbeitslicht", new Vector3(0f, 2.55f, 1.05f)).gameObject.AddComponent<Light>();
+            light.transform.localEulerAngles = new Vector3(40f, 180f, 0f);
             light.type = LightType.Spot;
-            light.spotAngle = 125f;
-            light.innerSpotAngle = 50f;
-            light.range = 3.6f;
+            light.spotAngle = 130f;
+            light.innerSpotAngle = 10f;
+            light.range = 4.5f;
             light.color = Palette.Lamp;
             light.intensity = 7f;
             light.shadows = LightShadows.None;
