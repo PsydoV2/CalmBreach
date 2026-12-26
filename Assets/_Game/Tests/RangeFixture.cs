@@ -39,6 +39,7 @@ namespace CalmBreach.Tests
             Career.File.Name = $"laufbahn-test-{run}.json";
             Tutorial.File.Name = $"tutorial-test-{run}.json";
             Feats.File.Name = $"erfolge-test-{run}.json";
+            Tally.File.Name = $"statistik-test-{run}.json";
             Feats.File.Delete();
             Feats.Forget();
             LoadoutStore.Delete();
@@ -104,6 +105,8 @@ namespace CalmBreach.Tests
             Language.Standard = null;
             Tutorial.File.Delete();
             Tutorial.File.Name = Tutorial.File.Standard;
+            Tally.File.Delete();
+            Tally.File.Name = Tally.File.Standard;
         }
 
         protected static Hitbox Bone(TargetDummy dummy, string name) => dummy.bones.First(b => b.name == name);

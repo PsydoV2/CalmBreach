@@ -601,6 +601,7 @@ namespace CalmBreach
         {
             if (Training || left || Outcome != Outcome.Offen) return;
             if (WorthNow > 0) Career.Credit(this, Rank.Solide, false);
+            Tally.Note(this);
             left = true;
         }
 

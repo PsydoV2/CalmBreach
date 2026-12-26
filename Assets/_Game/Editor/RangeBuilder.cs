@@ -41,6 +41,7 @@ namespace CalmBreach.EditorTools
             var dummy = BuildDummyPrefab();
             var groups = PlaceTargets(dummy);
             PlaceProps();
+            BuildExtras(groups);
 
             var player = BuildPlayer();
             BuildGame(feel, sounds, player, groups);

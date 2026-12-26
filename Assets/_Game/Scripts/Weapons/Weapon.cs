@@ -237,6 +237,7 @@ namespace CalmBreach
             game.ReportHit(best);
             game.Noise(eye.position, Stats.suppressed ? 11f : 30f);
             if (game.mission != null) game.mission.CountShot(best);
+            else if (Course.Current != null) Course.Current.CountShot(best);
 
             Recoil();
             float weight = Mathf.Clamp(Stats.kick * data.kickFactor, 0.5f, 2f);

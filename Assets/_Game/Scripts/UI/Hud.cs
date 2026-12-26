@@ -50,6 +50,9 @@ namespace CalmBreach
         PauseMenu pause;
         SettingsMenu settings;
         AboutScreen about;
+        CareerScreen career;
+        Label course;
+        Fader courseFade;
         MissionMenu missions;
         MenuFocus menuFocus;
         VisualElement arrival;
@@ -131,10 +134,30 @@ namespace CalmBreach
             }
         }
 
+        /// <summary>Laufbahn, Erfolge und Einrichtung, erreichbar aus der Pause auf dem Schießstand.</summary>
+        public bool CareerOpen
+        {
+            get => Ui.IsOpen(career);
+            set
+            {
+                if (value == CareerOpen) return;
+                if (value) career.Open();
+                Ui.Open(career, value);
+                PauseOpen = !value;
+            }
+        }
+
+        /// <summary>Die Uhr des Parcours, nur solange er läuft.</summary>
+        public void ShowClock(string text)
+        {
+            if (course.text != text) course.text = text;
+            courseFade.Show(0.4f);
+        }
+
         /// <summary>Was das Gamepad oder die Pfeiltasten im Menü gerade gewählt haben.</summary>
         public VisualElement Focused => menuFocus.At;
 
-        public void Navigate(GameInput input) => menuFocus.Update(ResultOpen ? result : AboutOpen ? about : SettingsOpen ? settings : PauseOpen ? pause : LoadoutOpen ? loadout : MissionsOpen ? missions : null, input, Typing, Time.unscaledDeltaTime);
+        public void Navigate(GameInput input) => menuFocus.Update(ResultOpen ? result : AboutOpen ? about : CareerOpen ? career : SettingsOpen ? settings : PauseOpen ? pause : LoadoutOpen ? loadout : MissionsOpen ? missions : null, input, Typing, Time.unscaledDeltaTime);
 
         public bool LoadoutOpen
         {
@@ -166,7 +189,7 @@ namespace CalmBreach
         /// <summary>Im Namensfeld eines Speicherplatzes wird getippt.</summary>
         public bool Typing => LoadoutOpen && loadout.Typing;
         public bool ResultOpen => Ui.IsOpen(result);
-        public bool MenuOpen => PauseOpen || SettingsOpen || AboutOpen || LoadoutOpen || MissionsOpen || ResultOpen;
+        public bool MenuOpen => PauseOpen || SettingsOpen || AboutOpen || CareerOpen || LoadoutOpen || MissionsOpen || ResultOpen;
         public string PromptText => prompt.ClassListContains("prompt--on") ? promptText.text : null;
         public int ThreatArcs => threats.Arcs;
         public GearStrip Gear => gear;
@@ -219,6 +242,8 @@ namespace CalmBreach
             for (int i = 0; i < objectives.Length; i++) goals.Add(Ui.Still("goals__line").Holding(objectives[i] = Ui.Text("", "goals__count"), Ui.Text(Game.I.mission.Objectives[i].Label, "text soft")));
             notice = Ui.Text("", "text notice");
             noticeFade = new Fader(notice, 0.1f);
+            course = Ui.Text("", "course");
+            courseFade = new Fader(course, 0.15f);
             tipsFade = new Fader(tips, 0.2f);
             goalsFade = new Fader(goals, 0.12f);
             focusFade = new Fader(focus);
@@ -227,7 +252,7 @@ namespace CalmBreach
             edge = Ui.Still("screen");
             edge.style.backgroundImage = EdgeTexture();
             spatter = new VisorSpatter { color = bloodColor };
-            playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt, notice);
+            playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt, notice, course);
             playing.Add(Captions = new Captions());
             overview = onMission ? new Overview(Game.I.mission) : null;
             if (onMission) playing.Add(overview);
@@ -246,10 +271,11 @@ namespace CalmBreach
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             about = new AboutScreen(() => AboutOpen = false);
+            career = new CareerScreen(() => CareerOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
-            root.Holding(edge, spatter, mask, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, about, result);
+            root.Holding(edge, spatter, mask, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, about, career, result);
             curtain = new Curtain();
-            foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, about, result }) Ui.Open(screen, false);
+            foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, about, career, result }) Ui.Open(screen, false);
             if (Reports.Pending && !onMission && Tutorial.Seen) AboutOpen = true;
             menuFocus = new MenuFocus(root);
             root.Add(curtain);
@@ -356,7 +382,7 @@ namespace CalmBreach
             if (mission == null) return new[]
             {
                 resume, gear, options, new PauseMenu.Entry("zuruecksetzen", "Schießstand zurücksetzen", Reset, s => s.uiConfirm),
-                new PauseMenu.Entry("andere-karte", "Einsätze", () => Switch(() => MissionsOpen = true), s => s.uiTab), new PauseMenu.Entry("tutorial", "Tutorial", Tutorial.Play, s => s.uiTab),
+                new PauseMenu.Entry("andere-karte", "Einsätze", () => Switch(() => MissionsOpen = true), s => s.uiTab), new PauseMenu.Entry("laufbahn", "Laufbahn", () => Switch(() => CareerOpen = true), s => s.uiTab), new PauseMenu.Entry("tutorial", "Tutorial", Tutorial.Play, s => s.uiTab),
                 new PauseMenu.Entry("ueber", "Über das Spiel", () => Switch(() => AboutOpen = true), s => s.uiTab), quit
             };
             if (mission.Training) return new[]
@@ -418,6 +444,7 @@ namespace CalmBreach
             Passage.Open();
             curtain.Refresh();
             noticeFade.Update(dt);
+            courseFade.Update(dt);
             arrival.EnableInClassList("arrival--on", arriving && !MenuOpen);
 
             markerClock += dt / (feel.hitmarkerTime * (markerKill ? 1.8f : 1f));

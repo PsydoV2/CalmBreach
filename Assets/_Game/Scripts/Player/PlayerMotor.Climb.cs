@@ -20,6 +20,9 @@ namespace CalmBreach
         float climbCheck;
         bool climbable;
 
+        /// <summary>Wie oft der Spieler schon über etwas geklettert ist.</summary>
+        public int Climbs { get; private set; }
+
         /// <summary>Unterwegs über ein Hindernis: Waffe unten, keine Schritte.</summary>
         public bool Climbing => climbClock < 1f;
 
@@ -109,6 +112,7 @@ namespace CalmBreach
             if (Climbing || !body.isGrounded || !FindClimb(out climbTo, out climbTop)) return false;
             climbFrom = transform.position;
             climbStance = Stance;
+            Climbs++;
             Stance = Stance.Geduckt;
             climbClock = 0f;
             var flat = climbTo - climbFrom;

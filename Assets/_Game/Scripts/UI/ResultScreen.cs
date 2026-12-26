@@ -46,7 +46,9 @@ namespace CalmBreach
             if (mission.Returns > 0) good = Mathf.Min(good, 1);
             var earned = good == 3 ? Rank.Meisterhaft : good == 2 ? Rank.Souverän : Rank.Solide;
             var gain = done ? Records.Note(mission.info.scene, mission.Level, earned, mission.Seconds, mission.Shots == 0 ? -1f : mission.Accuracy) : default;
+            int grade = Career.GradeAt(Career.Now.earned);
             var (worth, bonus) = Career.Credit(mission, earned, gain.First);
+            Tally.Note(mission);
             rank.text = !done ? "Durchatmen" : gain.Rank ? $"{earned}, dein bester Rang bisher" : earned.ToString();
             remark.text = !done ? "Nichts verloren. Der nächste Versuch beginnt sofort."
                 : all == 0 ? good == 3 ? "Ruhig vorgegangen, sauber geschossen." : "Alles gesichert. Mit dem Fokus wird es noch ruhiger."
@@ -76,6 +78,8 @@ namespace CalmBreach
             Line("Dauer", Records.Clock(mission.Seconds), gain.Time ? $"Neue Bestzeit, bisher {Records.Clock(gain.OldSeconds)}" : "");
             if (bonus > 0) Line("Täglicher Einsatz", $"+{bonus}", "Regel gehalten");
             Line("Punkte", $"+{worth}", Career.Reachable is string next ? $"Reicht für: {next}" : "");
+            int now = Career.GradeAt(Career.Now.earned);
+            if (now > grade) Line("Neuer Dienstgrad", Career.Grades[now].name);
             Line("Zum Ausgeben", Career.Write(Career.Now.points));
             var feats = Feats.Check(mission, earned);
             if (feats.Count == 1) Line("Neuer Erfolg", feats[0].Name);

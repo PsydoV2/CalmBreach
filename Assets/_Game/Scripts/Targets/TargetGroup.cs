@@ -9,6 +9,12 @@ namespace CalmBreach
         public TargetDummy[] members;
         [Min(0.5f)] public float standUpDelay = 6f;
 
+        /// <summary>Während des Parcours bleibt liegen, wer liegt.</summary>
+        public static bool Held;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Forget() => Held = false;
+
         float standUpAt = float.PositiveInfinity;
 
         public int AliveCount => members.Count(m => m.Alive);
@@ -30,7 +36,7 @@ namespace CalmBreach
 
         void Update()
         {
-            if (Time.time >= standUpAt) ResetAll();
+            if (Time.time >= standUpAt && !Held) ResetAll();
         }
 
         public void ResetAll()

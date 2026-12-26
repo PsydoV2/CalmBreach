@@ -87,7 +87,7 @@ namespace CalmBreach
             bool wasOpen = MenuOpen;
             if (!Keys.Listening) ToggleMenus(hud);
             hud.Navigate(input);
-            Game.I.clock.Paused = hud.PauseOpen || hud.SettingsOpen || hud.AboutOpen;
+            Game.I.clock.Paused = hud.PauseOpen || hud.SettingsOpen || hud.AboutOpen || hud.CareerOpen;
             Game.I.clock.Held = MenuOpen;
 
             bool open = MenuOpen;
@@ -266,6 +266,11 @@ namespace CalmBreach
             if (hud.AboutOpen)
             {
                 if (back) hud.AboutOpen = false;
+                return;
+            }
+            if (hud.CareerOpen)
+            {
+                if (back) hud.CareerOpen = false;
                 return;
             }
             var mission = Game.I.mission;

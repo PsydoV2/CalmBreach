@@ -472,7 +472,10 @@ namespace CalmBreach.EditorTools
             ("Tarnung Winter", "Winter", "Schnee mit grauem Geäst.", new[] { "E8EBEA", "C3CBCF", "F4F4EF", "8E9AA0", "D5DCDD" }),
             ("Tarnung Stadt", "Stadt", "Beton und Asphalt.", new[] { "7C848A", "545B62", "A3A9AB", "34393F", "686F76" }),
             ("Tarnung Nachtblau", "Nachtblau", "Tiefes Blau für späte Stunden.", new[] { "1F2C44", "2E4263", "15202F", "3F5C7C", "26364F" }),
-            ("Tarnung Abendrot", "Abendrot", "Warm wie der letzte Lichtstreifen.", new[] { "E8743C", "F2A54A", "B8432F", "7A2E3A", "F6CF7C" })
+            ("Tarnung Abendrot", "Abendrot", "Warm wie der letzte Lichtstreifen.", new[] { "E8743C", "F2A54A", "B8432F", "7A2E3A", "F6CF7C" }),
+            ("Tarnung Herbstlaub", "Herbstlaub", "Kastanie, Ocker und ein Rest Grün.", new[] { "8E4B24", "C98A2E", "5D3A22", "76803C", "D9A94E" }),
+            ("Tarnung Morgennebel", "Morgennebel", "Blasses Rosa über kühlem Grau.", new[] { "C9C4CC", "E2CFCB", "9FA6B4", "F0E6DE", "B7AEBB" }),
+            ("Tarnung Messing", "Messing", "Poliert, bis man sich darin sieht.", new[] { "C79A4B", "E0BC6E", "9C7434", "F0D79A", "B0863F" })
         };
 
         static void AddCamos(AddPart add)

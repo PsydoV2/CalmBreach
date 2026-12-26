@@ -28,8 +28,32 @@ namespace CalmBreach
         static readonly Dictionary<string, int> Fresh = new Dictionary<string, int>
         {
             ["Revolver"] = 500, ["Scharfschützengewehr"] = 900, ["Leichtes MG"] = 1000, ["Gurtkasten 150"] = 250, ["Magazin 8"] = 150,
-            ["Tarnung Wald"] = 150, ["Tarnung Wüste"] = 150, ["Tarnung Winter"] = 200, ["Tarnung Stadt"] = 200, ["Tarnung Nachtblau"] = 250, ["Tarnung Abendrot"] = 400
+            ["Tarnung Wald"] = 150, ["Tarnung Wüste"] = 150, ["Tarnung Winter"] = 200, ["Tarnung Stadt"] = 200, ["Tarnung Nachtblau"] = 250, ["Tarnung Abendrot"] = 400,
+            ["Tarnung Herbstlaub"] = 600, ["Tarnung Morgennebel"] = 800, ["Tarnung Messing"] = 1200
         };
+
+        /// <summary>Macht den Schießstand gemütlicher. Der Name ist zugleich der im Speicher.</summary>
+        public static readonly (string name, string what, int price)[] Comforts =
+        {
+            ("Zimmerpflanzen", "Drei große Töpfe, die nie gegossen werden müssen.", 250), ("Lichterkette", "Warme Punkte über der Rückwand.", 350), ("Runder Teppich", "Unter dem Sessel wird es wohnlich.", 450),
+            ("Kaffeeecke", "Eine Maschine, zwei Becher und immer frischer Kaffee.", 600), ("Plattenspieler", "Dreht sich im Takt der Pause.", 900), ("Aquarium", "Sechs Fische, die es nicht eilig haben.", 1400)
+        };
+
+        /// <summary>Dienstgrade nach allen je verdienten Punkten. Sie öffnen nichts, sie zeigen nur, wie weit man gekommen ist.</summary>
+        public static readonly (string name, int from)[] Grades =
+        {
+            ("Anwärter", 0), ("Einsatzkraft", 500), ("Erfahrene Einsatzkraft", 1500), ("Truppführung", 3500), ("Gruppenführung", 6500), ("Zugführung", 11000), ("Einsatzleitung", 18000), ("Ausbildungsleitung", 28000), ("Urgestein", 42000)
+        };
+
+        public static int GradeAt(int earned)
+        {
+            int grade = 0;
+            while (grade + 1 < Grades.Length && earned >= Grades[grade + 1].from) grade++;
+            return grade;
+        }
+
+        /// <summary>Etwas wurde freigeschaltet.</summary>
+        public static event Action Changed;
 
         const int PerEnemy = 6, PerArrest = 12, PerHostage = 25, PerGoal = 40, PerTrap = 15, ForFinish = 60, ForFirst = 100, DailyBonus = 250;
         const int CreditPerMission = 120, MostCredit = 2000;
@@ -59,6 +83,12 @@ namespace CalmBreach
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Clear()
+        {
+            Changed = null;
+            now = null;
+        }
+
         public static void Forget() => now = null;
 
         void Begin()
@@ -73,7 +103,7 @@ namespace CalmBreach
         }
 
         /// <summary>0 = braucht niemand freizuschalten.</summary>
-        public static int PriceOf(string item) => Early.TryGetValue(item, out int early) ? early : Fresh.TryGetValue(item, out int fresh) ? fresh : 0;
+        public static int PriceOf(string item) => Early.TryGetValue(item, out int early) ? early : Fresh.TryGetValue(item, out int fresh) ? fresh : Comforts.FirstOrDefault(c => c.name == item).price;
 
         public static IEnumerable<string> Priced => Early.Keys.Concat(Fresh.Keys);
 
@@ -87,11 +117,12 @@ namespace CalmBreach
             Now.points -= price;
             Now.owned.Add(item);
             File.Save(Now);
+            Changed?.Invoke();
             return true;
         }
 
         /// <summary>Das Teuerste, was sich gerade freischalten ließe, sonst null.</summary>
-        public static string Reachable => Priced.Where(i => !Owns(i) && PriceOf(i) <= Now.points).OrderByDescending(PriceOf).FirstOrDefault();
+        public static string Reachable => Priced.Concat(Comforts.Select(c => c.name)).Where(i => !Owns(i) && PriceOf(i) <= Now.points).OrderByDescending(PriceOf).FirstOrDefault();
 
         static float Weight(Difficulty level) => level == Difficulty.Meisterlich ? 1.8f : level == Difficulty.Fordernd ? 1.4f : 1f;
 

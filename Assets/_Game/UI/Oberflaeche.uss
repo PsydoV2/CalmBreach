@@ -165,6 +165,18 @@
 .controls__keys .key { margin-right: 6px; }
 
 .pause__version { margin: 10px 0 0 22px; }
+.career__gap { height: 26px; }
+.career__heading { margin-bottom: 14px; }
+.career__bar { height: 6px; border-radius: 3px; background-color: var(--fill-hover); overflow: hidden; flex-shrink: 0; }
+.career__fill { height: 6px; background-color: var(--amber); }
+.career__next { margin: 8px 0 14px 0; }
+.career__row { flex-direction: row; align-items: center; min-height: 64px; padding: 6px 0; border-bottom-width: 1px; border-color: var(--line); flex-shrink: 0; }
+.career__mark { width: 14px; height: 14px; margin: 0 18px 0 4px; border-width: 2px; border-color: var(--line-strong); border-radius: 7px; flex-shrink: 0; }
+.career__row--on .career__mark { background-color: var(--amber); border-color: var(--amber); }
+.career__name { color: var(--cream-soft); }
+.career__row--on .career__name { color: var(--cream); -unity-font-style: bold; }
+.career__buy { width: 230px; height: 44px; margin: 0 8px 0 20px; flex-shrink: 0; }
+.course { position: absolute; left: 0; right: 0; top: 60px; font-size: 34px; -unity-font-style: bold; -unity-text-align: middle-center; margin: 0; padding: 0; opacity: 0; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.6); }
 .about__title { margin-bottom: 2px; }
 .about__version { margin-bottom: 26px; }
 .about__status { margin: 8px 0 0 22px; }
