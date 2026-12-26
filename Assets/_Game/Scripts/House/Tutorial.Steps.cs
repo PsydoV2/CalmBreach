@@ -258,7 +258,7 @@ namespace CalmBreach
                     Skip = () => { mission.enemies[Suspect].Surrender(); mission.enemies[Suspect].Arrest(); },
                     Lines = new[]
                     {
-                        Do(new[] { Act.Rufen }, () => Keys.PadUsed ? "Halten: zum Aufgeben auffordern" : "Zum Aufgeben auffordern", () => Player.Callout.Count > calls),
+                        Do(new[] { Keys.PadUsed ? Act.Rufen : Act.Benutzen }, () => Keys.PadUsed ? "Halten: zum Aufgeben auffordern" : "Auf ihn zielen: zum Aufgeben auffordern", () => Player.Callout.Count > calls),
                         Do(Act.Zielen, "Auf ihn zielen, nicht schießen", () => mission.enemies[Suspect].Alive && mission.enemies[Suspect].Surrendered),
                         Do(Act.Benutzen, "Halten: festnehmen", () => mission.enemies[Suspect].Alive && mission.enemies[Suspect].Arrested)
                     }

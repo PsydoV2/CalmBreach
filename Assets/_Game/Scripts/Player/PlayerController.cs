@@ -31,6 +31,7 @@ namespace CalmBreach
 
         void OnEnable()
         {
+            interaction.Shout = callout.Call;
             input = new GameInput();
             SetCursor(true);
         }

@@ -2,12 +2,13 @@ using UnityEngine;
 
 namespace CalmBreach
 {
-    /// <summary>Die Taste F: Tür leise öffnen, gehalten eintreten, Geiseln befreien und anderes benutzen (Usable), Einsatztafel lesen, an die Werkbank gehen. Ohne etwas in Reichweite stößt der Schild zu.</summary>
+    /// <summary>Die Taste F: Tür leise öffnen, gehalten eintreten, Geiseln befreien und anderes benutzen (Usable), Einsatztafel lesen, an die Werkbank gehen. Auf einen Gegner gezielt fordert sie ihn zum Aufgeben auf. Ohne etwas in Reichweite stößt der Schild zu.</summary>
     public sealed class Interaction : MonoBehaviour
     {
         const float Reach = 2f;
         const float StationReach = 3f;
         const float HoldToKick = 0.24f;
+        const float ShoutReach = 14f, ShoutCone = 2.2f, BashReach = 2.4f, Straight = 9f;
         const float KickAt = 0.11f;
         const float KickTime = 0.42f;
         const int Mask = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
@@ -21,6 +22,7 @@ namespace CalmBreach
         Door door;
         Usable thing;
         Station station;
+        Enemy suspect;
         Door kicked;
         Vector3 touched;
         bool wasHeld;
@@ -32,11 +34,18 @@ namespace CalmBreach
         /// <summary>Geisel, Beweis und Ähnliches, das gerade in Reichweite ist.</summary>
         public Usable Thing => thing;
         public Hostage Hostage => thing as Hostage;
+        /// <summary>Gegner im Visier, den F zum Aufgeben auffordert.</summary>
+        public Enemy Suspect => suspect;
+        /// <summary>Ruft zum Aufgeben auf.</summary>
+        public System.Action Shout { get; set; }
         /// <summary>Einsatztafel oder Werkbank, vor der man gerade steht.</summary>
         public Station Station => station;
         /// <summary>Fortschritt beim Halten, sonst 0.</summary>
         public float Progress => thing != null ? thing.Progress : 0f;
-        public string Hint => thing != null ? thing.UseHint : station != null ? station.UseHint : door == null ? null : door.Open ? "Tür schließen" : "Tür öffnen, halten: eintreten";
+        public string Hint => suspect != null ? Unaware ? "Zum Aufgeben auffordern" : null : thing != null ? thing.UseHint : station != null ? station.UseHint : door == null ? null : door.Open ? "Tür schließen" : "Tür öffnen, halten: eintreten";
+
+        /// <summary>Im Gefecht stört der Hinweis nur, die Taste gilt trotzdem.</summary>
+        bool Unaware => suspect.Mood != Mood.Kampf && !suspect.Threatening;
 
         void Awake() => leg.gameObject.SetActive(false);
 
@@ -48,7 +57,13 @@ namespace CalmBreach
             {
                 heldFor = 0f;
                 spent = false;
-                if (station != null)
+                if (suspect != null)
+                {
+                    spent = true;
+                    if (arsenal.Current == arsenal.shield && Vector3.Distance(suspect.Head, eye.position) < BashReach) arsenal.Current.Bash();
+                    else Shout?.Invoke();
+                }
+                else if (station != null)
                 {
                     spent = true;
                     arsenal.hands.Touch(touched, 0.2f);
@@ -105,12 +120,36 @@ namespace CalmBreach
 
             door = null;
             station = null;
-            if (thing != null || !Physics.Raycast(eye.position, eye.forward, out var hit, StationReach, Mask, QueryTriggerInteraction.Ignore)) return;
+            suspect = held && wasHeld ? null : Aimed();
+            if (suspect != null || thing != null || !Physics.Raycast(eye.position, eye.forward, out var hit, StationReach, Mask, QueryTriggerInteraction.Ignore)) return;
             touched = hit.point;
             station = hit.collider.GetComponentInParent<Station>();
             if (hit.distance > Reach) return;
             var found = hit.collider.GetComponentInParent<Door>();
             if (found != null && !found.Breached) door = found;
+        }
+
+        /// <summary>Der Gegner genau im Visier. Wer direkt auf etwas Benutzbares schaut, meint das.</summary>
+        Enemy Aimed()
+        {
+            var mission = Game.I.mission;
+            // Am Gamepad liegt F mit dem Nachladen auf einem Knopf, dort bleibt es beim eigenen Knopf fürs Rufen.
+            if (mission == null || Keys.PadUsed || thing != null && (thing.Progress > 0f || Vector3.Angle(thing.UsePoint - eye.position, eye.forward) < Straight)) return null;
+            Enemy best = null;
+            float least = float.MaxValue;
+            foreach (var enemy in mission.enemies)
+            {
+                if (!enemy.Alive || enemy.Surrendered || !enemy.isActiveAndEnabled) continue;
+                var chest = enemy.dummy.chest.position + Vector3.up * 0.2f;
+                float distance = Vector3.Distance(chest, eye.position);
+                if (distance > ShoutReach) continue;
+                float wide = Mathf.Max(ShoutCone, Mathf.Atan2(0.4f, distance) * Mathf.Rad2Deg);
+                float off = Mathf.Min(Vector3.Angle(chest - eye.position, eye.forward), Vector3.Angle(enemy.Head - eye.position, eye.forward));
+                if (off > wide || off >= least || !Sight.Clear(eye.position, enemy.Head) && !Sight.Clear(eye.position, chest)) continue;
+                best = enemy;
+                least = off;
+            }
+            return best;
         }
 
         bool InReach(Usable candidate, float least, out float facing)
