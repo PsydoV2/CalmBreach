@@ -133,6 +133,16 @@
 .curtain__title { margin-bottom: 8px; }
 .curtain__briefing { font-size: 21px; }
 
+/* --- Ladebild beim Start --- */
+.loading { background-color: rgb(12, 16, 20); overflow: hidden; }
+.loading__picture { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0.55; -unity-background-scale-mode: scale-and-crop; }
+.loading__shade { position: absolute; left: 0; right: 0; bottom: 0; height: 320px; background-color: rgba(12, 16, 20, 0.55); }
+.loading__text { position: absolute; left: 72px; bottom: 72px; width: 900px; }
+.loading__title { font-size: 76px; margin-bottom: 10px; }
+.loading__tip { font-size: 22px; }
+.loading__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background-color: var(--line); }
+.loading__fill { height: 5px; background-color: var(--amber); }
+
 /* --- Auswertung --- */
 .result { width: 620px; padding: 60px 56px 44px 64px; background-color: var(--ink-panel); }
 .result__title { margin-bottom: 4px; }

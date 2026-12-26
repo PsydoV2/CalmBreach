@@ -34,11 +34,29 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Spiel_beginnt_im_Schiessstand_ohne_Menue()
         {
-            Assert.AreEqual(Game.RangeScene, System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(0)));
+            Assert.AreEqual("Ladebild", System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(0)));
             foreach (var mission in Game.I.missions) Assert.IsTrue(Application.CanStreamedLevelBeLoaded(mission.scene), mission.scene);
+            Passage.Swift = false;
             SceneManager.LoadScene(0);
+            yield return null;
+            yield return null;
+            var boot = Object.FindAnyObjectByType<Boot>();
+            Assert.IsNotNull(boot, "Ladebild");
+            float before = 0f;
+            for (float end = Time.realtimeSinceStartup + 20f; boot != null && Time.realtimeSinceStartup < end;)
+            {
+                Assert.GreaterOrEqual(boot.Shown, before - 0.001f, "der Balken läuft nie zurück");
+                before = boot.Shown;
+                yield return null;
+            }
+            Assert.Greater(before, 0.9f, "der Balken läuft voll");
+            Assert.IsNotNull(Passage.Welcome, "der Vorhang übernimmt das Bild");
             yield return Arrive(Game.RangeScene);
-            yield return new WaitForSecondsRealtime(0.3f);
+            for (float end = Time.realtimeSinceStartup + 6f; Passage.Covered > 0f && Time.realtimeSinceStartup < end;) yield return null;
+            yield return null;
+            Assert.AreEqual(0f, Passage.Covered);
+            Assert.IsNull(Passage.Welcome, "danach ist es weg");
+            Passage.Swift = true;
             Assert.IsFalse(Hud.MenuOpen);
         }
 

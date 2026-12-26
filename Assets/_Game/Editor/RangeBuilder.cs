@@ -14,8 +14,8 @@ namespace CalmBreach.EditorTools
     public static partial class RangeBuilder
     {
         public const string ScenePath = "Assets/_Game/Scenes/Schiessstand.unity";
-        /// <summary>Der Schießstand steht vorn, denn die erste Szene startet mit dem Spiel.</summary>
-        public static readonly string[] Scenes = { ScenePath, HousePath, HotelPath, OfficePath, WarehousePath, InstitutePath, TutorialPath };
+        /// <summary>Der Ladebildschirm steht vorn, denn die erste Szene startet mit dem Spiel.</summary>
+        public static readonly string[] Scenes = { BootPath, ScenePath, HousePath, HotelPath, OfficePath, WarehousePath, InstitutePath, TutorialPath };
         const string GamePrefab = "Assets/_Game/Prefabs/Spiel.prefab";
         const string Data = "Assets/_Game/Data";
         const string Prefabs = "Assets/_Game/Prefabs";
@@ -53,6 +53,7 @@ namespace CalmBreach.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Schießstand gebaut");
             BuildMissions();
+            BuildBoot();
             EditorBuildSettings.scenes = Scenes.Select(s => new EditorBuildSettingsScene(s, true)).ToArray();
             AssetDatabase.SaveAssets();
         }
@@ -156,6 +157,7 @@ namespace CalmBreach.EditorTools
             bank.voiceSurrender = Calls("okay", "gnade", "schongut");
             bank.voiceCall = SoundBuilder.Clips("voice_ruf");
             bank.voiceThreaten = Calls("runter", "halt");
+            bank.voiceHelp = SoundBuilder.Clips("voice_hilfe");
             bank.voiceHostage = SoundBuilder.Clips("voice_danke");
             bank.voiceFollow = SoundBuilder.Clips("voice_mitkommen");
             bank.voiceStay = SoundBuilder.Clips("voice_warten");
