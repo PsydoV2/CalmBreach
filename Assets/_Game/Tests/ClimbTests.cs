@@ -59,6 +59,7 @@ namespace CalmBreach.Tests
                 yield return null;
             }
             Assert.Greater(top, 0.9f, "über die Fensterbank");
+            Assert.AreEqual(1, Player.motor.WindowClimbs, "das war ein Fenster");
             yield return new WaitForSeconds(0.6f);
             Assert.Greater(Player.transform.position.z, 0.2f, "drinnen");
             Assert.Less(Player.transform.position.y, 0.3f, "auf dem Boden");

@@ -44,6 +44,9 @@ namespace CalmBreach.EditorTools
             var garden = Empty(null, "Garten");
             Grounds(garden, 14f, -10.5f, 31f, Rect.MinMaxRect(-half - 1f, -1.6f, half + 1f, depth + 1f));
             Porch(garden, new Vector3(-3.5f, 0f, -0.15f), 0f);
+            // Zum Klettern: kniehoch genug, um im Weg zu sein, und breit genug, um nicht einfach vorbeizugehen
+            Solid(garden, "Gartenmauer", new Vector3(3.2f, 0.78f, 0.34f), new Vector3(1.2f, 0.39f, -4.6f), stone, 0.03f);
+            Solid(garden, "Mauerkrone", new Vector3(3.3f, 0.07f, 0.44f), new Vector3(1.2f, 0.815f, -4.6f), roofTile, 0.015f);
             Van(garden, new Vector3(-8.6f, 0f, -6.4f), 35f);
 
             var furniture = Empty(null, "Einrichtung");

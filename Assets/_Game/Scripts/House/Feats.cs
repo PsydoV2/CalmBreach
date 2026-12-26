@@ -38,7 +38,7 @@ namespace CalmBreach
             new Feat { Id = "INSTITUTE_TOP", Name = "Die Ruhe selbst", What = "Schaffe das Institut am Nordhang auf der Stufe Meisterlich.", Earned = (m, r) => m.info.scene == Game.InstituteScene && m.Level == Difficulty.Meisterlich },
             new Feat { Id = "DAILY", Name = "Jeden Tag anders", What = "Schaffe einen täglichen Einsatz und halte seine Regel ein.", Earned = (m, r) => Career.Now.dailies >= 1 },
             new Feat { Id = "DAILY_7", Name = "Eine ganze Woche", What = "Schaffe sieben tägliche Einsätze.", Earned = (m, r) => Career.Now.dailies >= 7 },
-            new Feat { Id = "WINDOW", Name = "Quereinstieg", What = "Klettere durch ein Fenster und schaffe den Einsatz.", Earned = (m, r) => m.player.motor.Climbs > 0 },
+            new Feat { Id = "WINDOW", Name = "Quereinstieg", What = "Klettere durch ein Fenster und schaffe den Einsatz.", Earned = (m, r) => m.player.motor.WindowClimbs > 0 },
             new Feat { Id = "WORDS", Name = "Nur Worte", What = "Schaffe einen Einsatz mit mindestens fünf Festnahmen und höchstens fünf Schüssen.", Earned = (m, r) => m.Arrests >= 5 && m.Shots <= 5 },
             new Feat { Id = "GHOST", Name = "Wie nie dagewesen", What = "Schaffe eine Evakuierung, ohne aufzufallen.", Earned = (m, r) => m.Unnoticed },
             new Feat { Id = "HOLD", Name = "Standhaft", What = "Halte eine Stellung, bis die Ablösung kommt.", Earned = (m, r) => m.Order == Order.Stellung },

@@ -122,6 +122,15 @@ namespace CalmBreach.Tests
             yield return For(0.6f, Key.Q);
             yield return For(0.8f, Key.E);
 
+            yield return Next("Klettern");
+            Move(1.2f, -5.4f, 1.2f, 1.2f, 0f);
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(Player.motor.CanClimbNow, "die Mauer im Garten ist niedrig genug");
+            yield return For(0.1f, Key.Space);
+            yield return new WaitForSeconds(1.2f);
+            Assert.Greater(Player.transform.position.z, -4.4f, "drüben");
+            Assert.AreEqual(0, Player.motor.WindowClimbs, "eine Mauer ist kein Fenster");
+
             yield return Next("Türen");
             Move(-3.5f, -1.1f, -3.5f, 1.2f, 0f);
             yield return new WaitForSeconds(0.3f);
@@ -273,6 +282,7 @@ namespace CalmBreach.Tests
             Assert.IsFalse(Game.I.nightVision.On);
             var suspect = Mission.enemies[0];
             Move(4.6f, 19.2f, suspect.Head.x, suspect.Head.y - 0.3f, suspect.Head.z);
+            yield return For(0.1f, Key.Digit5);
             Click(MouseButton.Right);
             for (float end = Time.time + 12f; Time.time < end && !suspect.Surrendered;)
             {

@@ -22,6 +22,8 @@ namespace CalmBreach
 
         /// <summary>Wie oft der Spieler schon über etwas geklettert ist.</summary>
         public int Climbs { get; private set; }
+        /// <summary>Wie oft davon durch ein Fenster.</summary>
+        public int WindowClimbs { get; private set; }
 
         /// <summary>Unterwegs über ein Hindernis: Waffe unten, keine Schritte.</summary>
         public bool Climbing => climbClock < 1f;
@@ -113,6 +115,7 @@ namespace CalmBreach
             climbFrom = transform.position;
             climbStance = Stance;
             Climbs++;
+            if (UnderLintel()) WindowClimbs++;
             Stance = Stance.Geduckt;
             climbClock = 0f;
             var flat = climbTo - climbFrom;
@@ -126,6 +129,19 @@ namespace CalmBreach
             Game.I.sound.Play(sounds.stepGear, Game.I.feel.volumeSteps, 0.06f);
             Game.I.Noise(climbFrom + Vector3.up, 5f);
             return true;
+        }
+
+        /// <summary>Über einem Fenster liegt der Sturz, über einem Tresen oder einer Mauer ist frei bis zur Decke.</summary>
+        bool UnderLintel()
+        {
+            const float lintel = 2.4f;
+            for (int i = 1; i < 10; i++)
+            {
+                var at = Vector3.Lerp(climbFrom, climbTo, i * 0.1f);
+                at.y = climbTop + 0.2f;
+                if (Physics.Raycast(at, Vector3.up, out var above, climbFrom.y + lintel - at.y, Solid, QueryTriggerInteraction.Ignore) && !Pane(above.collider)) return true;
+            }
+            return false;
         }
 
         /// <summary>Drückt die Scheibe samt Sprossen aus dem Rahmen.</summary>

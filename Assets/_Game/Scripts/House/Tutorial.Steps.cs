@@ -20,7 +20,7 @@ namespace CalmBreach
         Hostage Hostage => mission.hostages[0];
 
         Enemy suspectModel;
-        int fallen, fallenInFocus;
+        int fallen, fallenInFocus, climbs, calls;
         bool shotThrough, clicked;
         DoorTrap wired;
         float replaceAt;
@@ -91,6 +91,13 @@ namespace CalmBreach
                         Do(Act.LehnenLinks, "Nach links lehnen", () => Player.look.Lean < -0.6f),
                         Do(Act.LehnenRechts, "Nach rechts lehnen", () => Player.look.Lean > 0.6f)
                     }
+                },
+                new Step
+                {
+                    Title = "Klettern",
+                    Note = () => "Über Fensterbänke, Tresen und niedrige Mauern kommst du hinüber. Eine heile Scheibe geht dabei laut zu Bruch.",
+                    Begin = () => climbs = Player.motor.Climbs,
+                    Lines = new[] { Do(Act.Springen, "Dicht vor der Mauer im Garten: hinüberklettern", () => Player.motor.Climbs > climbs) }
                 },
                 new Step
                 {
@@ -240,13 +247,18 @@ namespace CalmBreach
                 new Step
                 {
                     Title = "Festnehmen",
-                    Note = () => "Wer ruhig ins Visier genommen wird, gibt oft auf. Zielpersonen brauchst du lebend.",
+                    Note = () => "Wer ruhig ins Visier genommen wird, gibt oft auf, erst recht, wenn du ihn dazu aufforderst. Dein Ruf ist aber weit zu hören. Zielpersonen brauchst du lebend.",
                     Room = At(Place.Festnahme),
-                    Begin = () => Wake(Suspect),
+                    Begin = () =>
+                    {
+                        Wake(Suspect);
+                        calls = Player.Callout.Count;
+                    },
                     Tick = WatchSuspect,
                     Skip = () => { mission.enemies[Suspect].Surrender(); mission.enemies[Suspect].Arrest(); },
                     Lines = new[]
                     {
+                        Do(new[] { Act.Rufen }, () => Keys.PadUsed ? "Halten: zum Aufgeben auffordern" : "Zum Aufgeben auffordern", () => Player.Callout.Count > calls),
                         Do(Act.Zielen, "Auf ihn zielen, nicht schießen", () => mission.enemies[Suspect].Alive && mission.enemies[Suspect].Surrendered),
                         Do(Act.Benutzen, "Halten: festnehmen", () => mission.enemies[Suspect].Alive && mission.enemies[Suspect].Arrested)
                     }
