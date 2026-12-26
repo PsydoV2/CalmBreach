@@ -136,10 +136,10 @@
 /* --- Ladebild beim Start --- */
 .loading { background-color: rgb(12, 16, 20); overflow: hidden; }
 .loading__picture { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0.55; -unity-background-scale-mode: scale-and-crop; }
-.loading__shade { position: absolute; left: 0; right: 0; bottom: 0; height: 320px; background-color: rgba(12, 16, 20, 0.55); }
-.loading__text { position: absolute; left: 72px; bottom: 72px; width: 900px; }
+.loading__shade { position: absolute; left: 0; right: 0; bottom: 0; height: 520px; -unity-background-scale-mode: stretch-to-fill; }
+.loading__text { position: absolute; left: 72px; bottom: 72px; width: 1300px; }
 .loading__title { font-size: 76px; margin-bottom: 10px; }
-.loading__tip { font-size: 22px; }
+.loading__tip { font-size: 26px; }
 .loading__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background-color: var(--line); }
 .loading__fill { height: 5px; background-color: var(--amber); }
 

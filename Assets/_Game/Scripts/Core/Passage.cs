@@ -22,7 +22,7 @@ namespace CalmBreach
         /// <summary>0 = freie Sicht, 1 = Vorhang zu.</summary>
         public static float Covered => Swift ? 0f : covered;
         /// <summary>Beim Start des Spiels: das Ladebild, das der Vorhang noch ausblendet.</summary>
-        public static LoadingView.Content Welcome { get; set; }
+        public static LoadingView.Content Welcome { get; private set; }
         /// <summary>Wohin es geht. null, wenn der Vorhang schlicht bleibt.</summary>
         public static MissionInfo Goal { get; private set; }
 
@@ -34,6 +34,16 @@ namespace CalmBreach
             Goal = null;
             Welcome = null;
         }
+
+        /// <summary>Beim Start des Spiels: Der Vorhang der ersten Szene beginnt geschlossen und zeigt dasselbe Bild.</summary>
+        public static void Greet(LoadingView.Content content)
+        {
+            Welcome = content;
+            covered = 1f;
+        }
+
+        /// <summary>Das Ladebild ist ausgeblendet.</summary>
+        public static void Greeted() => Welcome = null;
 
         /// <summary>quick: Neustart derselben Karte, da soll niemand warten.</summary>
         public static void To(string scene, MissionInfo goal = null, bool quick = false)

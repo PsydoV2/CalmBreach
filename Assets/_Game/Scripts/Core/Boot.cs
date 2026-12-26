@@ -28,8 +28,9 @@ namespace CalmBreach
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.styleSheets.Add(look);
             Ui.ApplyFont(root);
-            Passage.Welcome = new LoadingView.Content { Picture = pictures.Length > 0 ? pictures[Random.Range(0, pictures.Length)] : null, Tip = LoadingView.Tips[Random.Range(0, LoadingView.Tips.Length)] };
-            root.Add(view = new LoadingView(Passage.Welcome));
+            var content = new LoadingView.Content { Picture = pictures.Length > 0 ? pictures[Random.Range(0, pictures.Length)] : null, Tip = LoadingView.Tips[Random.Range(0, LoadingView.Tips.Length)] };
+            Passage.Greet(content);
+            root.Add(view = new LoadingView(content));
             view.style.opacity = 0f;
             StartCoroutine(Go());
         }

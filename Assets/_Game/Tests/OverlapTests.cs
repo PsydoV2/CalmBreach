@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -321,6 +322,35 @@ namespace CalmBreach.Tests
             yield return Capture("breit_einsatz", Wide, Height);
             Press("grundriss");
             yield return Capture("breit_grundriss", Wide, Height);
+        }
+
+        [UnityTest]
+        public IEnumerator Ladebild()
+        {
+            var settings = Hud.GetComponent<UIDocument>().panelSettings;
+            foreach (int width in new[] { Wide, Width })
+            {
+                var picture = new RenderTexture(width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                settings.targetTexture = picture;
+                Passage.Swift = false;
+                SceneManager.LoadScene(0);
+                yield return null;
+                yield return null;
+                var boot = Object.FindAnyObjectByType<Boot>();
+                for (float end = Time.realtimeSinceStartup + 20f; boot != null && boot.Shown < 0.7f && Time.realtimeSinceStartup < end;) yield return null;
+                Assert.IsTrue(boot != null, "Ladebild steht noch");
+                RenderTexture.active = picture;
+                var image = new Texture2D(width, Height, TextureFormat.RGB24, false);
+                image.ReadPixels(new Rect(0, 0, width, Height), 0, 0);
+                RenderTexture.active = null;
+                System.IO.Directory.CreateDirectory("TestResults");
+                System.IO.File.WriteAllBytes($"TestResults/ladebild_{width}.png", image.EncodeToPNG());
+                settings.targetTexture = null;
+                picture.Release();
+                for (float end = Time.realtimeSinceStartup + 20f; (Game.I == null || Passage.Covered > 0f) && Time.realtimeSinceStartup < end;) yield return null;
+                yield return null;
+                Passage.Swift = true;
+            }
         }
     }
 }

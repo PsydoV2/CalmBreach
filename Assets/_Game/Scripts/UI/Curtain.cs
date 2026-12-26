@@ -32,7 +32,7 @@ namespace CalmBreach
             if (t > 0f) return;
             welcome.RemoveFromHierarchy();
             welcome = null;
-            Passage.Welcome = null;
+            Passage.Greeted();
         }
 
         void Tell()

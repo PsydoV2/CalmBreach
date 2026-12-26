@@ -27,6 +27,8 @@ namespace CalmBreach
 
         const float Drift = 0.006f; // so ruhig wächst das Bild je Sekunde
 
+        static Texture2D shade;
+
         readonly Content content;
         readonly VisualElement picture = Ui.Still("loading__picture"), fill = Ui.Still("loading__fill");
 
@@ -37,8 +39,25 @@ namespace CalmBreach
             pickingMode = PickingMode.Ignore;
             this.With("screen loading");
             picture.style.backgroundImage = content.Picture;
-            this.Holding(picture, Ui.Still("loading__shade"), Ui.Still("loading__text").Holding(Ui.Text("CalmBreach", "title loading__title"), Ui.Text(content.Tip, "text soft loading__tip")), Ui.Still("loading__bar").Holding(fill));
+            var dark = Ui.Still("loading__shade");
+            dark.style.backgroundImage = Shade();
+            this.Holding(picture, dark, Ui.Still("loading__text").Holding(Ui.Text("CalmBreach", "title loading__title"), Ui.Text(content.Tip, "text soft loading__tip")), Ui.Still("loading__bar").Holding(fill));
             Refresh(0f, 0f);
+        }
+
+        /// <summary>Wird nach unten weich dunkler, damit der Text überall lesbar ist.</summary>
+        static Texture2D Shade()
+        {
+            if (shade != null) return shade;
+            const int steps = 128;
+            shade = new Texture2D(1, steps, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int i = 0; i < steps; i++)
+            {
+                float t = 1f - i / (steps - 1f);
+                shade.SetPixel(0, i, new Color(0.047f, 0.063f, 0.078f, 0.85f * t * t * (3f - 2f * t)));
+            }
+            shade.Apply();
+            return shade;
         }
 
         /// <summary>done: 0 bis 1.</summary>

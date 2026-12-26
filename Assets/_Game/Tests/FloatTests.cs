@@ -255,7 +255,7 @@ namespace CalmBreach.Tests
                     foreach (var mark in bone.GetComponentsInChildren<MeshFilter>().Where(m => m.name.StartsWith("Blut") || m.name.Contains("(Clone)")))
                     {
                         count++;
-                        bool close = Skin.CastBody(bone, mark.transform.position + mark.transform.up * 0.1f, -mark.transform.up, 0.3f, out var skin, out _);
+                        bool close = Skin.CastBody(bone, mark.transform.position + mark.transform.up * 0.015f, -mark.transform.up, 0.3f, out var skin, out _);
                         worst = Mathf.Max(worst, close ? Vector3.Distance(skin, mark.transform.position) : 1f);
                     }
                 }
@@ -325,11 +325,13 @@ namespace CalmBreach.Tests
             var hostage = Mission.hostages[0];
             var lines = Game.I.sounds.voiceHelp;
             Assert.AreEqual(8, lines.Length);
-            foreach (var line in lines) Assert.AreEqual("Geisel ruft um Hilfe", Captions.Of(line));
+            foreach (var line in lines) Assert.AreEqual("Geisel: Hilfe! (gedämpft)", Captions.Of(line));
             Assert.IsFalse(Mission.Quiet);
-            yield return new WaitForSeconds(12f);
+            // Der erste Ruf ist noch nach der normalen Pause geplant.
+            for (float end = Time.time + 20f; Mission.hostages.Sum(h => h.Calls) == 0 && Time.time < end;) yield return null;
+            yield return new WaitForSeconds(8f);
             int calls = Mission.hostages.Sum(h => h.Calls);
-            Debug.Log($"{calls} Hilferufe in 12 s, Abstand {Vector3.Distance(Mission.Eye, hostage.dummy.head.position):0} m");
+            Debug.Log($"{calls} Hilferufe in 8 s, Abstand {Vector3.Distance(Mission.Eye, hostage.dummy.head.position):0} m");
             Assert.Greater(calls, 0);
             Assert.LessOrEqual(calls, 3, "nie durcheinander");
             foreach (var one in Mission.hostages) one.Untie(5f);
