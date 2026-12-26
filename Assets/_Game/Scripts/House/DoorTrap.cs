@@ -5,12 +5,14 @@ namespace CalmBreach
     /// <summary>
     /// Verdrahtete Tür: Hinter ihr steht eine Ladung, ein Draht führt zum Türblatt. Öffnen oder Eintreten zündet sie nach einem kurzen Klicken.
     /// Vor der Tür verrät sie sich durch den Draht an der Klinke, die Türkamera zeigt die Ladung selbst. Wer dicht an die Klinke schaut, kann den
-    /// Draht mit gehaltenem F durchtrennen. Oder er nimmt einen anderen Weg oder zündet sie mit einem Schuss von weitem.
+    /// Draht mit gehaltenem F durchtrennen. Gegner hängen ihn zum Durchgehen aus, ziehen die Tür hinter sich zu und spannen ihn wieder. Oder er nimmt einen anderen Weg oder zündet sie mit einem Schuss von weitem.
     /// </summary>
     public sealed class DoorTrap : Usable, IHittable
     {
         public const float CutTime = 1.5f, Delay = 0.75f;
         const float ClueRange = 1.35f, Inside = 1f;
+        // Wieder scharf: Der Letzte ist hindurch, aber noch in der Nähe, und vor der Tür steht niemand.
+        const float Clearance = 1.3f, StillNear = 5f, PlayerAway = 2.2f, LookEvery = 0.2f;
 
         public Transform device, clue;
         [Tooltip("1 m lang entlang Z")] public Transform wire;
@@ -23,11 +25,14 @@ namespace CalmBreach
 
         Door door;
         float held, lastTouch = -10f, blastAt = float.PositiveInfinity;
-        bool snipped, spoiled;
+        bool snipped, spoiled, slack;
+        float lookAt;
 
         public Door Door => door;
         public bool Armed { get; private set; }
         public bool Disarmed { get; private set; }
+        /// <summary>Ein Gegner hat den Draht gerade ausgehängt, die Tür ist so lange harmlos.</summary>
+        public bool Slack => slack;
         /// <summary>Zündet gleich.</summary>
         public bool Triggered => spoiled || !float.IsPositiveInfinity(blastAt);
 
@@ -67,9 +72,9 @@ namespace CalmBreach
 
         /// <summary>Der Spieler steht auf der Seite der Ladung und kann direkt an ihr arbeiten.</summary>
         bool Behind => transform.InverseTransformPoint(Eye).z > 0f;
-        public override bool Ready => Armed && !Triggered && !door.Open && Vector3.Distance(Eye, UsePoint) < (Behind ? 2f : ClueRange);
+        public override bool Ready => Armed && !Triggered && (slack || !door.Open) && Vector3.Distance(Eye, UsePoint) < (Behind || slack ? 2f : ClueRange);
         public override string UseHint => "Halten: Draht durchtrennen";
-        public override Vector3 UsePoint => Behind ? device.position + Vector3.up * 0.34f : clue.position;
+        public override Vector3 UsePoint => Behind || slack ? device.position + Vector3.up * 0.34f : clue.position;
         public override float Facing => 0.94f;
         public override float Progress => held / CutTime;
 
@@ -91,6 +96,8 @@ namespace CalmBreach
         {
             Armed = false;
             snipped = true;
+            slack = false;
+            clue.gameObject.SetActive(true);
             held = 0f;
             signal.sharedMaterial = signalOff;
             wire.gameObject.SetActive(false);
@@ -99,11 +106,18 @@ namespace CalmBreach
 
         void OnMoved(bool friendlyToThem)
         {
-            if (!Armed || Triggered) return;
+            if (!Armed || Triggered || slack) return;
             if (friendlyToThem)
             {
-                // Die eigenen Leute und wer ihnen gerade folgt, hängen den Draht vorher aus.
-                Disarm();
+                // Die eigenen Leute hängen den Draht vorher aus. Übungsladungen gehen dabei einfach ab.
+                if (Practice) Disarm();
+                else
+                {
+                    slack = true;
+                    lookAt = Time.time + 1f;
+                    wire.gameObject.SetActive(false);
+                    clue.gameObject.SetActive(false);
+                }
                 return;
             }
             if (Practice) spoiled = true;
@@ -111,6 +125,40 @@ namespace CalmBreach
             wire.gameObject.SetActive(false);
             var game = Game.I;
             game.sound.Play(game.sounds.grenadeSpoon, game.feel.volumeMechanics * 1.8f, 0.02f, device.position, 0.6f);
+        }
+
+        /// <summary>Hinter dem Letzten geht die Tür wieder zu, dann hängt auch der Draht wieder.</summary>
+        void Rehang()
+        {
+            if (Time.time < lookAt) return;
+            lookAt = Time.time + LookEvery;
+            if (door.Breached)
+            {
+                Disarm();
+                return;
+            }
+            var mission = Game.I.mission;
+            var middle = door.transform.parent.TransformPoint(new Vector3(0f, 0f, 0f));
+            float Away(Vector3 at) => Mathf.Abs(at.y - middle.y) > 2f ? float.MaxValue : Vector3.ProjectOnPlane(at - middle, Vector3.up).magnitude;
+            if (Away(mission.player.transform.position) < PlayerAway) return;
+            foreach (var hostage in mission.hostages) if (Away(hostage.dummy.pelvis.position) < Clearance) return;
+            bool someone = false;
+            foreach (var enemy in mission.enemies)
+            {
+                if (!enemy.isActiveAndEnabled) continue;
+                float away = Away(enemy.Alive ? enemy.transform.position : enemy.dummy.pelvis.position);
+                if (away < Clearance) return;
+                someone |= enemy.Alive && !enemy.Surrendered && away < StillNear;
+            }
+            if (!someone) return;
+            if (door.Open) door.Use(transform.forward, true);
+            else if (Mathf.Abs(door.Angle) < 1f)
+            {
+                slack = false;
+                wire.gameObject.SetActive(true);
+                clue.gameObject.SetActive(true);
+                Tighten();
+            }
         }
 
         public HitResult TakeHit(in HitInfo hit)
@@ -122,6 +170,7 @@ namespace CalmBreach
         void Update()
         {
             if (Time.unscaledTime > lastTouch + 0.15f) held = Mathf.MoveTowards(held, 0f, Time.deltaTime * 2f);
+            if (slack && Armed) Rehang();
             if (spoiled && !door.Open)
             {
                 spoiled = false;

@@ -324,8 +324,31 @@ namespace CalmBreach.Tests
             trap.Door.Use(Vector3.forward, true);
             yield return new WaitForSeconds(1.2f);
             Assert.AreEqual(full, Health.Value);
-            Assert.IsFalse(trap.Armed);
+            Assert.IsTrue(trap.Slack, "ausgehängt");
             Assert.IsFalse(trap.Disarmed, "zählt nicht als entschärft");
+        }
+
+        [UnityTest]
+        public IEnumerator Hinter_einem_Gegner_geht_die_Tuer_zu_und_ist_wieder_scharf()
+        {
+            var trap = Rig(out var before);
+            var frame = trap.Door.transform.parent.position;
+            Stand(Mission.Exit.x, Mission.Exit.z, frame);
+            var enemy = Mission.enemies[0];
+            enemy.gameObject.SetActive(true);
+            yield return null;
+            enemy.agent.enabled = false;
+            enemy.transform.position = frame;
+            trap.Door.Use(Vector3.forward, true);
+            yield return new WaitForSeconds(1.6f);
+            Assert.IsTrue(trap.Slack && trap.Door.Open, "er steht noch in der Tür");
+            enemy.transform.position = frame + trap.transform.forward * 2.4f;
+            yield return new WaitForSeconds(2f);
+            Assert.IsFalse(trap.Door.Open, "zugezogen");
+            Assert.IsTrue(trap.Armed && !trap.Slack && trap.wire.gameObject.activeSelf && trap.clue.gameObject.activeSelf, "wieder gespannt");
+            Stand(before.x, before.z, trap.Door.leaf.transform.position);
+            trap.Door.Use(Flat(trap.Door.leaf.transform.position - before));
+            Assert.IsTrue(trap.Triggered, "und wieder gefährlich");
         }
 
         [UnityTest]
@@ -359,7 +382,8 @@ namespace CalmBreach.Tests
                 yield return new WaitForSeconds(0.5f);
                 Debug.Log($"Fallen {scene}: {Mission.Traps.Count} von {Mission.Doorways.Length} Türen");
                 Assert.GreaterOrEqual(Mission.Traps.Count, 1, scene);
-                Assert.LessOrEqual(Mission.Traps.Count, 4, scene);
+                Assert.LessOrEqual(Mission.Traps.Count, 6, scene);
+                if (scene != Game.HouseScene) Assert.GreaterOrEqual(Mission.Traps.Count, 3, scene + ": auf Meisterlich eine echte Gefahr");
                 foreach (var trap in Mission.Traps)
                 {
                     Assert.IsTrue(trap.Armed);

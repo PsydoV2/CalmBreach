@@ -276,6 +276,8 @@ namespace CalmBreach
             var way = Flat(agent.steeringTarget - transform.position).normalized;
             var door = Mission.ShutAhead(transform.position, way);
             if (door == null) return;
+            // Wer dem Spieler folgt, soll nichts auslösen und nichts wieder scharf machen.
+            Mission.Traps.FirstOrDefault(t => t.Door == door && t.Armed)?.Disarm();
             door.Use(way, true);
             pauseUntil = Time.time + 0.45f;
         }

@@ -186,9 +186,23 @@ namespace CalmBreach
         void WireDoors()
         {
             if (trap == null || !Wired || Training) return;
-            int wanted = 1 + (int)Level + (Doorways.Length > 16 ? 1 : 0);
+            int wanted = 1 + 2 * (int)Level + (Doorways.Length > 16 ? 1 : 0);
             var path = new UnityEngine.AI.NavMeshPath();
-            foreach (var doorway in Doorways.OrderBy(_ => Random.value))
+            // Meist dort, wo man auf dem Weg zu Geiseln und Gegnern wirklich durchkommt, sonst fände sie nie jemand.
+            var used = Doorways.ToDictionary(d => d.Door, _ => 0);
+            foreach (var goal in hostages.Select(h => h.transform.position).Concat(enemies.Select(e => e.transform.position)))
+            {
+                if (Length(Entry, goal, path) < 0f) continue;
+                var corners = path.corners;
+                foreach (var doorway in Doorways)
+                    for (int c = 1; c < corners.Length; c++)
+                        if (Beside(corners[c - 1], corners[c], doorway.Door.transform.parent.position))
+                        {
+                            used[doorway.Door]++;
+                            break;
+                        }
+            }
+            foreach (var doorway in Doorways.OrderByDescending(d => Mathf.Min(3, used[d.Door]) * 0.35f + Random.value))
             {
                 if (traps.Count >= wanted) break;
                 if (Wire(doorway, path, out int side)) SetTrap(doorway.Door, side);
