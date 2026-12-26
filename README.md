@@ -17,6 +17,8 @@ Den Ordner im Unity Hub öffnen (der erste Import dauert einige Minuten) und auf
 
 ## Testen und bauen
 
+Der Unity Hub muss dabei offen und angemeldet sein, sonst fehlt Unity die Lizenz.
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File Werkzeuge\Testen.ps1 -Liste
 powershell -ExecutionPolicy Bypass -File Werkzeuge\Testen.ps1 Bereit,Menue,Sprache

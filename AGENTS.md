@@ -47,10 +47,10 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 - Tests und Builds laufen in Kopien unter `Builds\Pruefung`, das Projekt darf dabei in Unity offen sein. Ergebnisse, Protokolle und Bilder liegen in `Builds\Pruefung\Ergebnis`. Jede Kopie braucht mehrere GB Platz, der Ordner darf jederzeit gelöscht werden.
 - `-Ruhig` senkt die Priorität, wenn nebenher jemand spielt. `-Arbeiter` legt fest, wie viele Unity zugleich laufen (Standard 3).
 - Gestartete Läufe dauern Minuten: im Hintergrund starten und warten.
-- Findet Unity keine Lizenz, muss der Unity Hub offen und angemeldet sein. Liegt Unity woanders, den Pfad in `UNITY_EDITOR` schreiben.
+- Der Unity Hub muss offen und angemeldet sein, sonst findet Unity keine Lizenz. Liegt Unity woanders, den Pfad in `UNITY_EDITOR` schreiben.
 - `CalmBreach.exe` und Unity der Projektleitung nie beenden.
 
-**Neuaufbau nur, wenn sich etwas in `Assets/_Game/Editor` geändert hat.** Er ändert über hundert Dateien und rund eine Million Zeilen. Vorher committen, danach den Code und das Ergebnis getrennt committen. Vorhandene Werte in `Data` bleiben erhalten, nur leere Felder werden gefüllt: Wer einen Standardwert im Code ändert, muss ihn auch im `.asset` ändern.
+**Neuaufbau nur, wenn sich etwas in `Assets/_Game/Editor` geändert hat.** Er dauert etwa fünf Minuten und ändert rund hundert Dateien mit über einer Million Zeilen, auch wenn sich im Spiel nichts ändert. Vorher committen, danach den Code und das Ergebnis getrennt committen. Vorhandene Werte in `Data` bleiben erhalten, nur leere Felder werden gefüllt: Wer einen Standardwert im Code ändert, muss ihn auch im `.asset` ändern.
 
 ## Welche Tests wozu
 
