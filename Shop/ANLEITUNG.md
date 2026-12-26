@@ -11,7 +11,7 @@ In diesem Ordner liegt alles für die Shop-Seite. Konto, Gebühr, Steuerangaben 
 | `Bilder/Screenshots/` | zehn Screenshots mit 1920 × 1080 |
 | `Bilder/Erfolge/` | Bilder der Erfolge, farbig und grau |
 | `Text English.md`, `Text Deutsch.md` | Beschreibungen, Antworten zum Early Access, KI-Angaben, Systemanforderungen |
-| `ERFOLGE.md` | alle 15 Erfolge zum Eintragen |
+| `ERFOLGE.md` | alle 22 Erfolge zum Eintragen |
 
 ## 1. Konto und App
 
@@ -50,7 +50,7 @@ Unter „Steam Cloud“ die Auto-Cloud einrichten, Kontingent zum Beispiel 1 MB 
 
 | Root | Unterordner | Muster |
 |---|---|---|
-| `WinAppDataLocalLow` | `CalmBreach/CalmBreach` | je eine Zeile für `laufbahn.json`, `bestwerte.json`, `erfolge.json`, `loadout.json`, `tutorial.json` |
+| `WinAppDataLocalLow` | `CalmBreach/CalmBreach` | je eine Zeile für `laufbahn.json`, `bestwerte.json`, `erfolge.json`, `loadout.json`, `tutorial.json`, `statistik.json` |
 
 `einstellungen.json` bleibt absichtlich draußen, denn Auflösung und Grafik passen nur zum jeweiligen PC.
 

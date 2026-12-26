@@ -2,7 +2,7 @@
 
 Entspannter Singleplayer-Shooter gegen Computergegner in stilisierter Low-Poly-Optik, für Windows. Ausrüstung wählen, Gebäude stürmen, Gegner ausschalten, Geiseln befreien, Auswertung, noch einmal.
 
-Stand: Version 0.9.0. Schießstand, Tutorial und fünf Einsätze (Wohnhaus, Hotel, Büro, Lagerhalle, Institut), Laufbahn, täglicher Einsatz, Deutsch und Englisch.
+Stand: Version 0.9.0. Schießstand, Tutorial und fünf Einsätze (Wohnhaus, Hotel, Büro, Lagerhalle, Institut), drei Aufträge je Karte, Laufbahn, täglicher Einsatz, Deutsch und Englisch.
 
 ## Loslegen
 

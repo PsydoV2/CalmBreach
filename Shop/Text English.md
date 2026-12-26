@@ -26,7 +26,10 @@ CalmBreach is a first-person shooter about doing a difficult job calmly. You sta
 Hold a breath and everything slows down, but only when you ask for it.
 
 [h2]Five missions[/h2]
-A house by the woods, a hotel, an office floor, a harbour warehouse and a large institute with three storeys and 45 rooms. Choose the time of day, the weather and one of three difficulty levels. Enemies take cover, lean out, throw grenades and react to where your shots come from. Some carry shields, some wait with a scope, and some doors are wired.
+A house by the woods, a hotel, an office floor, a harbour warehouse and a large institute with three storeys and 45 rooms. Choose the time of day, the weather and one of three difficulty levels. Enemies take cover, lean out, throw grenades and react to where your shots come from. Some carry shields, some wait with a scope, and some doors are wired. A floor plan shows you beforehand where you can start.
+
+[h2]Three assignments per building[/h2]
+On an entry you clear the building. On an evacuation you bring the hostages out without anyone noticing. And when you hold a position, the enemies come back once everyone is out.
 
 [h2]Pack what you need[/h2]
 [list]
@@ -37,7 +40,7 @@ A house by the woods, a hotel, an office floor, a harbour warehouse and a large 
 [/list]
 
 [h2]A new job every day[/h2]
-The daily mission combines a map, a time of day and a special rule. Points from every mission, even an aborted one, unlock more gear.
+The daily mission combines a map, a time of day and a special rule. Points from every mission, even an aborted one, unlock more gear, raise your grade and furnish your shooting range. A timed course is waiting there too.
 
 [h2]Made to be relaxing[/h2]
 Low-poly rooms in warm light, a quiet lo-fi soundtrack and a very small HUD. On the Relaxed level there is no time limit at all. On the two harder levels, only the bombs are on a clock. An interactive tutorial teaches everything you need.

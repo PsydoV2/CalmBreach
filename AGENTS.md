@@ -60,7 +60,9 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 | Texte, Menüs, HUD | `Sprache`, `Menue`, `Uebersicht`, Bilder: `Menuebilder`, `Sprachbilder` |
 | Waffen, Rückstoß, Anbauteile | `Rueckstoss`, `Rueckstoss2`, `Kammer`, `Schwer`, `Animation`, Bilder: `Rueckstossbilder` |
 | Handbewegungen, Animation | `Animation`, Bilder: `Animationsbilder` bis `Animationsbilder4` |
-| Bewegung, Flüssigkeit | `Fluss`, `Verhalten` |
+| Bewegung, Flüssigkeit | `Fluss`, `Klettern`, `Verhalten` |
+| Aufträge, Startplätze, Rückweg, Zwischenstand | `Auftrag`, `Auftrag2`, `Start` bis `Start3`, `Rueckweg`, `Rueckweg2`, `Ablauf` |
+| Parcours, Einrichtung, Erinnerungswand | `Parcours`, `Laufbahn` |
 | Gegner | `Gegner` bis `Gegner3`, `Wache`, `Deckung`, `Gefecht` bis `Gefecht5`, `Rollen`, `Aufgeben` |
 | Geiseln und Wege | `Leute`, `Geleit`, `Geleit2` |
 | Granaten, Gas, Werfer, Geräte | `Geraet`, `Geraet2`, `Werfer`, `Gas`, `Fallen` |
@@ -83,9 +85,13 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 - **Taste:** in `Keys.cs`, dann ist sie von selbst umbelegbar. Spielcode fragt Eingaben über `GameInput` ab, nie direkt bei Tastatur oder Maus.
 - **Ziel:** von `Objective` ableiten, mit `Task`, `Remaining` und `Detail` für die Übersicht. Benutzbares von `Usable`.
 - **Karte:** `MissionInfo`, in `RangeBuilder.Scenes` eintragen, mit `FinishMission` abschließen, freier Luftraum über dem Start für den Anflug, Stromkasten außen (`BuildFuseBox`), Plätze für Schildträger und Scharfschützen, verdrahtbare Türen. Am Landepunkt darf niemand den Spieler von selbst entdecken.
+- **Startplätze:** `StartPoint` an `FinishMission` geben, auch dort darf niemand den Spieler von selbst entdecken. Der Grundriss entsteht dann von allein (`PlanBuilder`).
+- **Auftrag:** in `Orders.cs`, als `Objective` zur Laufzeit, damit er auf jeder Karte geht. Bestwerte stehen unter `Mission.RecordKey`.
+- **Musik für den Einsatz:** Stück in `MusicMixer.cs` mit Namen `music_mission_…`, es wechselt sich dann von allein ab.
+- **Kleidung:** je Karte in `OutfitBuilder.cs`, die rote Mütze bleibt überall.
 - **Möbel:** zerbrechlich über `Furniture()` und `Fracture.Mark`, Ausnahmen stehen in `Fracture.Firm`.
 - **Geräusch:** aus echten Aufnahmen mischen, Varianten mit `SaveEven` gleich laut machen, Quelle in `Aufnahmen/QUELLEN.md`. Nur CC0, Downloads vorher freigeben lassen.
-- **Ruf:** für beide Sprecher (`voice_<wort>_0` und `_1`), Untertitel in `Captions.cs`.
+- **Ruf:** für alle vier Sprecher (`voice_<wort>_0` bis `_3`, je zwei aus derselben Aufnahme), Untertitel in `Captions.cs`.
 - **Erfolg:** `Feats.cs`, Bild in `FeatArt.cs`, Zeile in `Shop/ERFOLGE.md`. API-Namen nach der Veröffentlichung nie ändern.
 - **Sichtbare Bewegung:** weich mit `Spring`, `Curve` oder SmoothDamp statt MoveTowards. Für Zähler und einfaches Ausblenden ist MoveTowards in Ordnung.
 - **Zeit:** `Time.timeScale` schreibt nur `TimeController`.
@@ -106,6 +112,7 @@ Alles aus dem ersten Auftrag und den Rückmeldungen nach dem Spielen:
 - **Rückstoß:** deutlich spürbar, je nach Waffe, Haltung und Anbauten verschieden.
 - **Schwierigkeit:** Gelassen bleibt entspannt, Fordernd und Meisterlich sind wirklich schwer. Gegner sollen Schüsse orten, Deckung suchen und von dort feuern, nicht auf den Spieler zulaufen.
 - **Animationen:** sauber und mit Details. Sichtbare Patronen und Magazine folgen dem echten Vorrat.
+- **Ausbau vom 26.12.2026:** Abschluss am Fahrzeug, Grundriss mit Startplätzen, Zwischenstand auf Gelassen, Laufbahn mit Statistik, Parcours, Klettern, Rufen, Komfortregler und neue Aufträge auf den vorhandenen Karten statt weiterer Karten oder Waffen.
 - **Signieren der EXE:** nicht gewünscht.
 
 Von Agents festgelegt und von der Projektleitung nicht beanstandet, also mit gutem Grund änderbar: Bomben haben nur auf Fordernd und Meisterlich eine Frist. Gegner kündigen sich mit einer kurzen Schrecksekunde an. Scharfschützen blitzen vor dem Schuss und töten nie mit einem Treffer. Granaten fliegen nie auf Geiseln. Auch abgebrochene Einsätze bringen Punkte. Hitstop hält nur die Welt an, nie den Spieler.
@@ -113,7 +120,7 @@ Von Agents festgelegt und von der Projektleitung nicht beanstandet, also mit gut
 ## Stand
 
 - Early Access ist vorbereitet, aber nicht veröffentlicht. Es fehlt das Steam-Konto der Projektleitung, deshalb steht `AppId` in `SteamLink.cs` auf 0 und die Anbindung ist noch nie echt getestet.
-- Noch ohne Urteil der Projektleitung: Musik, Stimmen, Tutorial, Laufbahn, Trailer und das Institut.
+- Noch ohne Urteil der Projektleitung: Musik, Stimmen, Tutorial, Laufbahn, Trailer, das Institut und der ganze Ausbau vom 26.12.2026.
 - Mindestanforderungen in den Shop-Texten sind geschätzt.
 - Das Spiel verschickt nichts von allein. `Bauen.ps1` prüft das bei der Startprobe, solange nicht schon ein CalmBreach läuft.
 - Nach dem Öffnen in Unity können `Packages/packages-lock.json`, `ProjectSettings/ProjectSettings.asset` und `ProjectSettings/UIToolkitProjectSettings.asset` als geändert auftauchen. Das schreibt Unity selbst, nicht nebenbei mitcommitten.

@@ -19,3 +19,10 @@ In Steamworks unter „Stats & Achievements“ je Zeile einen Erfolg anlegen. De
 | `INSTITUTE_TOP` | Calm itself | Complete the institute on Masterful difficulty. | Die Ruhe selbst | Schaffe das Institut am Nordhang auf der Stufe Meisterlich. |
 | `DAILY` | Different every day | Complete a daily mission and keep its rule. | Jeden Tag anders | Schaffe einen täglichen Einsatz und halte seine Regel ein. |
 | `DAILY_7` | A whole week | Complete seven daily missions. | Eine ganze Woche | Schaffe sieben tägliche Einsätze. |
+| `WINDOW` | Lateral entry | Climb through a window and complete the mission. | Quereinstieg | Klettere durch ein Fenster und schaffe den Einsatz. |
+| `WORDS` | Just words | Complete a mission with at least five arrests and no more than five shots. | Nur Worte | Schaffe einen Einsatz mit mindestens fünf Festnahmen und höchstens fünf Schüssen. |
+| `GHOST` | Never there | Complete an evacuation without being noticed. | Wie nie dagewesen | Schaffe eine Evakuierung, ohne aufzufallen. |
+| `HOLD` | Steadfast | Hold a position until relief arrives. | Standhaft | Halte eine Stellung, bis die Ablösung kommt. |
+| `COURSE` | In the groove | Finish the course at the range in under 40 seconds. | Eingespielt | Schaffe den Parcours auf dem Schießstand in weniger als 40 Sekunden. |
+| `COMFORT` | Just like home | Furnish the range completely. | Wie zu Hause | Richte den Schießstand vollständig ein. |
+| `GRADE` | Running the place | Reach the grade Head of operations. | Den Laden im Griff | Erreiche den Dienstgrad Einsatzleitung. |

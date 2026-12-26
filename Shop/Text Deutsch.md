@@ -26,7 +26,10 @@ In CalmBreach erledigst du einen schwierigen Auftrag in aller Ruhe. Du beginnst 
 Halt kurz den Atem an, und alles wird langsamer. Aber nur, wenn du es willst.
 
 [h2]Fünf Einsätze[/h2]
-Ein Wohnhaus am Waldrand, ein Hotel, ein Büro, eine Lagerhalle am Hafen und ein großes Institut mit drei Etagen und 45 Räumen. Tageszeit, Wetter und eine von drei Stufen wählst du selbst. Gegner gehen in Deckung, lehnen sich heraus, werfen Granaten und merken, woher deine Schüsse kommen. Manche tragen Schilde, manche warten mit Zielfernrohr, und manche Tür ist verdrahtet.
+Ein Wohnhaus am Waldrand, ein Hotel, ein Büro, eine Lagerhalle am Hafen und ein großes Institut mit drei Etagen und 45 Räumen. Tageszeit, Wetter und eine von drei Stufen wählst du selbst. Gegner gehen in Deckung, lehnen sich heraus, werfen Granaten und merken, woher deine Schüsse kommen. Manche tragen Schilde, manche warten mit Zielfernrohr, und manche Tür ist verdrahtet. Ein Grundriss zeigt dir vorher, wo du beginnen kannst.
+
+[h2]Drei Aufträge je Haus[/h2]
+Beim Zugriff räumst du das Gebäude. Bei der Evakuierung bringst du die Geiseln hinaus, ohne dass es jemand merkt. Und beim Stellunghalten kommen die Gegner zurück, wenn alle draußen sind.
 
 [h2]Pack ein, was du brauchst[/h2]
 [list]
@@ -37,7 +40,7 @@ Ein Wohnhaus am Waldrand, ein Hotel, ein Büro, eine Lagerhalle am Hafen und ein
 [/list]
 
 [h2]Jeden Tag ein neuer Auftrag[/h2]
-Der tägliche Einsatz verbindet Karte, Tageszeit und eine besondere Regel. Jeder Einsatz bringt Punkte, auch ein abgebrochener. Damit schaltest du weitere Ausrüstung frei.
+Der tägliche Einsatz verbindet Karte, Tageszeit und eine besondere Regel. Jeder Einsatz bringt Punkte, auch ein abgebrochener. Damit schaltest du weitere Ausrüstung frei, steigst im Dienstgrad auf und richtest deinen Schießstand ein. Dort wartet auch ein Parcours mit Bestzeit.
 
 [h2]Zum Abschalten gemacht[/h2]
 Low-Poly-Räume in warmem Licht, ruhige Lo-Fi-Musik und eine sehr zurückhaltende Anzeige. Auf der Stufe Gelassen gibt es gar kein Zeitlimit, auf den beiden schwereren läuft nur bei Bomben die Uhr. Ein interaktives Tutorial zeigt dir alles, was du brauchst.
