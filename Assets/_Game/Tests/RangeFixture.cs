@@ -52,6 +52,7 @@ namespace CalmBreach.Tests
             Mission.Backup = Reinforced;
             Mission.Wired = Wired;
             Language.Standard = Tongue.Deutsch;
+            Passage.Swift = true;
             yield return SceneManager.LoadSceneAsync(Scene);
             yield return null;
             Find();

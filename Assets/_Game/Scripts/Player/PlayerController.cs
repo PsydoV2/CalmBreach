@@ -13,7 +13,7 @@ namespace CalmBreach
         public Interaction interaction;
         public TargetGroup[] targetGroups;
 
-        const float HoldForProne = 0.4f, HoldForOverview = 0.3f, HoldForCant = 0.3f;
+        const float HoldForProne = 0.4f, HoldForOverview = 0.3f, HoldForCant = 0.3f, HoldForRestart = 0.8f;
 
         GameInput input;
         readonly StickLook stick = new StickLook();
@@ -22,6 +22,7 @@ namespace CalmBreach
         bool canted;
         float crouchHeld = -1f; // Ducken und Hinlegen auf demselben Knopf: läuft, solange er gedrückt ist
         bool crouchLater, rise;
+        float restartHeld;
         bool waitForFireRelease;
         bool menuWasOpen;
 
@@ -40,7 +41,10 @@ namespace CalmBreach
 
         void OnApplicationFocus(bool focused)
         {
-            if (focused && isActiveAndEnabled && !MenuOpen) SetCursor(true);
+            if (!isActiveAndEnabled || MenuOpen || Passage.Busy || Game.I == null) return;
+            if (focused) SetCursor(true);
+            // Wer das Fenster wechselt, findet das Spiel danach angehalten vor.
+            else Game.I.hud.PauseOpen = true;
         }
 
         static bool MenuOpen => Game.I != null && Game.I.hud.MenuOpen;
@@ -60,6 +64,11 @@ namespace CalmBreach
                 input = new GameInput();
             }
             GameInput.Watch();
+            if (Passage.Busy)
+            {
+                Rest(false);
+                return;
+            }
             Rumble.Update(Time.unscaledDeltaTime);
             if (Mission.OpenLoadout)
             {
@@ -90,15 +99,7 @@ namespace CalmBreach
             // Auch im Bild des Schließens noch nichts tun, sonst springt der Knopf, der "Weiter" gedrückt hat.
             if (open || wasOpen)
             {
-                input.Release();
-                stick.Stop();
-                crouchHeld = viewHeld = lampHeld = -1f;
-                motor.SetInput(Vector2.zero, false, false, false);
-                item.SetTrigger(false, false);
-                item.SetAim(false);
-                look.SetLean(0f);
-                arsenal.grenades.Cancel();
-                interaction.SetInput(false);
+                Rest(true);
                 return;
             }
 
@@ -146,7 +147,37 @@ namespace CalmBreach
             if (input.Focus.WasPressedThisFrame()) Game.I.clock.ToggleFocus();
             // Ebenso geht Benutzen dem Nachladen vor, wenn beides auf einem Knopf liegt und etwas in Reichweite ist.
             if (input.Reload.WasPressedThisFrame() && !(GameInput.Doubles(input.Reload, input.Bash) && (interaction.Hint != null || item == arsenal.shield))) item.Reload();
-            if (input.ResetTargets.WasPressedThisFrame() && !(Game.I.mission != null && Game.I.mission.Training)) StartOver();
+            ReadRestart();
+        }
+
+        /// <summary>Lässt alles los.</summary>
+        void Rest(bool cancel)
+        {
+            input.Release();
+            stick.Stop();
+            crouchHeld = viewHeld = lampHeld = -1f;
+            Game.I.hud.Restarting = restartHeld = 0f;
+            motor.SetInput(Vector2.zero, false, false, false);
+            arsenal.Current.SetTrigger(false, false);
+            arsenal.Current.SetAim(false);
+            look.SetLean(0f);
+            if (cancel) arsenal.grenades.Cancel();
+            interaction.SetInput(false);
+        }
+
+        /// <summary>Auf dem Schießstand räumt ein Tippen auf. Im Einsatz geht dabei viel verloren, dort muss man halten.</summary>
+        void ReadRestart()
+        {
+            var mission = Game.I.mission;
+            if (mission != null && mission.Training) return;
+            if (mission == null)
+            {
+                if (input.ResetTargets.WasPressedThisFrame()) StartOver();
+                return;
+            }
+            restartHeld = input.ResetTargets.IsPressed() ? restartHeld + Time.unscaledDeltaTime : 0f;
+            Game.I.hud.Restarting = restartHeld / HoldForRestart;
+            if (restartHeld >= HoldForRestart) StartOver();
         }
 
         void TurnHead(float drag)
@@ -241,10 +272,14 @@ namespace CalmBreach
                 if (back) hud.MissionsOpen = false;
                 return;
             }
-            if (input.Loadout.WasPressedThisFrame() && !training && !hud.Typing && !hud.PauseOpen) hud.LoadoutOpen = !hud.LoadoutOpen;
+            if (input.Loadout.WasPressedThisFrame() && !training && !hud.Typing && !hud.PauseOpen)
+            {
+                if (!hud.LoadoutOpen && !hud.MayEquip) hud.Tell("Ausrüsten geht nur vor dem Aufbruch.");
+                else hud.LoadoutOpen = !hud.LoadoutOpen;
+            }
             if (!back) return;
             if (hud.LoadoutOpen) hud.LoadoutOpen = false;
-            else hud.PauseOpen = !hud.PauseOpen;
+            else if (!hud.Unask()) hud.PauseOpen = !hud.PauseOpen;
         }
 
         void ReadEquipment()
@@ -296,7 +331,11 @@ namespace CalmBreach
         /// <summary>Ein Einsatz beginnt von vorn, auf dem Schießstand wird nur aufgeräumt.</summary>
         public void StartOver()
         {
-            if (Game.I.mission != null) Mission.Restart();
+            if (Game.I.mission != null)
+            {
+                Game.I.mission.GiveUp();
+                Mission.Restart();
+            }
             else ResetRange();
         }
 

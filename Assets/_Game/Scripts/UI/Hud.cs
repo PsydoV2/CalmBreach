@@ -32,6 +32,9 @@ namespace CalmBreach
         VisualElement promptMore;
         VisualElement promptFill;
         ThinBar focus, health;
+        Label notice;
+        Fader noticeFade;
+        Curtain curtain;
         VisualElement edge;
         ThreatRing threats;
         VisorSpatter spatter;
@@ -73,8 +76,31 @@ namespace CalmBreach
         public bool PauseOpen
         {
             get => Ui.IsOpen(pause);
-            set => Ui.Open(pause, value);
+            set
+            {
+                if (value && !PauseOpen) pause.Refresh();
+                Ui.Open(pause, value);
+            }
         }
+
+        /// <summary>Verneint eine offene Rückfrage. false, wenn keine offen war.</summary>
+        public bool Unask() => PauseOpen && pause.Dismiss();
+
+        /// <summary>Im Einsatz gibt es nur bis zum Aufbruch andere Ausrüstung.</summary>
+        public bool MayEquip => Game.I.mission == null || !Game.I.mission.Underway;
+
+        /// <summary>So weit ist die Taste für den Neustart schon gehalten, 0 bis 1.</summary>
+        public float Restarting { get; set; }
+
+        /// <summary>Kurzer Satz oben in der Mitte, der von selbst wieder geht.</summary>
+        public void Tell(string text, float seconds = 3f)
+        {
+            notice.text = text;
+            noticeFade.Show(seconds);
+        }
+
+        /// <summary>Was dort gerade steht, sonst null.</summary>
+        public string Told => noticeFade.Alpha > 0.05f ? notice.text : null;
 
         /// <summary>Einstellungen, erreichbar aus der Pause. Danach geht es dorthin zurück.</summary>
         public bool SettingsOpen
@@ -191,6 +217,8 @@ namespace CalmBreach
                 Ui.Still("goals__line").Holding(hostagesFree, Ui.Text("Geiseln", "text soft")),
                 Ui.Still("goals__line").Holding(enemiesLeft, Ui.Text("Gegner", "text soft")));
             for (int i = 0; i < objectives.Length; i++) goals.Add(Ui.Still("goals__line").Holding(objectives[i] = Ui.Text("", "goals__count"), Ui.Text(Game.I.mission.Objectives[i].Label, "text soft")));
+            notice = Ui.Text("", "text notice");
+            noticeFade = new Fader(notice, 0.1f);
             tipsFade = new Fader(tips, 0.2f);
             goalsFade = new Fader(goals, 0.12f);
             focusFade = new Fader(focus);
@@ -199,7 +227,7 @@ namespace CalmBreach
             edge = Ui.Still("screen");
             edge.style.backgroundImage = EdgeTexture();
             spatter = new VisorSpatter { color = bloodColor };
-            playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt);
+            playing = Ui.Still("screen").Holding(gear, focus, health, tips, goals, threats, prompt, notice);
             playing.Add(Captions = new Captions());
             overview = onMission ? new Overview(Game.I.mission) : null;
             if (onMission) playing.Add(overview);
@@ -214,15 +242,17 @@ namespace CalmBreach
                 Ui.Still("tip arrival__skip").Holding(new KeyCap(Act.Springen), Ui.Text("Überspringen", "text")));
 
             loadout = new LoadoutMenu(Arsenal, () => LoadoutOpen = false);
-            pause = new PauseMenu(Quit, PauseItems());
+            pause = new PauseMenu(PauseItems());
             missions = new MissionMenu(Game.I.missions, Arsenal, Mission.Begin, Mission.Begin, () => { MissionsOpen = false; backToMissions = LoadoutOpen = true; }, () => MissionsOpen = false);
             settings = new SettingsMenu(Game.I.feel, () => SettingsOpen = false);
             about = new AboutScreen(() => AboutOpen = false);
             result = new ResultScreen(() => Mission.Restart(), () => Mission.Restart(true), ToRange, Quit);
             root.Holding(edge, spatter, mask, lens, goggles, blind, playing, reticle, arrival, loadout, pause, missions, settings, about, result);
+            curtain = new Curtain();
             foreach (var screen in new VisualElement[] { loadout, pause, missions, settings, about, result }) Ui.Open(screen, false);
             if (Reports.Pending && !onMission && Tutorial.Seen) AboutOpen = true;
             menuFocus = new MenuFocus(root);
+            root.Add(curtain);
             Language.Changed += Retell;
             threats.style.display = onMission ? DisplayStyle.Flex : DisplayStyle.None;
             if (player.health != null)
@@ -308,32 +338,41 @@ namespace CalmBreach
             return edgeTexture;
         }
 
-        (string, string, System.Action, System.Func<SoundBank, AudioClip>)[] PauseItems()
+        PauseMenu.Entry[] PauseItems()
         {
             void Reset()
             {
                 PauseOpen = false;
                 player.StartOver();
             }
-            (string, string, System.Action, System.Func<SoundBank, AudioClip>)
-                resume = ("weiter", "Weiter", () => PauseOpen = false, s => s.uiBack),
-                gear = ("zur-ausruestung", "Ausrüstung", () => Switch(() => LoadoutOpen = true), s => s.uiTab),
-                options = ("einstellungen", "Einstellungen", () => SettingsOpen = true, s => s.uiTab);
             var mission = Game.I.mission;
+            // Punkte gibt es auch für einen Abbruch, das soll man vor der Entscheidung wissen.
+            string Loss() => mission.WorthNow > 0 ? $"Dieser Anlauf endet hier. Für das Geschaffte bekommst du {mission.WorthNow} Punkte." : "Dieser Anlauf endet hier.";
+            PauseMenu.Entry
+                resume = new PauseMenu.Entry("weiter", "Weiter", () => PauseOpen = false, s => s.uiBack),
+                gear = new PauseMenu.Entry("zur-ausruestung", "Ausrüstung", () => Switch(() => LoadoutOpen = true), s => s.uiTab) { Possible = () => MayEquip },
+                options = new PauseMenu.Entry("einstellungen", "Einstellungen", () => SettingsOpen = true, s => s.uiTab),
+                quit = new PauseMenu.Entry("beenden", "Beenden", () => { if (mission != null) mission.GiveUp(); Quit(); });
             if (mission == null) return new[]
             {
-                resume, gear, options, ("zuruecksetzen", "Schießstand zurücksetzen", Reset, s => s.uiConfirm),
-                ("andere-karte", "Einsätze", () => Switch(() => MissionsOpen = true), s => s.uiTab), ("tutorial", "Tutorial", Tutorial.Play, s => s.uiTab), ("ueber", "Über das Spiel", () => Switch(() => AboutOpen = true), s => s.uiTab)
+                resume, gear, options, new PauseMenu.Entry("zuruecksetzen", "Schießstand zurücksetzen", Reset, s => s.uiConfirm),
+                new PauseMenu.Entry("andere-karte", "Einsätze", () => Switch(() => MissionsOpen = true), s => s.uiTab), new PauseMenu.Entry("tutorial", "Tutorial", Tutorial.Play, s => s.uiTab),
+                new PauseMenu.Entry("ueber", "Über das Spiel", () => Switch(() => AboutOpen = true), s => s.uiTab), quit
             };
             if (mission.Training) return new[]
             {
-                resume, ("ueberspringen", "Schritt überspringen", () => { PauseOpen = false; mission.tutorial.Skip(); }, s => s.uiConfirm), options,
-                ("zuruecksetzen", "Tutorial neu starten", Reset, s => s.uiConfirm), ("andere-karte", "Zum Schießstand", () => Tutorial.Leave(false), s => s.uiTab)
+                resume, new PauseMenu.Entry("ueberspringen", "Schritt überspringen", () => { PauseOpen = false; mission.tutorial.Skip(); }, s => s.uiConfirm), options,
+                new PauseMenu.Entry("zuruecksetzen", "Tutorial neu starten", Reset, s => s.uiConfirm), new PauseMenu.Entry("andere-karte", "Zum Schießstand", () => Tutorial.Leave(false), s => s.uiTab), quit
             };
-            return new[] { resume, gear, options, ("zuruecksetzen", "Einsatz neu starten", Reset, s => s.uiConfirm), ("andere-karte", "Zum Schießstand", ToRange, s => s.uiTab) };
+            quit.Ask = Loss;
+            return new[]
+            {
+                resume, gear, options, new PauseMenu.Entry("zuruecksetzen", "Einsatz neu starten", Reset, s => s.uiConfirm) { Ask = Loss },
+                new PauseMenu.Entry("andere-karte", "Zum Schießstand", () => { mission.GiveUp(); ToRange(); }, s => s.uiTab) { Ask = Loss }, quit
+            };
         }
 
-        static void ToRange() => UnityEngine.SceneManagement.SceneManager.LoadScene(Game.RangeScene);
+        static void ToRange() => Passage.To(Game.RangeScene);
 
         public void ShowResult(Mission mission)
         {
@@ -376,6 +415,9 @@ namespace CalmBreach
             float dt = Time.unscaledDeltaTime;
             bool menu = MenuOpen, arriving = Game.I.mission != null && Game.I.mission.Arriving;
             bool hidden = menu || arriving;
+            Passage.Open();
+            curtain.Refresh();
+            noticeFade.Update(dt);
             arrival.EnableInClassList("arrival--on", arriving && !MenuOpen);
 
             markerClock += dt / (feel.hitmarkerTime * (markerKill ? 1.8f : 1f));
@@ -445,6 +487,13 @@ namespace CalmBreach
             {
                 hint = action;
                 key = launcher.PromptKey;
+            }
+            // Erst nach einem Augenblick, damit ein Versehen nicht aufblitzt.
+            if (Restarting > 0.12f)
+            {
+                hint = "Halten: Einsatz neu starten";
+                key = Act.Neustart;
+                progress = Restarting;
             }
             bool show = (hint != null || empty) && !DoorCamera.Showing;
             promptMore.style.display = show && reach != null && key == Act.Benutzen && DoorCamera.Offers(reach) ? DisplayStyle.Flex : DisplayStyle.None;

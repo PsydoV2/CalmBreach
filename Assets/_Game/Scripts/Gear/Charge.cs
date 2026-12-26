@@ -143,6 +143,7 @@ namespace CalmBreach
             placed = copy.AddComponent<PlacedCharge>();
             placed.Attach(panel, -outward);
             Count--;
+            if (Game.I.mission != null) Game.I.mission.SetOut();
             press = raise = 0f;
             touched = false;
             needRelease = true;

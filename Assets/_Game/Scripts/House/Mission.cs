@@ -49,7 +49,7 @@ namespace CalmBreach
         /// <summary>Einweisung: ohne Auswertung und ohne Scheitern.</summary>
         public bool Training => tutorial != null;
         /// <summary>Gegner halten still: vor Beginn, in Menüs und nach dem Ende.</summary>
-        public bool Quiet => !started || Outcome != Outcome.Offen || Game.I.hud.MenuOpen;
+        public bool Quiet => !started || Outcome != Outcome.Offen || Game.I.hud.MenuOpen || Passage.Busy;
         public Difficulty Level => player.arsenal.Loadout.difficulty;
         public Challenge Challenge => Challenge.Of(Level);
         public float NoticeTime => Game.I.feel.enemyNoticeTime * Challenge.Notice;
@@ -278,6 +278,7 @@ namespace CalmBreach
                 return;
             }
             if (!Game.I.hud.MenuOpen) Seconds += Time.unscaledDeltaTime;
+            if (!Underway && Vector3.Distance(player.transform.position, Exit) > SetOutRadius) SetOut();
             if (Training) return;
 
             if (health.Down || Objectives.Any(o => o.Failed && o.Critical)) End(Outcome.Abgebrochen);
@@ -310,6 +311,7 @@ namespace CalmBreach
         public void CountShot(HitResult result)
         {
             Shots++;
+            SetOut();
             if (result == HitResult.None)
             {
                 foreach (var enemy in enemies) enemy.Startle();
@@ -467,7 +469,7 @@ namespace CalmBreach
         static void Load(MissionInfo info)
         {
             Arrive = true;
-            SceneManager.LoadScene(info.scene);
+            Passage.To(info.scene, info);
         }
 
         /// <summary>Neustart ohne Umweg, der Spieler steht sofort vor der Tür.</summary>
@@ -475,7 +477,30 @@ namespace CalmBreach
         {
             OpenLoadout = withLoadout;
             Arrive = false;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            Passage.To(SceneManager.GetActiveScene().name, null, true);
         }
+
+        // --- Vorzeitig gehen --------------------------------------------------------------
+
+        /// <summary>Was ein Abbruch jetzt noch einbrächte.</summary>
+        public int WorthNow => left ? 0 : Career.Worth(this, Rank.Solide, false);
+        bool left;
+
+        /// <summary>Der Spieler bricht selbst ab. Was er bis hierhin geschafft hat, zählt trotzdem.</summary>
+        public void GiveUp()
+        {
+            if (Training || left || Outcome != Outcome.Offen) return;
+            if (WorthNow > 0) Career.Credit(this, Rank.Solide, false);
+            left = true;
+        }
+
+        // --- Aufbruch ---------------------------------------------------------------------
+
+        const float SetOutRadius = 5f;
+
+        /// <summary>Der Spieler hat das Fahrzeug verlassen, geschossen oder geworfen. Ab dann bleibt es bei dem, was er dabeihat.</summary>
+        public bool Underway { get; private set; }
+
+        public void SetOut() => Underway = true;
     }
 }

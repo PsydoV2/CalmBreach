@@ -121,6 +121,15 @@
 .captions__line { font-size: 22px; margin: 0; padding: 4px 72px; -unity-text-align: middle-center; -unity-text-outline-width: 0.4px; -unity-text-outline-color: rgba(0, 0, 0, 0.7); }
 .captions--big .captions__line { font-size: 32px; padding: 5px 96px; }
 
+.notice { position: absolute; left: 0; right: 0; top: 13%; font-size: 21px; -unity-text-align: middle-center; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); }
+
+/* --- Vorhang zwischen den Szenen --- */
+.curtain { background-color: rgb(12, 16, 20); }
+.curtain__picture { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0.5; -unity-background-scale-mode: scale-and-crop; }
+.curtain__text { position: absolute; left: 72px; bottom: 64px; width: 760px; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7); }
+.curtain__title { margin-bottom: 8px; }
+.curtain__briefing { font-size: 21px; }
+
 /* --- Auswertung --- */
 .result { width: 620px; padding: 60px 56px 44px 64px; background-color: var(--ink-panel); }
 .result__title { margin-bottom: 4px; }
@@ -143,6 +152,10 @@
 .pause__item:hover { background-color: var(--fill); border-color: var(--line-strong); padding-left: 26px; }
 .pause__item--on { border-color: var(--amber); -unity-font-style: bold; }
 .controls { width: 900px; margin: 56px 0 0 56px; padding: 32px 40px 36px 40px; background-color: var(--ink-panel); border-radius: 8px; align-self: flex-start; }
+.question { width: 620px; }
+.question__text { font-size: 20px; margin: 10px 0 26px 0; }
+.question__button { flex-grow: 1; flex-basis: 0; margin-right: 12px; }
+.pause__item:disabled { opacity: 0.35; }
 .controls__columns { flex-direction: row; margin-top: 18px; }
 .controls__column { width: 410px; }
 .controls__group { font-size: 19px; -unity-font-style: bold; color: var(--amber); margin: 14px 0 6px 0; padding: 0; }

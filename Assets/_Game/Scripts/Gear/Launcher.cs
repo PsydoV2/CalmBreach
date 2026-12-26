@@ -206,6 +206,7 @@ namespace CalmBreach
             var game = Game.I;
             clock = 0f;
             loaded[at] = false;
+            if (game.mission != null) game.mission.SetOut();
             spent[at] = true;
             ShowRounds();
 

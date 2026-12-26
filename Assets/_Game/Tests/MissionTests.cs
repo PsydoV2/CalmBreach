@@ -83,6 +83,8 @@ namespace CalmBreach.Tests
 
             Hud.PauseOpen = true;
             Press("andere-karte");
+            Assert.IsNotNull(Game.I.mission, "erst nach der Rückfrage");
+            Press("ja");
             yield return Arrive(Game.RangeScene);
             Assert.IsNull(Game.I.mission);
         }

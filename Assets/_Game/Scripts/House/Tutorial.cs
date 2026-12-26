@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace CalmBreach
 {
@@ -75,7 +74,7 @@ namespace CalmBreach
 
         public static void Remember() => File.Save(new Progress { seen = true });
 
-        public static void Play() => SceneManager.LoadScene(Game.TutorialScene);
+        public static void Play() => Passage.To(Game.TutorialScene);
 
         /// <summary>Zurück zum Schießstand. Wer absichtlich geht, bekommt die Einweisung nicht noch einmal ungefragt.</summary>
         public static void Leave(bool chooseMission)
@@ -83,7 +82,7 @@ namespace CalmBreach
             Remember();
             if (Game.I.mission != null && Game.I.mission.Training && Game.I.mission.tutorial.Over) Feats.Grant("TUTORIAL");
             OpenMissions = chooseMission;
-            SceneManager.LoadScene(Game.RangeScene);
+            Passage.To(Game.RangeScene);
         }
 
         /// <summary>Von allem etwas, damit jeder Schritt möglich ist. Die Auswahl des Spielers bleibt unberührt.</summary>
