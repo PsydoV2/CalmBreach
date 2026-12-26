@@ -43,6 +43,7 @@ namespace CalmBreach
             int good = (free == all ? 1 : 0) + (mission.Accuracy >= 0.6f ? 1 : 0) + (untouched ? 1 : 0);
             // Wer die Hände hebt, soll sie auch behalten: Das kostet nur den besten Rang, ebenso ein verfehltes Zusatzziel.
             if (mission.ShotYielded > 0 || mission.Objectives.Any(o => o.Failed)) good = Mathf.Min(good, 2);
+            if (mission.Returns > 0) good = Mathf.Min(good, 1);
             var earned = good == 3 ? Rank.Meisterhaft : good == 2 ? Rank.Souverän : Rank.Solide;
             var gain = done ? Records.Note(mission.info.scene, mission.Level, earned, mission.Seconds, mission.Shots == 0 ? -1f : mission.Accuracy) : default;
             var (worth, bonus) = Career.Credit(mission, earned, gain.First);
@@ -71,6 +72,7 @@ namespace CalmBreach
             Line("Trefferquote", mission.Shots == 0 ? "keine Schüsse" : $"{Records.Percent(mission.Accuracy)} %", gain.Accuracy ? $"Neuer Bestwert, bisher {Records.Percent(gain.OldAccuracy)} %" : "");
             Line("Kopftreffer", mission.Headshots.ToString());
             Line("Eingesteckt", mission.TimesHit == 0 ? "nichts" : mission.TimesHit == 1 ? "1 Treffer" : $"{mission.TimesHit} Treffer");
+            if (mission.Returns > 0) Line("Zurück zum Zwischenstand", mission.Returns == 1 ? "einmal" : $"{mission.Returns}-mal");
             Line("Dauer", Records.Clock(mission.Seconds), gain.Time ? $"Neue Bestzeit, bisher {Records.Clock(gain.OldSeconds)}" : "");
             if (bonus > 0) Line("Täglicher Einsatz", $"+{bonus}", "Regel gehalten");
             Line("Punkte", $"+{worth}", Career.Reachable is string next ? $"Reicht für: {next}" : "");

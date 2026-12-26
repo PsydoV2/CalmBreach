@@ -180,7 +180,9 @@ namespace CalmBreach
             }
             restartHeld = input.ResetTargets.IsPressed() ? restartHeld + Time.unscaledDeltaTime : 0f;
             Game.I.hud.Restarting = restartHeld / HoldForRestart;
-            if (restartHeld >= HoldForRestart) StartOver();
+            if (restartHeld < HoldForRestart) return;
+            if (mission.Homeward) mission.Finish();
+            else StartOver();
         }
 
         void TurnHead(float drag)

@@ -511,7 +511,7 @@ namespace CalmBreach
             // Erst nach einem Augenblick, damit ein Versehen nicht aufblitzt.
             if (Restarting > 0.12f)
             {
-                hint = "Halten: Einsatz neu starten";
+                hint = Game.I.mission != null && Game.I.mission.Homeward ? "Halten: Einsatz abschließen" : "Halten: Einsatz neu starten";
                 key = Act.Neustart;
                 progress = Restarting;
             }

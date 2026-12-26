@@ -22,6 +22,8 @@ namespace CalmBreach.Tests
         protected virtual bool Reinforced => false;
         /// <summary>Verdrahtete Türen gibt es nur in Tests, die sie wollen.</summary>
         protected virtual bool Wired => false;
+        /// <summary>false: Einsätze enden kurz nach dem letzten Ziel, statt erst am Fahrzeug.</summary>
+        protected virtual bool Homecoming => false;
         /// <summary>Mit gesperrten Waffen und Teilen, wie sie jeder am Anfang vorfindet.</summary>
         protected virtual bool Locked => false;
         string savedFeel;
@@ -51,6 +53,7 @@ namespace CalmBreach.Tests
             Keys.PadUsed = false;
             Mission.Backup = Reinforced;
             Mission.Wired = Wired;
+            Mission.Homecoming = Homecoming;
             Language.Standard = Tongue.Deutsch;
             Passage.Swift = true;
             yield return SceneManager.LoadSceneAsync(Scene);

@@ -10,7 +10,7 @@ namespace CalmBreach
     /// </summary>
     public static class Passage
     {
-        const float CloseTime = 0.45f, QuickTime = 0.22f, OpenTime = 0.7f;
+        const float CloseTime = 0.45f, QuickTime = 0.22f, OpenTime = 0.7f, BlinkTime = 0.9f;
 
         /// <summary>Für Prüfungen: Szenen wechseln sofort und ohne Vorhang.</summary>
         public static bool Swift;
@@ -55,6 +55,32 @@ namespace CalmBreach
             }
             yield return null; // einmal ganz zu sehen, bevor das Laden das Bild anhält
             SceneManager.LoadSceneAsync(scene);
+        }
+
+        /// <summary>Blendet kurz ab, tut dahinter etwas und blendet wieder auf. Die Szene bleibt.</summary>
+        public static void Blink(System.Action behind)
+        {
+            if (Busy) return;
+            if (Swift)
+            {
+                behind();
+                return;
+            }
+            Busy = true;
+            Goal = null;
+            Game.I.StartCoroutine(Close(behind));
+        }
+
+        static IEnumerator Close(System.Action behind)
+        {
+            while (covered < 1f)
+            {
+                yield return null;
+                covered = Mathf.Min(1f, covered + Step / BlinkTime);
+            }
+            behind();
+            yield return null;
+            Busy = false;
         }
 
         /// <summary>Die neue Szene steht.</summary>

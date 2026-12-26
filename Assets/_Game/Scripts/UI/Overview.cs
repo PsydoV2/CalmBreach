@@ -31,8 +31,10 @@ namespace CalmBreach
 
         readonly Mission mission;
         readonly Line enemies, hostages;
+        readonly Label home = Ui.Text("", "text overview__home");
         readonly Line[] objectives;
         readonly Label clock = Ui.Text("", "text soft");
+        string homeText;
         readonly Fader fader;
         readonly Texture2D shade;
 
@@ -49,6 +51,7 @@ namespace CalmBreach
             hostages = AddLine();
             enemies = AddLine();
             objectives = mission.Objectives.Select(_ => AddLine()).ToArray();
+            Add(home);
             fader = new Fader(this, 0.05f, 0.15f);
         }
 
@@ -89,6 +92,13 @@ namespace CalmBreach
             int seconds = (int)mission.Seconds;
             string time = $"{seconds / 60}:{seconds % 60:00}";
             if (clock.text != time) clock.text = time;
+
+            home.style.display = mission.Homeward ? DisplayStyle.Flex : DisplayStyle.None;
+            if (mission.Homeward)
+            {
+                string way = $"Zurück zum Fahrzeug, {Mathf.RoundToInt(mission.WayHome)} m. {{Neustart}} halten schließt gleich ab.";
+                if (homeText != way) home.text = Keys.Fill(homeText = way);
+            }
 
             int bound = mission.hostages.Count(h => h.dummy.Alive && !h.Free), walking = mission.hostages.Count(h => h.dummy.Alive && h.Free && !h.escort.Safe);
             hostages.Set(bound, bound == 1 ? "Geisel befreien" : "Geiseln befreien",

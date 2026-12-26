@@ -54,6 +54,13 @@ namespace CalmBreach
             Hurt?.Invoke(from);
         }
 
+        /// <summary>Zurück am Zwischenstand, wieder ganz gesund.</summary>
+        public void Restore()
+        {
+            health = Full;
+            Shock = 0f;
+        }
+
         void Update()
         {
             var feel = Game.I.feel;

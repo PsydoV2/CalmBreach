@@ -265,7 +265,11 @@ namespace CalmBreach
         void OnEnable() => health.Hurt += OnHurt;
         void OnDisable() => health.Hurt -= OnHurt;
 
-        void OnHurt(Vector3 _) => TimesHit++;
+        void OnHurt(Vector3 _)
+        {
+            TimesHit++;
+            lastHurt = Time.time;
+        }
 
         void Update()
         {
@@ -277,11 +281,28 @@ namespace CalmBreach
                 started = !Game.I.hud.MenuOpen && !Arriving;
                 return;
             }
-            if (!Game.I.hud.MenuOpen) Seconds += Time.unscaledDeltaTime;
+            if (Passage.Busy) return;
+            if (!Game.I.hud.MenuOpen && !Homeward) Seconds += Time.unscaledDeltaTime;
             if (!Underway && Vector3.Distance(player.transform.position, Exit) > SetOutRadius) SetOut();
             if (Training) return;
+            KeepCheckpoint();
 
-            if (health.Down || Objectives.Any(o => o.Failed && o.Critical)) End(Outcome.Abgebrochen);
+            if (Objectives.Any(o => o.Failed && o.Critical)) End(Outcome.Abgebrochen);
+            else if (health.Down)
+            {
+                if (HasCheckpoint) Passage.Blink(Return);
+                else End(Outcome.Abgebrochen);
+            }
+            else if (Homeward)
+            {
+                if (Time.time > calmSince + EndDelay && AtVehicle) Finish();
+            }
+            else if (AllSettled && Homecoming)
+            {
+                Homeward = true;
+                calmSince = Time.time;
+                Game.I.hud.Tell(AtVehicle ? "Alles erledigt." : "Alles erledigt. Zurück zum Fahrzeug.", 5f);
+            }
             else if (AllSettled)
             {
                 // Wer nur noch kniet und wartet, den übernehmen nach einer ruhigen Weile die Kollegen.
@@ -297,6 +318,77 @@ namespace CalmBreach
             }
         }
 
+        // --- Abschluss am Fahrzeug --------------------------------------------------------
+
+        /// <summary>Für Prüfungen: false endet kurz nach dem letzten Ziel, wo auch immer der Spieler steht.</summary>
+        public static bool Homecoming = true;
+        const float VehicleRadius = 6f;
+
+        /// <summary>Alles ist erledigt, es geht zurück zum Fahrzeug. Die Uhr steht.</summary>
+        public bool Homeward { get; private set; }
+
+        /// <summary>Meter bis zum Fahrzeug.</summary>
+        public float WayHome => Vector3.Distance(player.transform.position, Exit);
+        bool AtVehicle => WayHome < VehicleRadius;
+
+        /// <summary>Am Fahrzeug, oder der Spieler kürzt den Rückweg ab. Um alle, die noch knien, kümmern sich die Kollegen.</summary>
+        public void Finish()
+        {
+            if (!Homeward || Outcome != Outcome.Offen) return;
+            foreach (var enemy in enemies)
+                if (enemy.Surrendered && !enemy.Arrested) enemy.Arrest();
+            End(Outcome.Geschafft);
+        }
+
+        // --- Zwischenstand ----------------------------------------------------------------
+
+        const int LargeMap = 20; // Räume
+        const float CalmBefore = 4f;
+        const int StepsBetween = 5;
+
+        Vector3 savedAt, savedView;
+        int savedSteps;
+        float saveCheck, lastHurt = -100f;
+
+        /// <summary>Nur auf der ruhigsten Stufe und nur dort, wo ein neuer Anlauf viel Weg kostet.</summary>
+        public bool KeepsCheckpoints => Level == Difficulty.Gelassen && info.rooms >= LargeMap && !Training;
+        public bool HasCheckpoint { get; private set; }
+        /// <summary>Wie oft der Spieler dorthin zurückmusste.</summary>
+        public int Returns { get; private set; }
+
+        int Steps => enemies.Length - EnemiesLeft + 3 * (HostagesFree + Objectives.Count(o => o.Done));
+
+        /// <summary>Merkt sich die Stelle, sobald genug geschafft und gerade Ruhe ist.</summary>
+        void KeepCheckpoint()
+        {
+            if (Time.time < saveCheck) return;
+            saveCheck = Time.time + 0.5f;
+            if (!KeepsCheckpoints || Homeward || Steps < savedSteps + StepsBetween || Time.time < lastHurt + CalmBefore) return;
+            if (player.motor.Held || player.motor.Climbing || enemies.Any(e => e.Alive && !e.Surrendered && e.isActiveAndEnabled && e.Mood == Mood.Kampf)) return;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(player.transform.position, out var ground, 0.5f, UnityEngine.AI.NavMesh.AllAreas)) return;
+            savedAt = ground.position + Vector3.up * 0.05f;
+            savedView = Eye + Vector3.ProjectOnPlane(player.look.cam.transform.forward, Vector3.up).normalized * 5f - ground.position;
+            savedSteps = Steps;
+            HasCheckpoint = true;
+            Game.I.hud.Tell("Zwischenstand gespeichert.");
+        }
+
+        /// <summary>Statt eines Abbruchs: zurück an die gemerkte Stelle. Was geschafft ist, bleibt geschafft.</summary>
+        void Return()
+        {
+            Returns++;
+            player.transform.position = savedAt;
+            Physics.SyncTransforms();
+            player.look.LookAt(savedAt + savedView);
+            health.Restore();
+            player.arsenal.Refill();
+            SmokeCloud.ClearAll();
+            Game.I.clock.EndFocus();
+            foreach (var enemy in enemies) enemy.Settle();
+            saveCheck = Time.time + 2f;
+            Game.I.hud.Tell("Zurück am Zwischenstand. Durchatmen.");
+        }
+
         /// <summary>Niemand kämpft mehr, alle Lebenden sind frei und damit auf dem Weg nach draußen, jedes Ziel ist entschieden.</summary>
         bool AllSettled => Fighting == 0 && hostages.All(h => h.Free || !h.dummy.Alive)
             && Objectives.All(o => o.Done || o.Failed || o is ArrestTarget { person: { Surrendered: true } });
@@ -305,7 +397,8 @@ namespace CalmBreach
         {
             Outcome = outcome;
             Game.I.clock.EndFocus();
-            Game.I.hud.ShowResult(this);
+            if (Homecoming && outcome == Outcome.Geschafft) Passage.Blink(() => Game.I.hud.ShowResult(this));
+            else Game.I.hud.ShowResult(this);
         }
 
         public void CountShot(HitResult result)

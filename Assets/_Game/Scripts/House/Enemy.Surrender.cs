@@ -141,6 +141,30 @@ namespace CalmBreach
             }
         }
 
+        /// <summary>Der Spieler musste zurück zum Zwischenstand: Wer noch kämpft, steht wieder ruhig auf seinem Posten.</summary>
+        public void Settle()
+        {
+            if (!Alive || Surrendered || !isActiveAndEnabled) return;
+            LetGo();
+            Sees = Searching = hidden = advancing = pressed = false;
+            shotsLeft = 0;
+            Leave();
+            awareness = Fear = pointed = 0f;
+            hurtAt = surprisedAt = dazedAt = calledAt = -100f;
+            // Auch was schon unterwegs war, gilt nicht mehr: Zurufe, Flucht und der nächste Satz.
+            toldAt = fleeAt = float.PositiveInfinity;
+            fleeUntil = 0f;
+            voice.Hush();
+            cover = null;
+            Mood = Mood.Ruhig;
+            Stop();
+            dummy.Recover();
+            body.Aiming = 0f;
+            body.Kneeling = body.Hiding = false;
+            // Nicht direkt neben den Spieler, dann lieber dort, wo er gerade steht.
+            if (Vector3.Distance(post, Mission.player.transform.position) > 7f) Post(post, baseYaw);
+        }
+
         /// <summary>Gefesselt. Zählt ab jetzt als ausgeschaltet.</summary>
         public void Arrest()
         {
