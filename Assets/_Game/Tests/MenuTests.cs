@@ -415,7 +415,7 @@ namespace CalmBreach.Tests
                 cards.RemoveAll(c => c.name == "einsatz-taeglich");
                 for (int i = 0; i < 4; i++)
                 {
-                    Assert.GreaterOrEqual(cards[i].worldBound.height, 150f * view.width / 384f * 0.9f);
+                    Assert.GreaterOrEqual(cards[i].worldBound.height, 0.14f * view.height, "Karte nicht zusammengedrückt");
                     Assert.LessOrEqual(cards[i].worldBound.yMax, view.yMax + 1f, "Karte " + i);
                     foreach (var label in cards[i].Query<Label>().ToList().Where(l => l.resolvedStyle.display != DisplayStyle.None))
                         Assert.LessOrEqual(label.worldBound.yMax, cards[i].worldBound.yMax + 1f, label.text);

@@ -420,7 +420,7 @@ namespace CalmBreach.EditorTools
             outfit.label = "Schutz";
             outfit.motion = motion;
             outfit.hands = new GameObject[0];
-            outfit.inspect = new InspectPose { center = new Vector3(0f, 1.1f, 0f), distance = 2.7f, turn = 108f };
+            outfit.inspect = new InspectPose { center = new Vector3(0f, 1.1f, 0f), distance = 3.1f, turn = 108f };
 
             void Slab(Transform to, string name, Vector3 size, Vector3 at, Material material, float chamfer = 0.02f, Vector3 euler = default) => Part(to, name, MeshFactory.Box(size, chamfer), material, at, euler);
             void Pouches(Transform vest, float z)

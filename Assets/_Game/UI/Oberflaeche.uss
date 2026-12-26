@@ -121,6 +121,8 @@
 .captions { position: absolute; left: 50%; width: 760px; margin-left: -380px; bottom: 84px; align-items: center; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95); }
 .captions__line { font-size: 22px; margin: 0; padding: 4px 72px; -unity-text-align: middle-center; -unity-text-outline-width: 0.4px; -unity-text-outline-color: rgba(0, 0, 0, 0.7); }
 .captions--big .captions__line { font-size: 32px; padding: 5px 96px; }
+.captions--beside { left: 640px; right: 48px; width: auto; margin-left: 0; bottom: 132px; }
+.captions--beside .captions__line { padding-left: 24px; padding-right: 24px; }
 
 .notice { position: absolute; left: 0; right: 0; top: 13%; font-size: 21px; -unity-text-align: middle-center; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); }
 
@@ -140,6 +142,13 @@
 .result__value { font-size: 21px; -unity-font-style: bold; margin: 0; padding: 0; }
 .result__news { font-size: 16px; color: var(--amber); margin: 0 14px 0 0; padding: 0; flex-shrink: 1; max-width: 300px; white-space: normal; -unity-text-align: middle-right; }
 .result__button { margin-top: 10px; flex-shrink: 0; }
+.result__list { flex-grow: 0; flex-shrink: 1; }
+.result--dense .result { padding: 40px 56px 32px 64px; }
+.result--dense .result__remark { margin: 6px 0 14px 0; }
+.result--dense .result__line { min-height: 28px; }
+.result--dense .result__line .text { font-size: 17px; }
+.result--dense .result__value { font-size: 18px; }
+.result--dense .result__news { font-size: 14px; }
 
 /* --- Pause --- */
 .pause { flex-direction: row; background-color: rgba(19, 25, 31, 0.38); }
@@ -189,10 +198,12 @@
 /* --- Einsatzauswahl --- */
 .mission__rail { width: 470px; padding: 48px 30px 40px 56px; background-color: var(--ink-panel); }
 .mission__list { flex-grow: 1; flex-shrink: 1; margin-bottom: 16px; }
-.mission__card { height: 190px; padding: 0 0 10px 0; margin-bottom: 12px; flex-shrink: 0; }
-.mission__card .pick__name, .mission__card .pick__kind { margin-left: 16px; }
-.mission__rank { position: absolute; right: 22px; top: 14px; font-size: 15px; margin: 0; padding: 3px 10px 4px 10px; color: var(--cream); background-color: rgba(19, 25, 31, 0.78); border-radius: 4px; }
-.mission__thumb { height: 118px; margin-bottom: 8px; -unity-background-scale-mode: scale-and-crop; border-top-right-radius: 5px; }
+.pick.mission__card { height: 126px; padding: 0; margin-bottom: 9px; flex-shrink: 0; flex-direction: row; overflow: hidden; }
+.mission__words { flex-grow: 1; flex-basis: 0; padding: 0 10px 2px 16px; justify-content: center; }
+.mission__card .pick__name { font-size: 20px; white-space: normal; }
+.mission__card .pick__kind { font-size: 15px; white-space: normal; margin-top: 2px; }
+.mission__rank { font-size: 15px; margin: 4px 0 0 0; padding: 0; color: var(--amber); -unity-text-align: upper-left; }
+.mission__thumb { width: 124px; flex-shrink: 0; -unity-background-scale-mode: scale-and-crop; }
 .mission { flex-grow: 1; margin: 56px; background-color: var(--ink-panel); border-radius: 8px; overflow: hidden; }
 .mission__picture { flex-grow: 1; -unity-background-scale-mode: scale-and-crop; }
 .mission__body { flex-direction: row; height: 512px; padding: 32px 40px 36px 40px; }
@@ -321,7 +332,11 @@
 .option--locked .option__icon, .option--locked .option__none, .option--locked .option__name, .option--locked .gun__icon, .option--locked .gun__name { opacity: 0.45; }
 .option--offered { border-color: var(--cream); background-color: var(--fill-hover); }
 .option__price { position: absolute; right: 8px; top: 6px; font-size: 14px; -unity-font-style: bold; margin: 0; padding: 1px 7px 2px 7px; color: var(--amber); background-color: rgba(19, 25, 31, 0.85); border-radius: 4px; }
-.gun .option__price { top: 3px; }
+/* Der Preis bekommt eigenen Platz und liegt nicht auf dem Bild. */
+.gun .option__price { position: relative; right: 0; top: 0; flex-shrink: 0; }
+.gun.option--locked .gun__name { flex-shrink: 0; flex-grow: 1; }
+.gun.option--locked .gun__icon { flex-shrink: 1; margin: 0 8px; }
+.option--locked .option__icon, .option--locked .option__none { margin-top: 20px; }
 .points { flex-direction: row; align-items: center; margin: -18px 0 14px 2px; }
 .points__count { font-size: 20px; -unity-font-style: bold; color: var(--amber); margin: 0 8px 0 0; padding: 0; }
 .option--on { border-color: var(--amber); background-color: rgba(245, 183, 59, 0.08); }
@@ -393,3 +408,37 @@
 .unity-scroller--vertical .unity-scroller__slider { margin: 0; width: 10px; min-width: 10px; height: auto; }
 .unity-scroller--vertical .unity-base-slider__tracker { width: 6px; height: auto; margin: 0; top: 0; left: 2px; border-width: 0; background-color: var(--fill); }
 .unity-scroller--vertical .unity-base-slider__dragger { width: 6px; height: auto; margin: 0; left: 2px; top: 0; border-radius: 3px; background-color: var(--line-strong); }
+
+/* --- Schmalere Bildschirme: 16:10 und 4:3 --- */
+.slim .loadout__rail { width: 350px; padding: 44px 26px 36px 32px; }
+.slim .loadout__rail .pick__name { font-size: 18px; }
+.slim .loadout__side { width: 336px; margin-right: 24px; padding: 24px 20px 26px 20px; }
+.slim .loadout__side .gun { padding: 0 8px 0 10px; }
+.slim .loadout__side .gun__icon { width: 90px; }
+.slim .options { left: 20px; right: 20px; padding: 20px 16px 22px 16px; }
+.slim .option { flex-shrink: 1; margin-right: 8px; }
+.slim .option--small { margin-right: 3px; }
+.slim .option--last { margin-right: 0; }
+.slim .option--wide { height: 262px; padding: 10px 8px 10px 9px; }
+.slim .option--wide .option__name { font-size: 16px; }
+.slim .option__text { font-size: 14px; height: 106px; }
+.slim .preset { height: 300px; }
+.slim .preset .option__text { height: 72px; }
+.slim .preset__button { font-size: 14px; }
+.slim .place { width: 176px; padding: 8px 10px; }
+.slim .place__part { font-size: 17px; }
+.slim .mission__rail { width: 372px; padding: 48px 18px 40px 30px; }
+.slim .mission__thumb { width: 96px; }
+.slim .mission__words { padding: 0 6px 2px 12px; }
+.slim .mission__card .pick__name { font-size: 18px; }
+.slim .mission { margin: 30px 24px; }
+.slim .mission__body { height: 580px; padding: 26px 26px 28px 30px; }
+.slim .mission__text { margin-right: 26px; }
+.slim .mission__title { font-size: 32px; }
+.slim .mission__briefing { font-size: 18px; }
+.slim .mission__side { width: 520px; }
+.slim .mission__label { width: 98px; }
+.slim .mission__level { font-size: 16px; margin-right: 5px; }
+.slim .mission__best { margin-right: 18px; }
+.slim .mission__fact { margin-right: 26px; }
+.slim .mission__count { font-size: 34px; }

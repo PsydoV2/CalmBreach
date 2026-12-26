@@ -68,6 +68,7 @@ namespace CalmBreach
             this.arsenal = arsenal;
             name = "ausruestung";
             this.With("screen fade loadout");
+            Ui.Slim(this);
 
             callouts = new Callouts(this);
             Add(callouts);

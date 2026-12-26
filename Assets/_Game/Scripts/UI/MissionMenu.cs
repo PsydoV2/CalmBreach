@@ -37,12 +37,13 @@ namespace CalmBreach
             this.arsenal = arsenal;
             name = "einsaetze";
             this.With("screen fade pause");
+            Ui.Slim(this);
 
             var list = new ScrollView(ScrollViewMode.Vertical).With("mission__list");
             var rail = Ui.Box("mission__rail").Holding(Ui.Text("Einsätze", "title"), list);
             dailyCard = Ui.Button("", "pick mission__card", () => { dailyChosen = true; Refresh(); }, s => s.uiTab);
             dailyCard.name = "einsatz-taeglich";
-            list.Add(dailyCard.Holding(dailyThumb, Ui.Text("Täglicher Einsatz", "pick__name"), dailyKind, dailyMark));
+            list.Add(dailyCard.Holding(dailyThumb, Ui.Still("mission__words").Holding(Ui.Text("Täglicher Einsatz", "pick__name"), dailyKind, dailyMark)));
             cards = new Button[missions.Length];
             ranks = new Label[missions.Length];
             kinds = new Label[missions.Length];
@@ -52,7 +53,7 @@ namespace CalmBreach
                 var mission = missions[i];
                 var card = Ui.Button("", "pick mission__card", () => Choose(index), s => s.uiTab);
                 card.name = "einsatz-" + i;
-                card.Holding(Ui.Icon(mission.picture, "mission__thumb"), Ui.Text(mission.displayName, "pick__name"), kinds[i] = Ui.Text("", "pick__kind"), ranks[i] = Ui.Text("", "mission__rank"));
+                card.Holding(Ui.Icon(mission.picture, "mission__thumb"), Ui.Still("mission__words").Holding(Ui.Text(mission.displayName, "pick__name"), kinds[i] = Ui.Text("", "pick__kind"), ranks[i] = Ui.Text("", "mission__rank")));
                 list.Add(cards[i] = card);
             }
             var back = Ui.Button("Zurück zum Schießstand", "button", close, s => s.uiBack);

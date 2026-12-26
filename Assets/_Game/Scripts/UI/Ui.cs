@@ -10,6 +10,9 @@ namespace CalmBreach
     {
         static FontAsset font;
 
+        /// <summary>Auf schmaleren Bildschirmen als 16:9 bekommt ein Menü die Klasse slim und rückt zusammen.</summary>
+        public static void Slim(VisualElement screen) => screen.RegisterCallback<GeometryChangedEvent>(e => screen.EnableInClassList("slim", e.newRect.width < 1800f));
+
         /// <summary>
         /// Barlow liegt dem Spiel bei (Resources/Schrift), damit es auf jedem PC gleich aussieht. Fett ist der eigene Schnitt SemiBold.
         /// Alle Szenen teilen sich ein Schriftobjekt.

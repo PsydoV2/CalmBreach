@@ -8,6 +8,7 @@ namespace CalmBreach
     {
         // Im Menü rückt der Gegenstand verkleinert nah vor die Kamera. Das Bild ist dasselbe, aber er ragt nicht in Wände.
         const float InspectScale = 0.3f;
+        const float InspectView = 0.4316f; // halbe Bildhöhe je Meter beim Standardsichtfeld von 75 Grad
 
         public PlayerMotor motor;
         public PlayerLook look;
@@ -119,7 +120,9 @@ namespace CalmBreach
             {
                 float t = Time.unscaledTime;
                 var turn = Quaternion.Euler(Mathf.Sin(t * 0.5f) * 5f, -90f + item.inspect.turn + InspectSpin + Mathf.Sin(t * 0.7f) * 9f, 0f);
-                var place = new Vector3(0.01f, 0.11f, 1f) * (item.inspect.distance * 1.12f);
+                // Bei jedem eingestellten Sichtfeld gleich groß, sonst passte die Waffe nicht mehr zwischen die Schilder.
+                float near = InspectView / Mathf.Tan(look.cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                var place = new Vector3(0.01f, 0.11f, near) * (item.inspect.distance * 1.12f);
                 target.localRotation = turn;
                 target.localScale = Vector3.one * InspectScale;
                 target.localPosition = (place - turn * item.inspect.center) * InspectScale;

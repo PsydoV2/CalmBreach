@@ -10,6 +10,7 @@ namespace CalmBreach
     {
         readonly Label title = Ui.Text("", "title result__title"), rank = Ui.Text("", "result__rank"), remark = Ui.Text("", "text soft result__remark");
         readonly VisualElement lines = Ui.Still("result__lines");
+        readonly ScrollView list = new ScrollView(ScrollViewMode.Vertical).With("result__list");
 
         public string RankText => rank.text;
 
@@ -17,7 +18,7 @@ namespace CalmBreach
         {
             name = "auswertung";
             this.With("screen fade pause");
-            var menu = Ui.Box("result").Holding(title, rank, remark, lines, Ui.Still("grow"));
+            var menu = Ui.Box("result").Holding(title, rank, remark, list, Ui.Still("grow"));
             var main = Ui.Button("Nochmal", "button button--main result__button", again, s => s.uiConfirm);
             main.name = "nochmal";
             menu.Holding(main);
@@ -30,6 +31,7 @@ namespace CalmBreach
             Item("andere-ausruestung", "Andere Ausrüstung", loadout);
             Item("zum-schiessstand", "Zum Schießstand", range);
             Item("ende", "Beenden", quit);
+            list.Add(lines);
             Add(menu);
         }
 
@@ -87,6 +89,9 @@ namespace CalmBreach
             if (feats.Count == 1) Line("Neuer Erfolg", feats[0].Name);
             else if (feats.Count > 1) Line("Neue Erfolge", feats.Count.ToString(), string.Join(", ", feats.Select(f => f.Name)));
             if (done) Line("Abschlüsse auf dieser Stufe", gain.Count.ToString(), gain.First ? "Zum ersten Mal geschafft" : "");
+            // Nach langen Einsätzen rücken die Zeilen zusammen, damit sie nicht unter die Knöpfe laufen.
+            EnableInClassList("result--dense", lines.childCount > 13);
+            list.scrollOffset = Vector2.zero;
         }
 
         static int CountLostAfterwards(Mission mission)

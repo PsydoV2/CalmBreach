@@ -476,11 +476,15 @@ namespace CalmBreach
             RefreshPrompt(gun != null && gun.Ammo == 0 && !reloading);
             RefreshMission(dt);
             Captions.Refresh(menu ? 0f : dt);
+            // Neben der Lektion ist unten in der Mitte nur auf breiten Bildschirmen Platz.
+            Captions.EnableInClassList("captions--beside", lesson != null && playing.layout.width < 2100f);
             if (overview != null)
             {
                 overview.Refresh(menu ? 0f : dt);
                 // Beides steht an derselben Stelle.
                 goals.visible = overview.Alpha <= 0f && lesson == null;
+                // Der Hinweis in der Mitte liefe sonst durch lange Zeilen der Übersicht.
+                notice.visible = overview.Alpha <= 0f;
             }
             if (!hidden) lesson?.Refresh(dt);
             if (!MenuOpen && !arriving)
