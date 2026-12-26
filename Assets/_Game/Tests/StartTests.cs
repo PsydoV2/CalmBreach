@@ -79,7 +79,7 @@ namespace CalmBreach.Tests
                 Assert.AreEqual(Game.I.missions[i].starts[2].name, Arsenal.Loadout.start);
                 Assert.IsTrue(Root.Q("start-2").ClassListContains("mission__level--on"));
                 Assert.IsTrue(Root.Q("plan-start-2").ClassListContains("plan__start--on"));
-                yield return Picture("grundriss_" + i);
+                yield return Capture("grundriss_" + i);
             }
             Press("einsatz-0");
             Assert.AreEqual("", Arsenal.Loadout.start, "andere Karte, wieder am Fahrzeug");
