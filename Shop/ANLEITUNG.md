@@ -77,9 +77,9 @@ Das Spiel schickt von allein nichts ins Netz, das ist am fertigen Build geprüft
 
 ## Trailer und Bilder neu erstellen
 
-Nötig, wenn sich das Aussehen des Spiels deutlich ändert. Alles liegt in `Assets/_Game/Tests`: `FilmClips.cs` spielt die Szenen, `FilmCut.cs` schneidet sie, `FilmArt.cs` malt die Titelbilder, `FeatArt.cs` die Erfolge. Gestartet wird es wie die Tests, je Kategorie ein Aufruf ohne `-quit`:
+Nötig, wenn sich das Aussehen des Spiels deutlich ändert. Alles liegt in `Assets/_Game/Tests`: `FilmClips.cs` spielt die Szenen, `FilmCut.cs` schneidet sie, `FilmArt.cs` malt die Titelbilder, `FeatArt.cs` die Erfolge. Gestartet wird es wie die Tests mit `Werkzeuge\Testen.ps1`, die Ergebnisse liegen danach in `Builds\Pruefung\Ergebnis\Bilder`:
 
 1. Umgebungsvariablen setzen: `CALM_SPRACHE` auf `en` oder `de`, `CALM_FILM` auf einen Ordner, der genauso endet, zum Beispiel `C:/Film/en`.
 2. Kategorien `Film1` bis `Film7` aufnehmen, je Sprache einmal.
-3. Kategorie `Kunst` malen und `TestResults/ende.png` nach `C:/Film/ende.png` legen, das ist der Hintergrund am Schluss.
-4. Kategorien `SchnittEn` und `SchnittDe` schneiden. Alles landet in `TestResults`.
+3. Kategorie `Kunst` malen und `ende.png` aus den Ergebnissen nach `C:/Film/ende.png` legen, das ist der Hintergrund am Schluss.
+4. Kategorien `SchnittEn` und `SchnittDe` schneiden.
