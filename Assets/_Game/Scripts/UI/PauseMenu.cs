@@ -142,7 +142,9 @@ namespace CalmBreach
                 {
                     // Am Gamepad liegt manches auf demselben Stick oder Knopf.
                     var caps = Ui.Still("controls__keys");
-                    foreach (var key in acts.Select(Keys.Name).Distinct()) caps.Add(Ui.Key(key));
+                    // Am Gamepad fordert nur der eigene Knopf auf, X lädt dort auch nach.
+                    var shown = Keys.PadUsed && acts.Contains(Act.Rufen) ? new[] { Act.Rufen } : acts;
+                    foreach (var key in shown.Select(Keys.Name).Distinct()) caps.Add(Ui.Key(key));
                     // Teilen sich zwei Dinge einen Knopf, gilt dieses fürs Halten.
                     bool held = acts[0] == Act.Hinlegen && Keys.Name(Act.Hinlegen) == Keys.Name(Act.Ducken) || acts[0] == Act.Kippen && Keys.Name(Act.Kippen) == Keys.Name(Act.Licht) || acts[0] == Act.Übersicht && Keys.Name(Act.Übersicht) == Keys.Name(Act.Nachtsicht);
                     column.Add(Ui.Still("controls__line").Holding(caps, Ui.Text(held ? "Halten: " + (acts[0] == Act.Hinlegen ? "hinlegen" : what) : what, "text")));
