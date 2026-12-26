@@ -300,6 +300,43 @@ namespace CalmBreach.Tests
         }
     }
 
+    /// <summary>Die Namen der Tarnungen passen auf ihre Kacheln, ohne mitten im Wort umzubrechen.</summary>
+    [Category("Laufbahn")]
+    public sealed class CamoNames : MenuFixture
+    {
+        [UnityTest]
+        public IEnumerator Kein_Name_bricht_mitten_im_Wort([Values(Tongue.Deutsch, Tongue.English)] Tongue tongue)
+        {
+            Settings.Speak(tongue);
+            Career.Everything = true;
+            // Das Testfenster ist 4:3, gemessen wird im üblichen Breitbild.
+            var screen = new RenderTexture(Width, Height, 24);
+            var panel = Hud.GetComponent<UIDocument>().panelSettings;
+            panel.targetTexture = screen;
+            Hud.LoadoutOpen = true;
+            yield return Frames(3);
+            Press("platz-Tarnung");
+            yield return Frames(3);
+            var broken = new System.Collections.Generic.List<string>();
+            var tiles = Root.Query(className: "option--small").ToList().Select(t => t.name).ToList();
+            Assert.Greater(tiles.Count, 8);
+            foreach (string tile in tiles)
+            {
+                Press(tile);
+                yield return Frames(3);
+                var label = Root.Q(tile).Q<Label>(className: "option__name");
+                foreach (string word in label.text.Split(' '))
+                {
+                    float width = label.MeasureTextSize(word, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+                    if (width > label.contentRect.width + 0.5f) broken.Add($"{word}: {width:0} auf {label.contentRect.width:0}");
+                }
+            }
+            panel.targetTexture = null;
+            Object.Destroy(screen);
+            Assert.IsEmpty(broken, string.Join(", ", broken));
+        }
+    }
+
     [Category("Laufbahnbilder")]
     public sealed class CareerPictures : MenuFixture
     {

@@ -228,6 +228,8 @@ namespace CalmBreach
                 button.RegisterCallback<PointerLeaveEvent>(_ => Preview(current.description, weapon.Stats));
                 row.Add(button);
             }
+            // Bei vielen Tarnungen rücken die Kacheln zusammen, damit die Namen nicht mitten im Wort umbrechen.
+            foreach (var tile in row.Children()) tile.EnableInClassList("option--small", row.childCount > 8);
             options.Holding(Ui.Text(place.ToString(), "heading"), info, row);
 
             AddWeaponChoice(weapon);
