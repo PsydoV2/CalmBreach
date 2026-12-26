@@ -10,7 +10,17 @@ Die Projektleitung ist ein Mensch, spricht Deutsch, gibt die Aufträge und teste
 2. **Das Spielgefühl steht in `GameFeelConfig`** (`Scripts/Core/GameFeelConfig.cs`, Werte in `Data/GameFeelConfig.asset`). Neue Werte dort als Feld mit `[Feel]` anlegen, keine Zahlen im übrigen Code verstreuen. Im Spiel selbst gibt es dafür bewusst kein Menü.
 3. **Entscheidungen der Projektleitung** stehen weiter unten. Nicht zurückdrehen, auch wenn etwas anderes üblich ist.
 4. **Jeder sichtbare Text** steht im Code auf Deutsch und braucht einen Eintrag in `Scripts/UI/English.cs`.
-5. **Nach jeder Änderung testen** (Tabelle unten), in kleinen Schritten committen. Pushen nur, wenn die Projektleitung es sagt.
+5. **Nach jeder Änderung testen** (`Testen.ps1 Geaendert`), in kleinen Schritten committen. Pushen nur, wenn die Projektleitung es sagt.
+
+## Sparsam arbeiten
+
+Die Projektleitung will möglichst wenig Text und Tokenverbrauch bei bestem Ergebnis:
+
+- Im Chat nur das Ergebnis in wenigen Sätzen: was neu ist, was nicht ging, was sie selbst beurteilen muss. Keine Zwischenberichte, keine Dateilisten.
+- Erst `Umriss.ps1` oder suchen, dann nur die nötigen Zeilen lesen. Nie ganze Szenen, Prefabs, Protokolle oder `git diff` nach einem Neuaufbau ausgeben.
+- Mehrere Änderungen in einem Schritt schreiben, dann einmal testen. Neuaufbau und Tests zusammen im Hintergrund starten und auf das Ende warten.
+- Bilder als Bogen ansehen (`Bilder.ps1`), einzeln nur bei Verdacht.
+- Erst messen, dann ändern: Ein Test, der den gemeldeten Fehler zeigt, erspart mehrere Runden.
 
 ## Wo was liegt
 
@@ -37,12 +47,15 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 
 | Skript | Zweck |
 |---|---|
+| `Testen.ps1 Geaendert` | prüft, was zu den Änderungen gehört |
 | `Testen.ps1 -Liste` | zeigt alle Testgruppen |
 | `Testen.ps1 Bereit,Menue` | übersetzt, prüft diese Gruppen parallel, Exit 0 heißt alles grün |
 | `Testen.ps1 Gegner2 -Wiederholen 3` | trennt Zufall von echten Fehlern |
 | `Testen.ps1 Alle` | alles außer Bildern und Trailer, dauert lange |
 | `Bauen.ps1` | Windows-Build, Startprobe, ZIP in `Builds` |
 | `Neuaufbau.ps1` | baut alle Szenen, Prefabs und Klänge aus dem Editor-Code neu |
+| `Umriss.ps1 Enemy,DoorTrap` | Typen und Methoden einer Datei mit Zeilennummern |
+| `Bilder.ps1 schiessstand_*` | legt bis zu 16 Testbilder auf einen Bogen |
 
 - Tests und Builds laufen in Kopien unter `Builds\Pruefung`, das Projekt darf dabei in Unity offen sein. Ergebnisse, Protokolle und Bilder liegen in `Builds\Pruefung\Ergebnis`. Jede Kopie braucht mehrere GB Platz, der Ordner darf jederzeit gelöscht werden.
 - `-Ruhig` senkt die Priorität, wenn nebenher jemand spielt. `-Arbeiter` legt fest, wie viele Unity zugleich laufen (Standard 3).
@@ -52,30 +65,13 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 
 **Neuaufbau nur, wenn sich etwas in `Assets/_Game/Editor` geändert hat.** Er dauert etwa fünf Minuten und ändert rund hundert Dateien mit über einer Million Zeilen, auch wenn sich im Spiel nichts ändert. Vorher committen, danach den Code und das Ergebnis getrennt committen. Vorhandene Werte in `Data` bleiben erhalten, nur leere Felder werden gefüllt: Wer einen Standardwert im Code ändert, muss ihn auch im `.asset` ändern.
 
-## Welche Tests wozu
+## Tests
 
-| Geändert | Gruppen |
-|---|---|
-| Irgendetwas | `Bereit`, `Verhalten` |
-| Texte, Menüs, HUD | `Sprache`, `Menue`, `Uebersicht`, `Ueberlagerung` bis `Ueberlagerung4`, Bilder: `Menuebilder`, `Sprachbilder`, `Breitbilder` |
-| Waffen, Rückstoß, Anbauteile | `Rueckstoss`, `Rueckstoss2`, `Kammer`, `Schwer`, `Animation`, Bilder: `Rueckstossbilder` |
-| Handbewegungen, Animation | `Animation`, Bilder: `Animationsbilder` bis `Animationsbilder4` |
-| Bewegung, Flüssigkeit | `Fluss`, `Klettern`, `Verhalten` |
-| Aufträge, Startplätze, Rückweg, Zwischenstand | `Auftrag`, `Auftrag2`, `Start` bis `Start3`, `Rueckweg`, `Rueckweg2`, `Ablauf` |
-| Parcours, Einrichtung, Erinnerungswand, Einsatztafel, Werkbank | `Parcours`, `Laufbahn`, `Hotel`, Bilder: `Parcoursbilder` |
-| Gegner | `Gegner` bis `Gegner3`, `Wache`, `Deckung`, `Gefecht` bis `Gefecht5`, `Rollen`, `Aufgeben` |
-| Geiseln und Wege | `Leute`, `Geleit`, `Geleit2` |
-| Granaten, Gas, Werfer, Geräte | `Geraet`, `Geraet2`, `Werfer`, `Gas`, `Fallen` |
-| Licht, Wetter, Strom | `Himmel`, `Strom`, Bilder: `Nachtbilder` |
-| Zerstörung, Körper, Blut | `Zerstoerung` bis `Zerstoerung3`, `Ragdoll`, `Blut`, `Trefferwirkung` |
-| Karten | `Haus`, `Hotel`, `Buero`, `Lager`, `Institut` bis `Institut3`, `Einsatz`, dazu `Geleit` und die passenden Bilder |
-| Klang, Stimmen, Musik | `Klang`, `Stimmen` |
-| Kleidung der Gegner | `Kleidung` (legt auch Bilder ab) |
-| Tutorial, Laufbahn, Erfolge | `Tutorial`, `Laufbahn`, `Bereit` |
+`Testen.ps1 Geaendert` wählt die Gruppen selbst: alles, was zu den Änderungen seit dem letzten grünen Lauf gehört. Die Zuordnung steht in `Werkzeuge/Gruppen.txt`, neue Gruppen dort eintragen. Es nennt auch die Bildgruppen, die man danach ansehen soll.
 
 - Die Gruppen mit „bilder“ prüfen kaum etwas, sie legen PNGs ab. **Ansehen**, bevor etwas Sichtbares als fertig gilt.
 - Die Projektleitung spielt in 3440×1440. Oberflächen deshalb nicht nur in 16:9 ansehen: `Ueberlagerung` misst 21:9, 16:9, 16:10 und 4:3, `Breitbilder` legt Bilder in 21:9 ab. Schmalere Bildschirme als 16:9 bekommen in Ausrüstung und Einsatzauswahl die Klasse `slim`.
-- Gegner handeln mit Zufall, und unter voller Last kippen zeitabhängige Tests. Einen roten Lauf dreimal wiederholen: einmal rot ist Zufall, mehrmals rot ist ein Fehler. Grenzwerte nicht lockern, nur damit es grün wird.
+- Gegner handeln mit Zufall, und unter voller Last kippen zeitabhängige Tests. `Testen.ps1` wiederholt Rotes deshalb von selbst zweimal: einmal rot ist Zufall, mehrmals rot ist ein Fehler. Grenzwerte nicht lockern, nur damit es grün wird.
 - Tests schreiben in eigene Speicherdateien, die Spielstände bleiben unberührt. Neue Speicherdateien in `RangeFixture.Load` genauso umleiten.
 - Klang, Stimmen und Spielgefühl lassen sich messen, aber nicht beurteilen. Offen sagen, dass die Projektleitung es selbst hören oder spielen muss.
 
@@ -91,6 +87,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 - **Auftrag:** in `Orders.cs`, als `Objective` zur Laufzeit, damit er auf jeder Karte geht. Bestwerte stehen unter `Mission.RecordKey`.
 - **Musik für den Einsatz:** Stück in `MusicMixer.cs` mit Namen `music_mission_…`, dazu den Namen bei `musicMore` in `RangeBuilder.cs`. Gewechselt wird dann von allein.
 - **Kleidung:** je Karte in `OutfitBuilder.cs`, die rote Mütze bleibt überall.
+- **Grobe Kollision:** Ist sie größer als das Aussehen, trägt `SkinBuilder` von selbst `Skin` ein, damit kein Einschuss in der Luft hängt. Wer selbst Strahlen für Treffer schickt, fragt danach `Skin.Find`.
 - **Möbel:** zerbrechlich über `Furniture()` und `Fracture.Mark`, Ausnahmen stehen in `Fracture.Firm`.
 - **Geräusch:** aus echten Aufnahmen mischen, Varianten mit `SaveEven` gleich laut machen, Quelle in `Aufnahmen/QUELLEN.md`. Nur CC0, Downloads vorher freigeben lassen.
 - **Ruf:** für alle vier Sprecher (`voice_<wort>_0` bis `_3`, je zwei aus derselben Aufnahme), Untertitel in `Captions.cs`.
@@ -107,7 +104,10 @@ Alles aus dem ersten Auftrag und den Rückmeldungen nach dem Spielen:
 - **Zeitlupe:** nur auf Tastendruck (Fokus), nie von selbst.
 - **HUD:** „sehr minimalistisch“. Anzeigen erscheinen nur bei Bedarf (`Fader`), keine Kästen, nichts dauerhaft. Tab zeigt im Einsatz, was noch offen ist.
 - **Klang:** echte Aufnahmen statt künstlicher Töne, wie unter einem taktischen Helm gehört, aber nicht dumpfer als jetzt. Hülsen leise. Kein durchgehendes Rauschen als Umgebungston, nur einzelne Geräusche mit Stille dazwischen.
-- **Start:** immer im Schießstand, dort wählt man Einsätze. Nur der allererste Start führt ins Tutorial.
+- **Türfallen:** sollen eine echte Gefahr sein. Gegner hängen den Draht nur aus und spannen ihn hinter sich wieder.
+- **Taste F:** fordert auch zum Aufgeben auf, wenn man auf einen Gegner zielt.
+- **Geiseln:** rufen ab und zu um Hilfe, damit man sie leichter findet.
+- **Start:** Ladebildschirm (`Boot`), dann immer im Schießstand, dort wählt man Einsätze. Nur der allererste Start führt ins Tutorial.
 - **Karten:** eher groß und anspruchsvoll als klein.
 - **Blut und Ragdolls:** erwünscht und realistisch. Bei Blutmenge 0 ist alles Blut weg, auch am Visier.
 - **Zerstörung:** Kugeln gehen durch Türen und Trockenbau und hinterlassen echte Löcher. Sprengungen zerlegen auch die Einrichtung dahinter.
