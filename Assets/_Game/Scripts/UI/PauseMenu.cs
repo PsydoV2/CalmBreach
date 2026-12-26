@@ -13,7 +13,7 @@ namespace CalmBreach
             ("Bewegen", new[]
             {
                 (new[] { Act.Vorwärts, Act.Links, Act.Rückwärts, Act.Rechts }, "Laufen"), (new[] { Act.Sprinten }, "Sprinten"), (new[] { Act.Schleichen }, "Schleichen"), (new[] { Act.Ducken }, "Ducken"),
-                (new[] { Act.Hinlegen }, "Hinlegen"), (new[] { Act.LehnenLinks, Act.LehnenRechts }, "Lehnen"), (new[] { Act.Springen }, "Springen")
+                (new[] { Act.Hinlegen }, "Hinlegen"), (new[] { Act.LehnenLinks, Act.LehnenRechts }, "Lehnen"), (new[] { Act.Springen }, "Springen, klettern")
             }),
             ("Allgemein", new[]
             {
@@ -27,7 +27,7 @@ namespace CalmBreach
             {
                 (new[] { Act.Schießen }, "Schießen, zustoßen"), (new[] { Act.Zielen }, "Zielen"), (new[] { Act.Kippen }, "Waffe kippen, Laser"), (new[] { Act.Nachladen }, "Nachladen"), (new[] { Act.Licht }, "Licht und Laser"), (new[] { Act.Nachtsicht }, "Nachtsicht"), (new[] { Act.Gasmaske }, "Gasmaske"), (new[] { Act.Fokus }, "Fokus")
             }),
-            ("Türen und Menschen", new[] { (new[] { Act.Benutzen }, "Tür öffnen, Tafel lesen"), (new[] { Act.Benutzen }, "Halten: eintreten, befreien"), (new[] { Act.Türkamera }, "Halten: Türkamera") }),
+            ("Türen und Menschen", new[] { (new[] { Act.Benutzen }, "Tür öffnen, Tafel lesen"), (new[] { Act.Benutzen }, "Halten: eintreten, befreien"), (new[] { Act.Türkamera }, "Halten: Türkamera"), (new[] { Act.Rufen }, "Zum Aufgeben auffordern") }),
             ("Ausrüstung", new[]
             {
                 (new[] { Act.Primärwaffe, Act.Zweitwaffe, Act.Spezialgerät }, "Waffe wählen"), (new[] { Act.Spezialgerät }, "Noch einmal: Granatensorte"), (new[] { Act.NächsteWaffe }, "Waffe wechseln"), (new[] { Act.Splitter }, "Splittergranate werfen"), (new[] { Act.Blend }, "Blendgranate werfen"), (new[] { Act.Rauch }, "Rauchgranate werfen")

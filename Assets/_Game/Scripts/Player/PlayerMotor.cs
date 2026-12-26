@@ -7,7 +7,7 @@ namespace CalmBreach
     /// <summary>Laufen, Sprinten, Springen, Ducken, Hinlegen, Schleichen und die Schrittphase für Gangbewegung und Schrittgeräusche.</summary>
     [DefaultExecutionOrder(-95)] // nach der Eingabe, vor dem Blick: sonst hinkt die Kamera ein Bild hinterher
     [RequireComponent(typeof(CharacterController))]
-    public sealed class PlayerMotor : MonoBehaviour
+    public sealed partial class PlayerMotor : MonoBehaviour
     {
         const float AirTime = 0.25f;
         const int Solid = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
@@ -85,10 +85,13 @@ namespace CalmBreach
         {
             move = Vector2.ClampMagnitude(moveInput, 1f);
             Sneaking = sneakHeld;
+            if (Climbing) return;
             // Sprinten und Springen richten den Spieler zuerst auf.
             if ((sprintHeld || jumpPressed) && Stance != Stance.Stehend)
             {
-                TrySetStance(Stance.Stehend);
+                // Aus der Hocke geht es über eine Kante, ohne vorher aufzustehen.
+                if (jumpPressed && FindClimb(out _, out _)) jump = true;
+                else TrySetStance(Stance.Stehend);
                 jumpPressed = false;
             }
             sprint = sprintHeld && Stance == Stance.Stehend;
@@ -101,6 +104,7 @@ namespace CalmBreach
         public bool TrySetStance(Stance wanted)
         {
             if (wanted == Stance) return true;
+            if (Climbing) return false;
             if (wanted < Stance && !HasRoom(BodyHeights[(int)wanted])) return false;
             Stance = wanted;
             Game.I.sound.Play(Game.I.sounds.stance, Game.I.feel.volumeMechanics * (Sneaking ? 0.25f : 0.5f), 0.08f);
@@ -120,6 +124,16 @@ namespace CalmBreach
             float dt = Game.I.clock.PlayerDelta;
 
             if (dt <= 0f) return;
+            if (Climbing)
+            {
+                Climb(dt);
+                return;
+            }
+            if (jump && TryClimb())
+            {
+                jump = false;
+                return;
+            }
 
             posture = Mathf.SmoothDamp(posture, (int)Stance, ref postureSpeed, Mathf.Max(0.02f, feel.stanceTime) * 0.4f, Mathf.Infinity, dt);
             if (Mathf.Abs(posture - (int)Stance) < 0.002f) posture = (int)Stance;

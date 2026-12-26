@@ -444,6 +444,9 @@ namespace CalmBreach.EditorTools
             Yield("gnade", 1, "gnade", 0.94);
             Yield("schongut", 0, "okay_2", 1.1);
             Yield("schongut", 1, "schon_gut", 0.8);
+            // Der Spieler selbst: dieselbe Aufnahme wie beim zweiten Sprecher, aber höher und nah am Mikrofon statt aus dem Nebenzimmer.
+            Save("voice_ruf_0", Mix(1.4, (S("stimme2_runter").Pitch(0.92).High(130).Low(7500).Drive(4), 0, 0)), -4);
+            Save("voice_ruf_1", Mix(1.4, (S("stimme2_halt").Pitch(0.92).High(130).Low(7500).Drive(4), 0, 0)), -4);
             // Vier Geiseln mit eigener Stimme: Dank, "Komm mit" und "Warte hier". Die Nummer ist immer derselbe Mensch.
             Sound Person(string take, double pitch = 1) => Voice(S(take).Pitch(pitch).High(140).Low(6500));
             void Say(string line, int person, Sound sound) => Save($"voice_{line}_{person}", sound, -4.5);

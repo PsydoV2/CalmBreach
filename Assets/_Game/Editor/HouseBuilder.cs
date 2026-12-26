@@ -434,8 +434,13 @@ namespace CalmBreach.EditorTools
                 for (int i = 0; i < 3; i++)
                     Part(root, "Vorhang", MeshFactory.Box(new Vector3(0.12f, height + 0.45f, 0.07f), 0.03f), side < 0 == (i == 1) ? amber : peach, new Vector3(side * (half + 0.05f + (i - 1) * 0.1f), -0.08f, OuterWall * 0.5f + 0.08f + i % 2 * 0.025f));
             }
-            Part(root, "Sprosse", MeshFactory.Box(new Vector3(0.035f, height, 0.05f), 0.008f), linen, Vector3.zero);
-            Part(root, "Sprosse quer", MeshFactory.Box(new Vector3(gap.Width, 0.035f, 0.05f), 0.008f), linen, new Vector3(0f, 0.15f, 0f));
+            var bars = Empty(root, "Sprossen");
+            Part(bars, "Sprosse", MeshFactory.Box(new Vector3(0.035f, height, 0.05f), 0.008f), linen, Vector3.zero);
+            Part(bars, "Sprosse quer", MeshFactory.Box(new Vector3(gap.Width, 0.035f, 0.05f), 0.008f), linen, new Vector3(0f, 0.15f, 0f));
+            var sash = bars.gameObject.AddComponent<BoxCollider>();
+            sash.isTrigger = true; // hält nichts auf, nur wer hindurchklettert, findet sie
+            sash.size = new Vector3(gap.Width, height, 0.05f);
+            bars.gameObject.AddComponent<Sash>().color = Palette.Hex("EFE6D4");
             if (!gap.Bare) Part(root, "Vorhangstange", MeshFactory.Cylinder(6, 0.014f, 0.014f, gap.Width + 0.6f), brass, new Vector3(0f, height * 0.5f + 0.16f, OuterWall * 0.5f + 0.09f), new Vector3(0f, 0f, 90f));
             Part(root, "Fensterbank", MeshFactory.Box(new Vector3(gap.Width + 0.1f, 0.04f, 0.2f), 0.012f), wood, new Vector3(0f, -height * 0.5f - 0.01f, OuterWall * 0.5f + 0.05f));
             Part(root, "Sims", MeshFactory.Box(new Vector3(gap.Width + 0.14f, 0.05f, 0.14f), 0.012f), stone, new Vector3(0f, -height * 0.5f - 0.01f, -OuterWall * 0.5f - 0.05f));

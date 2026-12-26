@@ -114,7 +114,7 @@ namespace CalmBreach
             var arsenal = interaction.arsenal;
             if (!wanted && way <= 0f)
             {
-                if (arsenal.Lowered) arsenal.Lowered = false;
+                arsenal.Lowered = interaction.motor.Climbing;
                 return;
             }
             arsenal.Lowered = true;

@@ -153,6 +153,7 @@ namespace CalmBreach.EditorTools
             bank.flashbang = SoundBuilder.Clip("flashbang");
             bank.flashbangTail = SoundBuilder.Clip("flashbang_tail");
             bank.voiceSurrender = Calls("okay", "gnade", "schongut");
+            bank.voiceCall = SoundBuilder.Clips("voice_ruf");
             bank.voiceThreaten = Calls("runter", "halt");
             bank.voiceHostage = SoundBuilder.Clips("voice_danke");
             bank.voiceFollow = SoundBuilder.Clips("voice_mitkommen");

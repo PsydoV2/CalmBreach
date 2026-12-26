@@ -18,6 +18,7 @@ namespace CalmBreach
             ["voice_sanitaeter"] = "Gegner: Sanitäter!", ["voice_runter"] = "Gegner: Runter!", ["voice_ruecken"] = "Gegner: Halt mir den Rücken frei!", ["voice_beeilung"] = "Gegner: Beeilung!",
             ["voice_bereit"] = "Gegner: Bereit!", ["voice_vor"] = "Gegner: Vor!",
             ["voice_okay"] = "Gegner: Okay.", ["voice_gnade"] = "Gegner: Gnade!", ["voice_schongut_0"] = "Gegner: Okay.", ["voice_schongut_1"] = "Gegner: Schon gut.",
+            ["voice_ruf_0"] = "Du: Auf den Boden!", ["voice_ruf_1"] = "Du: Halt!",
             ["voice_danke_0"] = "Geisel: Vielen Dank.", ["voice_danke_1"] = "Geisel: Danke.", ["voice_danke_2"] = "Geisel: Endlich. Danke.", ["voice_danke_3"] = "Geisel: Tausend Dank.",
             ["voice_mitkommen_0"] = "Geisel: Gehen wir.", ["voice_mitkommen"] = "Geisel: Okay.", ["voice_warten_0"] = "Geisel: Schon gut.", ["voice_warten"] = "Geisel: Okay."
         };

@@ -13,7 +13,7 @@ namespace CalmBreach
         public Interaction interaction;
         public TargetGroup[] targetGroups;
 
-        const float HoldForProne = 0.4f, HoldForOverview = 0.3f, HoldForCant = 0.3f, HoldForRestart = 0.8f;
+        const float HoldForProne = 0.4f, HoldForOverview = 0.3f, HoldForCant = 0.3f, HoldForRestart = 0.8f, HoldForCall = 0.3f;
 
         GameInput input;
         readonly StickLook stick = new StickLook();
@@ -22,7 +22,10 @@ namespace CalmBreach
         bool canted;
         float crouchHeld = -1f; // Ducken und Hinlegen auf demselben Knopf: läuft, solange er gedrückt ist
         bool crouchLater, rise;
-        float restartHeld;
+        float restartHeld, nextHeld = -1f;
+        readonly Callout callout = new Callout();
+        /// <summary>Rufe des Spielers.</summary>
+        public Callout Callout => callout;
         bool waitForFireRelease;
         bool menuWasOpen;
 
@@ -155,7 +158,7 @@ namespace CalmBreach
         {
             input.Release();
             stick.Stop();
-            crouchHeld = viewHeld = lampHeld = -1f;
+            crouchHeld = viewHeld = lampHeld = nextHeld = -1f;
             Game.I.hud.Restarting = restartHeld = 0f;
             motor.SetInput(Vector2.zero, false, false, false);
             arsenal.Current.SetTrigger(false, false);
@@ -287,7 +290,7 @@ namespace CalmBreach
             if (input.Primary.WasPressedThisFrame()) arsenal.Select(0);
             if (input.Secondary.WasPressedThisFrame()) arsenal.Select(1);
             if (input.Special.WasPressedThisFrame()) arsenal.Select(2);
-            if (input.NextWeapon.WasPressedThisFrame()) arsenal.Cycle(1);
+            ReadCall();
             if (input.PreviousWeapon.WasPressedThisFrame()) arsenal.Cycle(-1);
 
             var grenades = arsenal.grenades;
@@ -301,6 +304,26 @@ namespace CalmBreach
             if (input.Mask.WasPressedThisFrame()) Game.I.gasMask.Toggle();
             interaction.SetInput(input.Bash.IsPressed());
             ReadTilt();
+        }
+
+        /// <summary>Nächste Waffe und Rufen. Am Gamepad teilen sie sich einen Knopf: antippen oder halten.</summary>
+        void ReadCall()
+        {
+            if (input.NextWeapon.WasPressedThisFrame())
+            {
+                if (GameInput.Doubles(input.NextWeapon, input.Call)) nextHeld = 0f;
+                else arsenal.Cycle(1);
+            }
+            else if (input.Call.WasPressedThisFrame()) callout.Call();
+            if (nextHeld < 0f) return;
+            nextHeld += Time.unscaledDeltaTime;
+            if (input.NextWeapon.IsPressed())
+            {
+                if (nextHeld < HoldForCall) return;
+                callout.Call();
+            }
+            else arsenal.Cycle(1);
+            nextHeld = -1f;
         }
 
         /// <summary>Licht und Kippen. Am Gamepad teilen sie sich einen Knopf: antippen oder halten.</summary>

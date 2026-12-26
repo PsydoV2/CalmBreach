@@ -14,7 +14,7 @@ namespace CalmBreach
 
         [Tooltip("Zielperson: weicht aus, versteckt sich und gibt fast immer auf")] public bool evasive;
 
-        float hurtAt = -100f, surprisedAt = -100f, dazedAt = -100f;
+        float hurtAt = -100f, surprisedAt = -100f, dazedAt = -100f, calledAt = -100f;
         float pointed, pointedSpeed;
         float cornerCheck;
         bool cornered, shy;
@@ -70,10 +70,32 @@ namespace CalmBreach
                 + 0.15f * Mathf.Clamp01((hurtAt + 5f - Time.time) * 0.5f) + 0.35f * (1f - dummy.Health / dummy.maxHealth)
                 + 0.3f * (all - left) / all + (left == 1 && all > 2 ? 0.3f : 0f)
                 + (cornered ? 0.12f : 0f)
+                + 0.3f * Mathf.Clamp01((calledAt + 3f - Time.time) * 0.6f)
                 + (evasive && Sees ? 0.25f * Mathf.InverseLerp(6f, 2.5f, distance) : 0f);
             if (Fear < Nerve + Mission.Challenge.Grit || dummy.Tumbling) return false; // erst wieder aufrappeln
             // Nur vor den Augen des Spielers, sonst kniete im Nebenzimmer plötzlich jemand.
             return pointed > 0.3f || (hurt && distance < 16f || evasive && distance < 3.2f) && Sight.Clear(Mission.Eye, Head);
+        }
+
+        const float CallRange = 14f, CallAgain = 7f;
+
+        /// <summary>Der Spieler ruft ihm zu, dass er aufgeben soll. Derselbe Ruf gleich noch einmal macht keinen Eindruck mehr.</summary>
+        public void Challenged()
+        {
+            if (!Alive || Surrendered || Time.time < calledAt + CallAgain) return;
+            float distance = Vector3.Distance(Head, Mission.Eye);
+            if (distance > CallRange || !Sight.Clear(Mission.Eye, Head)) return;
+            calledAt = Time.time;
+            if (gripping)
+            {
+                patience += 1.5f;
+                return;
+            }
+            if (Mood == Mood.Kampf || Threatening) return;
+            // Ahnungslos und plötzlich angerufen: Er fährt herum, zum Schießen kommt er erst später.
+            Engage(Mission.Eye);
+            surprisedAt = Time.time;
+            readyAt += 0.6f;
         }
 
         public void Surrender()

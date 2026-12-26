@@ -503,6 +503,11 @@ namespace CalmBreach
                 hint = action;
                 key = launcher.PromptKey;
             }
+            if (hint == null && !empty && player.motor.CanClimb)
+            {
+                hint = "Hinüberklettern";
+                key = Act.Springen;
+            }
             // Erst nach einem Augenblick, damit ein Versehen nicht aufblitzt.
             if (Restarting > 0.12f)
             {
