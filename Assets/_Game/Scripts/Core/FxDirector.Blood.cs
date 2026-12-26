@@ -45,6 +45,7 @@ namespace CalmBreach
             public float Life;
             public int Shade;
             public bool Busy;
+            public Anchor On;
         }
 
         void MakeBlood()
@@ -152,11 +153,11 @@ namespace CalmBreach
         }
 
         /// <summary>Fleck, wo Blut auftrifft. Je flacher der Winkel, desto länger zieht er sich.</summary>
-        void Splash(in RaycastHit hit, Vector3 way, float size, float delay)
+        void Splash(RaycastHit hit, Vector3 way, float size, float delay)
         {
+            if (!Skin.Find(ref hit, way)) return;
             if (hit.rigidbody != null && !hit.rigidbody.isKinematic) return;
             if (hit.collider.TryGetComponent<PerforatedPanel>(out var panel) && panel.IsOpen(hit.point)) return;
-            if (!Fits(hit, size)) size *= 0.4f;
 
             float steep = Mathf.Abs(Vector3.Dot(way, hit.normal));
             var along = Vector3.ProjectOnPlane(way, hit.normal);
@@ -164,24 +165,18 @@ namespace CalmBreach
             float stretch = pulled ? Mathf.Min(MaxStretch, 1f / Mathf.Max(0.1f, steep)) : 1f;
             // Die Menge bleibt gleich: länger heißt schmaler.
             float narrow = 1f / Mathf.Sqrt(stretch);
+            float room = Room(hit, pulled ? along : Vector3.zero, size * narrow, size * narrow * stretch);
+            if (room <= 0f) return;
+            size *= room;
             var meshes = pulled ? splashMeshes : splatMeshes;
-            Put(splats, ref nextSplat, meshes[Random.Range(0, meshes.Length)], hit.point, hit.normal, pulled ? along : Vector3.zero, new Vector3(size * narrow, 1f, size * narrow * stretch), 0.05f, float.PositiveInfinity, delay);
+            Put(splats, ref nextSplat, meshes[Random.Range(0, meshes.Length)], hit, pulled ? along : Vector3.zero, new Vector3(size * narrow, 1f, size * narrow * stretch), 0.05f, float.PositiveInfinity, delay);
 
             if (size > 0.2f && Mathf.Abs(hit.normal.y) < 0.35f)
                 for (int i = Random.Range(1, 4); i > 0; i--) Run(hit, size, delay);
         }
 
-        /// <summary>Ragt der Fleck über eine Kante, würde er in der Luft hängen.</summary>
-        static bool Fits(in RaycastHit hit, float size)
-        {
-            if (size < 0.06f) return true;
-            var side = Vector3.Cross(hit.normal, Mathf.Abs(hit.normal.y) < 0.9f ? Vector3.up : Vector3.right).normalized * (size * 0.45f);
-            var up = Vector3.Cross(hit.normal, side);
-            return Backed(hit, side) && Backed(hit, -side) && Backed(hit, up) && Backed(hit, -up);
-        }
-
         static bool Backed(in RaycastHit hit, Vector3 offset) =>
-            Physics.Raycast(hit.point + offset + hit.normal * 0.05f, -hit.normal, out var behind, 0.07f, BloodMask, QueryTriggerInteraction.Ignore)
+            hit.collider.TryGetComponent<Skin>(out var skin) ? skin.Under(hit.point + offset, hit.normal) : Physics.Raycast(hit.point + offset + hit.normal * 0.05f, -hit.normal, out var behind, 0.07f, BloodMask, QueryTriggerInteraction.Ignore)
             && Vector3.Dot(behind.normal, hit.normal) > 0.95f
             && !(behind.collider.TryGetComponent<PerforatedPanel>(out var panel) && panel.IsOpen(behind.point));
 
@@ -193,12 +188,20 @@ namespace CalmBreach
             float length = 0f, wanted = Random.Range(0.5f, 1.7f) * size;
             while (length < wanted && Backed(hit, side + down * (length + 0.06f))) length += 0.06f;
             if (length < 0.06f || runMesh == null) return;
-            Put(runs, ref nextRun, runMesh, hit.point + side, hit.normal, -down, new Vector3(Random.Range(0.6f, 1.2f), 1f, length), Random.Range(2.5f, 6f), float.PositiveInfinity, delay + Random.Range(0.1f, 0.6f));
+            Put(runs, ref nextRun, runMesh, At(hit, side), -down, new Vector3(Random.Range(0.6f, 1.2f), 1f, length), Random.Range(2.5f, 6f), float.PositiveInfinity, delay + Random.Range(0.1f, 0.6f));
         }
 
-        void Put(Stain[] stains, ref int next, Mesh mesh, Vector3 point, Vector3 normal, Vector3 along, Vector3 size, float grow, float life, float delay)
+        static RaycastHit At(RaycastHit hit, Vector3 aside)
+        {
+            hit.point += aside;
+            return hit;
+        }
+
+        void Put(Stain[] stains, ref int next, Mesh mesh, in RaycastHit hit, Vector3 along, Vector3 size, float grow, float life, float delay)
         {
             ref var stain = ref stains[next];
+            Vector3 point = hit.point, normal = hit.normal;
+            stain.On = Anchor.To(hit.collider);
             // Leicht gestaffelter Abstand, damit übereinanderliegende Flecken nicht flimmern.
             float lift = (stains == runs ? 0.0022f : stains == pools ? 0.0135f : 0.002f) + 0.00004f * next;
             next = (next + 1) % stains.Length;
@@ -262,8 +265,17 @@ namespace CalmBreach
         public void Wound(Vector3 point, Vector3 normal, Transform bone, Vector3 direction, Collider body = null)
         {
             if (Game.I.feel.bloodAmount <= 0f) return;
-            Mark(point, normal, bone, Random.Range(0.045f, 0.07f));
-            if (body != null && body.Raycast(new Ray(point + direction * 1.2f, -direction), out var exit, 1.2f)) Mark(exit.point, exit.normal, bone, Random.Range(0.11f, 0.17f));
+            // Die Trefferfläche ist etwas größer als der Körper, die Wunde gehört auf das, was man sieht.
+            var part = bone.GetComponent<Hitbox>();
+            if (part == null) return;
+            bool there = Skin.CastBody(part, point - direction * 0.1f, direction, 0.6f, out var entry, out var facing);
+            if (!there && body != null)
+            {
+                var inward = (body.bounds.center - point).normalized;
+                there = Skin.CastBody(part, point - inward * 0.1f, inward, 0.6f, out entry, out facing);
+            }
+            if (there) Mark(entry, facing, bone, Random.Range(0.045f, 0.07f));
+            if (Skin.CastBody(part, point + direction * 0.7f, -direction, 0.7f, out var exit, out var behind)) Mark(exit, behind, bone, Random.Range(0.11f, 0.17f));
         }
 
         void Mark(Vector3 point, Vector3 normal, Transform bone, float size)
@@ -294,8 +306,11 @@ namespace CalmBreach
         /// <summary>Schleifspur eines Körpers, der über den Boden rutscht.</summary>
         public void Smear(Vector3 above, Vector3 along, float width)
         {
-            if (Game.I.feel.bloodAmount <= 0f || splashMeshes.Length == 0 || !Ground(above, out var hit) || !Fits(hit, width)) return;
-            Put(splats, ref nextSplat, splashMeshes[Random.Range(0, splashMeshes.Length)], hit.point, hit.normal, Vector3.ProjectOnPlane(along, hit.normal), new Vector3(width, 1f, along.magnitude * 1.8f + width), 0.1f, float.PositiveInfinity, 0f);
+            if (Game.I.feel.bloodAmount <= 0f || splashMeshes.Length == 0 || !Ground(above, out var hit)) return;
+            var drag = Vector3.ProjectOnPlane(along, hit.normal);
+            float length = along.magnitude * 1.8f + width;
+            if (Room(hit, drag, width, length) < 1f) return;
+            Put(splats, ref nextSplat, splashMeshes[Random.Range(0, splashMeshes.Length)], hit, drag, new Vector3(width, 1f, length), 0.1f, float.PositiveInfinity, 0f);
         }
 
         /// <summary>Langsam wachsende Lache unter der Wunde. Mehrere Teile laufen nacheinander aus, deshalb ist sie nie rund.</summary>
@@ -316,11 +331,15 @@ namespace CalmBreach
 
         void Puddle(in RaycastHit hit, float size, float delay)
         {
+            // Auf einem Tisch, einer Stufe oder an einer Kante bleibt die Lache kleiner.
+            size *= Room(hit, Vector3.zero, size * 1.15f, size * 1.15f);
+            if (size <= 0f) return;
             var meshes = puddleMeshes.Length > 0 ? puddleMeshes : splatMeshes;
-            Put(pools, ref nextPool, meshes[Random.Range(0, meshes.Length)], hit.point, hit.normal, Vector3.zero, new Vector3(size * Random.Range(0.8f, 1.15f), 1f, size), PoolGrowTime, PoolLifetime, delay);
+            Put(pools, ref nextPool, meshes[Random.Range(0, meshes.Length)], hit, Vector3.zero, new Vector3(size * Random.Range(0.8f, 1.15f), 1f, size), PoolGrowTime, PoolLifetime, delay);
         }
 
-        static bool Ground(Vector3 above, out RaycastHit hit) => Physics.Raycast(above, Vector3.down, out hit, 2f, BloodMask, QueryTriggerInteraction.Ignore);
+        static bool Ground(Vector3 above, out RaycastHit hit) =>
+            Physics.Raycast(above, Vector3.down, out hit, 2f, BloodMask, QueryTriggerInteraction.Ignore) && (hit.rigidbody == null || hit.rigidbody.isKinematic) && Skin.Find(ref hit, Vector3.down);
 
         // --- Aufräumen -------------------------------------------------------------
 

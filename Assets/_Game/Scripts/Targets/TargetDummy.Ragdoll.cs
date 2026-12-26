@@ -166,10 +166,16 @@ namespace CalmBreach
         /// <summary>Gelenke sind nicht geölt: Muskeln und Kleidung bremsen jede Bewegung zwischen zwei Körperteilen.</summary>
         void FixedUpdate()
         {
-            if (Alive || resting || limp > CalmTime) return;
+            if (Alive) return;
+            if (resting)
+            {
+                WatchSupport();
+                return;
+            }
             var feel = Game.I.feel;
             float dt = Time.fixedDeltaTime;
             limp += dt;
+            Untangle(dt);
             float tone = tension > 0f ? Mathf.Clamp01(1f - limp / tension) : 0f;
             // Die Beine tragen noch einen Augenblick mit, deshalb sackt er weg, statt frei zu fallen.
             if (tone > 0f && pelvis.position.y > Mathf.Min(footing + 0.35f, seenAt[0].y))
@@ -203,10 +209,10 @@ namespace CalmBreach
 
             // Ein frei hängender Kopf kreist sonst endlos in seinen Gelenkgrenzen. Bewegt sich der Körper nicht mehr, ruht er ganz.
             still = limp > SettleTime && chestBone.body.linearVelocity.magnitude < 0.15f && bones[0].body.linearVelocity.magnitude < 0.15f ? still + dt : 0f;
-            if (still > StillTime && !resting)
+            if (caught.Count == 0 && (still > StillTime || limp > CalmTime && chestBone.body.linearVelocity.magnitude < 0.5f))
             {
-                resting = true;
-                foreach (var part in bones) part.body.Sleep();
+                if (!SlideOff()) Rest();
+                return;
             }
 
             float heavy = Mathf.InverseLerp(SettleTime * 0.5f, SettleTime * 1.5f, limp);

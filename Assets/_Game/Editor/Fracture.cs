@@ -29,7 +29,7 @@ namespace CalmBreach.EditorTools
         }
 
         /// <summary>Skripte, die nur etwas beschreiben, machen ein Teil nicht eigenständig.</summary>
-        static bool Own(Component component) => component is MonoBehaviour && !(component is Surface) && !(component is Penetrable);
+        static bool Own(Component component) => component is MonoBehaviour && !(component is Surface) && !(component is Penetrable) && !(component is Skin);
 
         static bool Belongs(Transform part, Smashable to)
         {

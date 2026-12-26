@@ -102,6 +102,7 @@ namespace CalmBreach
                 }
             }
             transform.localRotation = closed * Quaternion.Euler(0f, angle, 0f);
+            TargetDummy.StirNear(leaf.transform.position, 0.9f); // wer daran lehnt oder davor liegt, macht Platz
         }
     }
 }

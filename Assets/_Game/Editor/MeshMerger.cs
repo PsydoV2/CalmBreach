@@ -18,6 +18,7 @@ namespace CalmBreach.EditorTools
 
         public static void Merge(GameObject root, string key)
         {
+            SkinBuilder.Mark(root);
             Fracture.Prepare(root);
             container = null;
             string furniture = $"{Folder}/Moebel_{key}.asset";

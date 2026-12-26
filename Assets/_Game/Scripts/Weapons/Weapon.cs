@@ -256,6 +256,15 @@ namespace CalmBreach
             for (int layer = 0, guard = 0; guard < 24; guard++)
             {
                 if (!Trace(origin, direction, left, guard == 0, out var hit)) return origin + direction * left;
+                if (!Skin.Find(ref hit, direction))
+                {
+                    // Neben dem Laub, zwischen den Kisten: Da ist nichts zu sehen, also fliegt die Kugel weiter.
+                    var past = Skin.Past(hit.collider, hit.point, direction);
+                    left -= Vector3.Distance(origin, past);
+                    origin = past + direction * 0.01f;
+                    if (left <= 0f) return past;
+                    continue;
+                }
 
                 Vector3 exit;
                 bool canPass = layer < data.maxLayers;

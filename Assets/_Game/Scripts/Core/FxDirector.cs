@@ -75,6 +75,7 @@ namespace CalmBreach
 
             holes = MakeDecals(holePrefab, HoleCount);
             scorches = MakeDecals(scorchPrefab, 12);
+            PrepareAnchors();
             MakeBlood();
 
             tracers = new Tracing[TracerCount];
@@ -153,8 +154,9 @@ namespace CalmBreach
         }
 
         /// <summary>Einschlag in etwas Festes.</summary>
-        public void Impact(in RaycastHit hit, Vector3 direction)
+        public void Impact(RaycastHit hit, Vector3 direction)
         {
+            if (!Skin.Find(ref hit, direction)) return;
             var away = Vector3.Reflect(direction, hit.normal);
             var sounds = Game.I.sounds;
             var kind = Surface.Of(hit.collider);
@@ -171,7 +173,9 @@ namespace CalmBreach
                 ImpactSound(kind switch { SurfaceKind.Holz => sounds.impactWood, SurfaceKind.Trockenbau => sounds.impactDrywall, _ => sounds.impact }, hit.point);
             }
 
-            if (hit.rigidbody == null) Place(holes, ref nextHole, hit.point, hit.normal, Random.Range(0.85f, 1.2f));
+            if (hit.rigidbody != null) return;
+            holeOn[nextHole] = Anchor.To(hit.collider);
+            Place(holes, ref nextHole, hit.point, hit.normal, Random.Range(0.85f, 1.2f));
         }
 
         /// <summary>Durchschuss: vorne etwas Staub, hinten fliegen Brocken mit der Kugel heraus.</summary>
@@ -246,7 +250,13 @@ namespace CalmBreach
 
             const int mask = Layers.ShotMask & ~(1 << Layers.Target);
             if (!Physics.Raycast(point, Vector3.down, out var ground, 0.8f, mask, QueryTriggerInteraction.Ignore)) return;
-            for (int i = 0; i < 2; i++) Place(scorches, ref nextScorch, ground.point, ground.normal, scorchSize * (1f - 0.35f * i));
+            if (!Skin.Find(ref ground, Vector3.down)) return;
+            float room = Room(ground, Vector3.zero, scorchSize, scorchSize);
+            for (int i = 0; i < 2 && room > 0f; i++)
+            {
+                scorchOn[nextScorch] = Anchor.To(ground.collider);
+                Place(scorches, ref nextScorch, ground.point, ground.normal, scorchSize * room * (1f - 0.35f * i));
+            }
         }
 
         [Tooltip("Weicher Staub nach einer Sprengung")] public SmokeCloud dustCloud;
@@ -376,6 +386,7 @@ namespace CalmBreach
         void Update()
         {
             UpdateBlood(Time.deltaTime);
+            CheckAnchors();
             if (burst.enabled)
             {
                 burstClock += Time.deltaTime / burstTime;

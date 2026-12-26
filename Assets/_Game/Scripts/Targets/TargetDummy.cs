@@ -76,6 +76,7 @@ namespace CalmBreach
             legs = Array.ConvertAll(new[] { "Oberschenkel links", "Oberschenkel rechts", "Unterschenkel links", "Unterschenkel rechts" }, n => Array.FindIndex(bones, b => b.name == n));
 
             PrepareRagdoll();
+            PrepareUnstick();
             block = new MaterialPropertyBlock();
             renderers = pelvis.GetComponentsInChildren<Renderer>();
             colors = new Color[renderers.Length];
@@ -172,6 +173,9 @@ namespace CalmBreach
         {
             Game.I.fx.ReleaseWounds(transform);
             bleeding = 0f;
+            Release(true);
+            pulling = 0f;
+            slides = 0;
             woundBone = null;
             poolAt = float.PositiveInfinity;
             SetPhysics(false);
