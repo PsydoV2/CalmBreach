@@ -87,6 +87,10 @@ namespace CalmBreach
         public int HostagesSafe => hostages.Count(h => h.Free && h.dummy.Alive && (h.escort.Safe || Outcome == Outcome.Geschafft));
         /// <summary>Startplatz am Fahrzeug, hierhin kommen die Geiseln.</summary>
         public Vector3 Exit { get; private set; }
+        /// <summary>Hier hat der Spieler begonnen, am Fahrzeug oder an einem anderen Platz ums Haus.</summary>
+        public Vector3 Entry { get; private set; }
+        /// <summary>Er kommt zu Fuß von einer anderen Seite, dorthin fliegt kein Heli.</summary>
+        public bool OnFoot { get; private set; }
         public int HostagesFree => hostages.Count(h => h.Free);
         /// <summary>Weitere Ziele, in jedem Einsatz andere.</summary>
         public Objective[] Objectives { get; private set; } = new Objective[0];
@@ -122,7 +126,8 @@ namespace CalmBreach
 
         void Awake()
         {
-            Exit = player.transform.position;
+            Exit = Entry = player.transform.position;
+            if (!Training) StepOff(info.StartOf(LoadoutStore.Load().start));
             ThreatDice = Random.value;
             if (Daily.Active != null && !Training) rule = gameObject.AddComponent<DailyRule>();
             Objectives = FindObjectsByType<Objective>().OrderBy(o => o.Label).ToArray();
@@ -136,6 +141,18 @@ namespace CalmBreach
                 hostage.transform.SetPositionAndRotation(spot.position, spot.rotation);
             }
         }
+
+        void StepOff(StartPoint start)
+        {
+            if (start == null || start == info.starts[0]) return;
+            OnFoot = true;
+            Entry = start.position;
+            player.transform.SetPositionAndRotation(start.position, Quaternion.Euler(0f, start.yaw, 0f));
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>Abstand zum Fahrzeug oder zum Startplatz, je nachdem, was näher liegt.</summary>
+        float FromStart(Vector3 point) => Mathf.Min(Vector3.Distance(point, Exit), Vector3.Distance(point, Entry));
 
         // --- Verstärkung ----------------------------------------------------------------
 
@@ -176,10 +193,10 @@ namespace CalmBreach
         {
             side = 0;
             var door = doorway.Door;
-            if (door.Open || Vector3.Distance(doorway.Center, Exit) < TrapAway || traps.Any(t => Vector3.Distance(t.transform.position, doorway.Center) < 6f)) return false;
+            if (door.Open || FromStart(doorway.Center) < TrapAway || traps.Any(t => Vector3.Distance(t.transform.position, doorway.Center) < 6f)) return false;
             if (hostages.Any(h => Vector3.Distance(h.transform.position, doorway.Center) < HostageAway)) return false;
             var frame = door.transform.parent;
-            float near = Length(Exit, frame.position + frame.forward * 0.95f, path), far = Length(Exit, frame.position - frame.forward * 0.95f, path);
+            float near = Length(Entry, frame.position + frame.forward * 0.95f, path), far = Length(Entry, frame.position - frame.forward * 0.95f, path);
             if (near < 0f || far < 0f || Mathf.Abs(near - far) < 1f) return false;
             side = near > far ? 1 : -1;
             // Dort muss Platz sein, und niemand darf auf seiner Runde darüberlaufen.
@@ -249,7 +266,7 @@ namespace CalmBreach
             foreach (var (place, owner) in free.OrderBy(_ => Random.value))
             {
                 if (all.Count >= enemies.Length + wanted) break;
-                if (taken.Any(t => Vector3.Distance(t, place.position) < 1.6f) || Vector3.Distance(place.position, Exit) < 9f) continue;
+                if (taken.Any(t => Vector3.Distance(t, place.position) < 1.6f) || FromStart(place.position) < 9f) continue;
                 var extra = reserve[all.Count - enemies.Length];
                 extra.places = new[] { place };
                 extra.patrol = new Transform[0];
@@ -283,7 +300,7 @@ namespace CalmBreach
             }
             if (Passage.Busy) return;
             if (!Game.I.hud.MenuOpen && !Homeward) Seconds += Time.unscaledDeltaTime;
-            if (!Underway && Vector3.Distance(player.transform.position, Exit) > SetOutRadius) SetOut();
+            if (!Underway && Vector3.Distance(player.transform.position, Entry) > SetOutRadius) SetOut();
             if (Training) return;
             KeepCheckpoint();
 

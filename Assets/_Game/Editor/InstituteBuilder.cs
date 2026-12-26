@@ -87,7 +87,8 @@ namespace CalmBreach.EditorTools
             sky.rain = sky.rain.Append(Rain(wet, open, drops)).Append(Splashes(wet, open, drops)).ToArray();
 
             const string asset = "Einsatz Institut";
-            FinishMission(asset, 45, 3, new Vector3(0f, 0.05f, -15.4f), inside, enemies, hostages, spots, sky);
+            FinishMission(asset, 45, 3, new Vector3(0f, 0.05f, -15.4f), inside, enemies, hostages, spots, sky,
+                new StartPoint("Westflügel", new Vector3(-26.8f, 0.05f, 13f), 125f), new StartPoint("Nordseite", new Vector3(0f, 0.05f, 33.6f), 180f));
             var mission = Object.FindAnyObjectByType<Mission>();
             mission.masks = 0.3f;
             mission.info.goals = new[] { "Beweise sichern", "Zielperson festnehmen", "Bombe entschärfen" };

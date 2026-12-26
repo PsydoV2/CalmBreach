@@ -95,7 +95,8 @@ namespace CalmBreach.EditorTools
             const string asset = "Einsatz Büro";
             AssetDatabase.LoadAssetAtPath<MissionInfo>($"{Data}/{asset}.asset").goals = new[] { "Beweise sichern", "Zielperson festnehmen" };
             var sky = BuildSky(lights, inside, Rect.MinMaxRect(-21f, -14f, 21f, 26f));
-            FinishMission(asset, 25, 2, new Vector3(0f, 0.05f, -10.6f), inside, enemies, hostages, spots, sky);
+            FinishMission(asset, 25, 2, new Vector3(0f, 0.05f, -10.6f), inside, enemies, hostages, spots, sky,
+                new StartPoint("Seitentür", new Vector3(19f, 0.05f, 17f), 215f), new StartPoint("Lieferhof", new Vector3(-12.4f, 0.05f, 23.6f), 180f));
             var dark = Palette.Glass("Fensterglas Nacht", Palette.Hex("31435E"), 0.2f);
             sky.glowing = sky.glowing.Concat(new[] { glassWall, frost, shardGlass, screenWarm, screenLilac, vendingGlow }).ToArray();
             sky.dimmed = sky.dimmed.Concat(new[] { dark, Palette.Glass("Milchglas Nacht", Palette.Hex("55688A"), 0.4f), Palette.Glass("Glasscherben Nacht", Palette.Hex("7F95B8"), 0.4f), black, black, black }).ToArray();

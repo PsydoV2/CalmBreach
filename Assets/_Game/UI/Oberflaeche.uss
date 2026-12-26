@@ -183,8 +183,23 @@
 .mission__thumb { height: 118px; margin-bottom: 8px; -unity-background-scale-mode: scale-and-crop; border-top-right-radius: 5px; }
 .mission { flex-grow: 1; margin: 56px; background-color: var(--ink-panel); border-radius: 8px; overflow: hidden; }
 .mission__picture { flex-grow: 1; -unity-background-scale-mode: scale-and-crop; }
-.mission__body { flex-direction: row; height: 412px; padding: 32px 40px 36px 40px; }
+.mission__body { flex-direction: row; height: 464px; padding: 32px 40px 36px 40px; }
 .mission__text { flex-grow: 1; flex-basis: 0; margin-right: 56px; }
+.mission__plan { position: absolute; right: 24px; top: 24px; height: 46px; background-color: var(--ink-panel); }
+.plan { position: absolute; left: 0; top: 0; right: 0; bottom: 0; padding: 34px 40px 20px 40px; background-color: rgb(24, 31, 38); }
+.plan__floors { flex-grow: 1; flex-direction: row; justify-content: center; align-items: flex-end; }
+.plan__sheet { -unity-background-scale-mode: stretch-to-fill; }
+.plan__name { -unity-text-align: middle-center; margin: 6px 0 0 0; height: 24px; }
+.plan__legend { flex-direction: row; justify-content: center; margin-top: 8px; }
+.plan__key { flex-direction: row; align-items: center; margin: 0 18px; }
+.plan__sign { width: 12px; height: 12px; margin-right: 10px; }
+.plan__sign--entrance { background-color: var(--amber); border-radius: 6px; }
+.plan__sign--fuse { background-color: var(--teal); border-radius: 2px; }
+.plan__sign--start { background-color: rgba(0, 0, 0, 0); border-width: 3px; border-color: var(--cream); border-radius: 6px; }
+.plan__mark { position: absolute; margin: 0; translate: -50% -50%; }
+.plan__start { width: 26px; height: 26px; padding: 0; border-width: 3px; border-radius: 13px; border-color: var(--cream); background-color: rgba(24, 31, 38, 0.8); }
+.plan__start:hover, .plan__start:focus { background-color: rgba(245, 183, 59, 0.45); }
+.plan__start--on, .plan__start--on:hover { background-color: var(--amber); }
 .mission__title { margin-bottom: 8px; }
 .mission__briefing { font-size: 20px; }
 .mission__facts { flex-direction: row; }

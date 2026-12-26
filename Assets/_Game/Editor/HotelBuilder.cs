@@ -58,7 +58,8 @@ namespace CalmBreach.EditorTools
                 UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(hostages[i].transform);
             }
 
-            FinishMission("Einsatz Hotel", 26, 2, new Vector3(0f, 0.05f, -10.6f), inside, enemies, hostages, spots, BuildSky(lights, inside, Rect.MinMaxRect(-22f, -14f, 22f, 26f)));
+            FinishMission("Einsatz Hotel", 26, 2, new Vector3(0f, 0.05f, -10.6f), inside, enemies, hostages, spots, BuildSky(lights, inside, Rect.MinMaxRect(-22f, -14f, 22f, 26f)),
+                new StartPoint("Nebeneingang", new Vector3(20.2f, 0.05f, 20.5f), 200f), new StartPoint("Garten", new Vector3(-19.6f, 0.05f, 22.5f), 145f));
             foreach (var part in new[] { ground, upper, shell, garden, below, above }) MeshMerger.Merge(part.gameObject, "Hotel " + part.name);
             Photograph("Hotel", new Vector3(17.5f, 3.4f, -14.5f), new Vector3(-1f, 3.1f, 1f), 56f);
             EditorSceneManager.SaveScene(scene, HotelPath);

@@ -18,6 +18,10 @@ namespace CalmBreach
         readonly Label title = Ui.Text("", "title mission__title"), briefing = Ui.Text("", "text soft mission__briefing"), effect = Ui.Text("", "text soft small mission__effect"), air = Ui.Text("", "text soft small mission__effect");
         readonly Button dailyCard;
         readonly Label dailyKind = Ui.Text("", "pick__kind"), dailyMark = Ui.Text("", "mission__rank");
+        readonly PlanView plan;
+        readonly Button planButton;
+        readonly VisualElement starts = Ui.Box("mission__levels");
+        bool planOpen;
         readonly VisualElement dailyThumb = Ui.Still("mission__thumb");
         Daily daily;
         bool dailyChosen;
@@ -67,10 +71,16 @@ namespace CalmBreach
             var gear = Ui.Button("Ausrüstung", "button mission__gear", loadout, s => s.uiTab);
             gear.name = "ausruestung";
 
+            plan = new PlanView(StartAt);
+            planButton = Ui.Button("Grundriss", "button mission__plan", () => { planOpen = !planOpen; Refresh(); }, s => s.uiTab);
+            planButton.name = "grundriss";
+            picture.pickingMode = PickingMode.Position;
+            picture.Holding(plan, planButton);
+
             Add(rail);
             Add(Ui.Box("mission").Holding(picture, Ui.Box("mission__body").Holding(
                 Ui.Box("mission__text").Holding(title, briefing, goals, Ui.Still("grow"), bests, facts),
-                Ui.Box("mission__side").Holding(level, time, weather, effect, air, Ui.Still("grow"), Ui.Box("row").Holding(gear, go)))));
+                Ui.Box("mission__side").Holding(level, time, weather, starts, effect, air, Ui.Still("grow"), Ui.Box("row").Holding(gear, go)))));
         }
 
         /// <summary>Eine Zeile mit Knöpfen, einer je Wert.</summary>
@@ -118,6 +128,11 @@ namespace CalmBreach
                 ranks[i].text = top.HasValue ? $"{top.Value.rank}, {top.Value.level}" : "";
                 ranks[i].style.display = top.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             }
+            plan.style.display = planOpen ? DisplayStyle.Flex : DisplayStyle.None;
+            planButton.text = planOpen ? "Bild" : "Grundriss";
+            planButton.style.display = mission.plans.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (planOpen) plan.Show(mission, loadout.start);
+            ListStarts(mission, mission.StartOf(loadout.start));
             goals.Clear();
             foreach (string goal in mission.goals ?? new string[0]) goals.Add(Ui.Text(goal, "mission__goal"));
             goals.style.display = goals.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -141,6 +156,27 @@ namespace CalmBreach
             air.text = Sky.Describe(time, weather) + (Sky.AtNight(time) && loadout.helmet != Helmet.Nachtsicht ? " Dein Helm hat keine Nachtsicht." : "");
         }
 
+        void ListStarts(MissionInfo mission, StartPoint now)
+        {
+            starts.Clear();
+            starts.style.display = mission.starts.Length > 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            starts.Add(Ui.Text("Start", "text mission__label"));
+            for (int i = 0; i < mission.starts.Length; i++)
+            {
+                var start = mission.starts[i];
+                var button = Ui.Button(start.name, "button mission__level", () => StartAt(start));
+                button.name = "start-" + i;
+                button.EnableInClassList("mission__level--on", start == now);
+                starts.Add(button);
+            }
+        }
+
+        void StartAt(StartPoint start)
+        {
+            arsenal.Loadout.start = start.name;
+            Keep();
+        }
+
         /// <summary>Eckdaten in einer Zeile. Ohne Geiseln steht dort, worum es stattdessen geht.</summary>
         static string Outline(MissionInfo mission, Difficulty level)
         {
@@ -155,6 +191,7 @@ namespace CalmBreach
         void Choose(int index)
         {
             dailyChosen = false;
+            if (arsenal.Loadout.mission != missions[index].scene) arsenal.Loadout.start = "";
             arsenal.Loadout.mission = missions[index].scene;
             Keep();
         }

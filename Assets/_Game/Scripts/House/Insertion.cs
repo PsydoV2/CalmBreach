@@ -44,7 +44,7 @@ namespace CalmBreach
         void Start()
         {
             player = Game.I.mission.player;
-            Active = Mission.Arrive;
+            Active = Mission.Arrive && !Game.I.mission.OnFoot;
             Mission.Arrive = false;
             heli.gameObject.SetActive(Active);
             rope.gameObject.SetActive(false);

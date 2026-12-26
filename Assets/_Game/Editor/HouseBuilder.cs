@@ -112,7 +112,8 @@ namespace CalmBreach.EditorTools
             var enemies = PlaceEnemies(posts, Prefab<Enemy>("Gegner Gewehr"), Prefab<Enemy>("Gegner Pistole"));
             var hostages = new[] { PlaceHostage(Prefab<Hostage>("Geisel Petrol"), -4.7f, 13.2f, 180f), PlaceHostage(Prefab<Hostage>("Geisel Weiß"), 7f, 12.7f, 215f) };
 
-            FinishMission("Einsatz Wohnhaus", 8, 1, new Vector3(0f, 0.05f, -7.4f), inside, enemies, hostages, new Transform[0], BuildSky(lights, inside, Rect.MinMaxRect(-13f, -10.5f, 13f, 19f)));
+            FinishMission("Einsatz Wohnhaus", 8, 1, new Vector3(0f, 0.05f, -7.4f), inside, enemies, hostages, new Transform[0], BuildSky(lights, inside, Rect.MinMaxRect(-13f, -10.5f, 13f, 19f)),
+                new StartPoint("Seitentür", new Vector3(11.4f, 0.05f, 16.6f), 205f), new StartPoint("Garten", new Vector3(-11.2f, 0.05f, 16.6f), 150f));
             foreach (var root in new[] { house, garden, furniture }) MeshMerger.Merge(root.gameObject, "Haus " + root.name);
             Photograph("Wohnhaus", new Vector3(8.8f, 2.6f, -9.4f), new Vector3(-0.6f, 2.1f, 0f), 58f);
             EditorSceneManager.SaveScene(scene, HousePath);
@@ -162,7 +163,7 @@ namespace CalmBreach.EditorTools
         }
 
         /// <summary>Setzt Spieler, Dienste und Einsatzablauf in die fertige Karte und trägt die Zahlen für die Auswahl ein.</summary>
-        static void FinishMission(string asset, int rooms, int floors, Vector3 start, Bounds inside, Enemy[] enemies, Hostage[] hostages, Transform[] spots, Sky sky)
+        static void FinishMission(string asset, int rooms, int floors, Vector3 start, Bounds inside, Enemy[] enemies, Hostage[] hostages, Transform[] spots, Sky sky, params StartPoint[] others)
         {
             var info = AssetDatabase.LoadAssetAtPath<MissionInfo>($"{Data}/{asset}.asset");
             info.rooms = rooms;
@@ -174,7 +175,8 @@ namespace CalmBreach.EditorTools
             var player = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}/Spieler.prefab"))).GetComponent<PlayerController>();
             player.transform.position = start;
             player.targetGroups = new TargetGroup[0];
-            OpenGrounds(start, inside);
+            info.starts = others.Prepend(new StartPoint("Am Fahrzeug", start, 0f)).ToArray();
+            OpenGrounds(info.starts, inside);
 
             var game = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(GamePrefab))).GetComponent<Game>();
             game.look = player.look;
@@ -191,6 +193,8 @@ namespace CalmBreach.EditorTools
             mission.sky = sky;
             mission.insertion = BuildInsertion(asset, inside);
             game.mission = mission;
+            if (others.Length > 0) DrawPlans(info, asset, inside, floors);
+            EditorUtility.SetDirty(info);
             foreach (var changed in new Object[] { player, game, game.hud, game.sound }) PrefabUtility.RecordPrefabInstancePropertyModifications(changed);
             Debug.Log($"{info.displayName} gebaut: {enemies.Length} Gegner, {hostages.Length} Geiseln");
         }
@@ -732,14 +736,15 @@ namespace CalmBreach.EditorTools
         }
 
         /// <summary>Erweitert das fertige Wegenetz bis zum Startplatz, damit befreite Geiseln hinausfinden. Draußen ist ein eigener Bereich, den Gegner meiden.</summary>
-        static void OpenGrounds(Vector3 start, Bounds inside)
+        static void OpenGrounds(StartPoint[] starts, Bounds inside)
         {
             Physics.SyncTransforms();
             var holder = Object.FindAnyObjectByType<NavMeshHolder>();
             var ignored = Object.FindObjectsByType<Door>().Select(d => new NavMeshBuildMarkup { root = d.transform, ignoreFromBuild = true }).ToList();
             ignored.AddRange(Object.FindObjectsByType<GlassWall>().Select(g => new NavMeshBuildMarkup { root = g.transform, ignoreFromBuild = true }));
             var bounds = new Bounds(inside.center, inside.size + new Vector3(1f, 0.4f, 1f));
-            bounds.Encapsulate(start + new Vector3(0f, -0.2f, -3.2f));
+            bounds.Encapsulate(starts[0].position + new Vector3(0f, -0.2f, -3.2f));
+            foreach (var start in starts.Skip(1)) bounds.Encapsulate(new Bounds(start.position, new Vector3(3f, 0.4f, 3f)));
             var sources = new List<NavMeshBuildSource>();
             NavMeshBuilder.CollectSources(bounds, ~((1 << Layers.Target) | (1 << Layers.Player) | (1 << Layers.Debris)), NavMeshCollectGeometry.PhysicsColliders, 0, ignored, sources);
             var outer = Rect.MinMaxRect(bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z);

@@ -14,6 +14,20 @@ namespace CalmBreach
         public int rooms, floors, enemies, hostages;
         [Tooltip("Zusatzziele in wenigen Worten, etwa \"Beweise sichern\"")] public string[] goals = new string[0];
 
+        [Tooltip("Je Etage ein Grundriss, Norden ist oben")] public Texture2D[] plans = new Texture2D[0];
+        [Tooltip("Ausschnitt der Welt auf dem untersten Grundriss und auf den übrigen")] public Rect grounds, house;
+        [Tooltip("Plätze, an denen der Einsatz beginnen kann. Der erste liegt am Fahrzeug")] public StartPoint[] starts = new StartPoint[0];
+        [Tooltip("Türen und Tore nach draußen")] public Vector2[] entrances = new Vector2[0];
+        public Vector2 fuseBox;
+
+        /// <summary>Der gewählte Startplatz. Unbekanntes fällt auf den Platz am Fahrzeug zurück.</summary>
+        public StartPoint StartOf(string name)
+        {
+            foreach (var start in starts)
+                if (start.name == name) return start;
+            return starts.Length > 0 ? starts[0] : null;
+        }
+
         /// <summary>Auf höheren Stufen kommt Verstärkung dazu.</summary>
         public int EnemiesAt(Difficulty level) => enemies + Challenge.Of(level).Extra(enemies);
 
@@ -21,6 +35,22 @@ namespace CalmBreach
         {
             int index = (int)time * 3 + (int)weather;
             return pictures != null && index < pictures.Length && pictures[index] != null ? pictures[index] : picture;
+        }
+    }
+
+    /// <summary>Hier kann ein Einsatz beginnen.</summary>
+    [System.Serializable]
+    public sealed class StartPoint
+    {
+        public string name;
+        public Vector3 position;
+        [Tooltip("Blickrichtung, 0 ist Norden")] public float yaw;
+
+        public StartPoint(string name, Vector3 position, float yaw)
+        {
+            this.name = name;
+            this.position = position;
+            this.yaw = yaw;
         }
     }
 

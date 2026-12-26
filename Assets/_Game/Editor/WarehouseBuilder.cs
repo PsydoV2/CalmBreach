@@ -98,7 +98,8 @@ namespace CalmBreach.EditorTools
             sky.rain = sky.rain.Append(Rain(wet, south, drops)).Append(Splashes(wet, south, drops)).Append(Rain(wet, Rect.MinMaxRect(25.4f, 3.6f, 37f, 33f), drops)).ToArray();
             sky.shafts = Shafts(lights, openings);
 
-            FinishMission("Einsatz Lagerhalle", 7, 2, new Vector3(0f, 0.05f, -12f), inside, enemies, hostages, spots, sky);
+            FinishMission("Einsatz Lagerhalle", 7, 2, new Vector3(0f, 0.05f, -12f), inside, enemies, hostages, spots, sky,
+                new StartPoint("Kaiseite", new Vector3(-23.6f, 0.05f, 22.4f), 80f), new StartPoint("Verladerampe", new Vector3(29f, 0.05f, -3f), 315f));
             var mission = Object.FindAnyObjectByType<Mission>();
             mission.farEase = 3f;
             mission.info.goals = new[] { "Bombe entschärfen" };
