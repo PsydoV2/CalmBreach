@@ -80,6 +80,7 @@ namespace CalmBreach
         [Tooltip("Gibt auf")] public AudioClip[] voiceSurrender;
         [Tooltip("Der Spieler fordert zum Aufgeben auf")] public AudioClip[] voiceCall;
         [Tooltip("Bedroht eine Geisel")] public AudioClip[] voiceThreaten;
+        [Tooltip("Gefesselte Geisel ruft gedämpft um Hilfe, zwei Einträge je Stimme")] public AudioClip[] voiceHelp;
         [Tooltip("Befreite Geisel bedankt sich, ein Eintrag je Stimme")] public AudioClip[] voiceHostage;
         [Tooltip("Antwort auf \"Komm mit\", ein Eintrag je Stimme")] public AudioClip[] voiceFollow;
         [Tooltip("Antwort auf \"Warte hier\", ein Eintrag je Stimme")] public AudioClip[] voiceStay;

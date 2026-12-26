@@ -20,7 +20,9 @@ namespace CalmBreach
         float standing;
         float untied;
         float lastTouch = -10f;
-        float nextRustle, nextCough;
+        float nextRustle, nextCough, nextCall;
+        int calls;
+        static float lastCall;
         float turnSpeed;
         float held, heldSpeed;
         float duck, duckSpeed;
@@ -39,6 +41,10 @@ namespace CalmBreach
         public override float Facing => Free ? 0.94f : 0.55f;
         public override float Progress => Free ? 0f : untied / UntieTime;
         public event Action<Hostage> Freed;
+        /// <summary>So oft hat sie um Hilfe gerufen.</summary>
+        public int Calls => calls;
+
+        const float CallReach = 24f, CallApart = 6f, Found = 5f;
 
         void Start()
         {
@@ -46,6 +52,25 @@ namespace CalmBreach
             armIndex = Array.ConvertAll(dummy.arms, IndexOf);
             chestIndex = IndexOf(dummy.chest);
             headIndex = IndexOf(dummy.head);
+            nextCall = Time.time + UnityEngine.Random.Range(0.4f, 1.1f) * Game.I.feel.hostageCallPause;
+            lastCall = -CallApart;
+        }
+
+        /// <summary>Ab und zu ein gedämpfter Ruf, solange der Spieler in der Nähe ist und sie noch nicht gefunden hat. Gegner stört das nicht.</summary>
+        void CallForHelp()
+        {
+            var game = Game.I;
+            float pause = game.feel.hostageCallPause;
+            var lines = game.sounds.voiceHelp;
+            if (Free || Captor != null || pause <= 0f || Time.time < nextCall || lines == null || lines.Length < 2 || game.mission == null || game.mission.Training || game.mission.Quiet) return;
+            nextCall = Time.time + 1f;
+            float away = Vector3.Distance(game.mission.Eye, dummy.head.position);
+            if (away > CallReach || Time.time < lastCall + CallApart || away < Found && Sight.Clear(game.mission.Eye, dummy.head.position)) return;
+            lastCall = Time.time;
+            nextCall = Time.time + pause * UnityEngine.Random.Range(0.75f, 1.5f);
+            int person = Mathf.Max(0, Array.IndexOf(game.mission.hostages, this)), voices = lines.Length / 2;
+            game.sound.Say(lines[person % voices * 2 + calls++ % 2], game.feel.volumeVoices, person < voices ? 1f : 0.92f, dummy.head.position);
+            Shove(transform.forward * 0.12f);
         }
 
         int IndexOf(Transform bone) => Array.FindIndex(dummy.bones, b => b.transform == bone);
@@ -100,6 +125,7 @@ namespace CalmBreach
             held = Mathf.SmoothDamp(held, Captor != null && Captor.Gripping ? 1f : 0f, ref heldSpeed, 0.25f);
             duck = Mathf.SmoothDamp(duck, escort.Ducking ? 1f : 0f, ref duckSpeed, 0.16f);
             shove.Step(0.9f, 0.7f, dt);
+            CallForHelp();
             if (Time.time > nextCough)
             {
                 nextCough = Time.time + UnityEngine.Random.Range(1.6f, 3f);

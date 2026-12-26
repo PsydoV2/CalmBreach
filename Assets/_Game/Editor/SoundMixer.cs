@@ -471,6 +471,15 @@ namespace CalmBreach.EditorTools
             Say("warten", 1, Mix(1, (Person("okay_0", 1), 0, 0)));
             Say("warten", 2, Mix(1, (Person("okay_1", 1.04), 0, 0)));
             Say("warten", 3, Mix(0.8, (Person("okay_2", 1.14), 0, 0)));
+            // Gefesselt und geknebelt: Man hört, dass jemand ruft, aber keine Worte. Eine echte Aufnahme "hilfe_<Mensch>.wav" in Aufnahmen hat Vorrang.
+            var cries = new[] { ("stimme2_beeilung", "stimme2_sanitaeter", 1.12), ("stimme_beeilung", "stimme_sanitaeter", 1.1), ("stimme_achtung", "stimme_deckung", 0.92), ("stimme_verstaerkung", "stimme_achtung", 1.24) };
+            for (int person = 0; person < cries.Length; person++)
+                for (int take = 0; take < 2; take++)
+                {
+                    bool real = File.Exists(Path.Combine(source, $"hilfe_{person}.wav"));
+                    var cry = real ? Person($"hilfe_{person}", take == 0 ? 1 : 1.05) : S(take == 0 ? cries[person].Item1 : cries[person].Item2).Pitch(cries[person].Item3).High(190).Bell(430, 1, 6).Low(820).Drive(5);
+                    Save($"voice_hilfe_{person * 2 + take}", Mix(1.6, (cry, 0, 0)), -4);
+                }
             for (int i = 0; i < 13; i++) Save("voice_hurt_" + i, Mix(0.6, (S("schmerz_" + i).High(140).Low(3600), 0, 0)), -5);
             for (int i = 0; i < 9; i++) Save("voice_death_" + i, Mix(0.8, (S("getroffen_" + i).Pitch(0.94).High(120).Low(2600), 0, 0)), -6);
         }
