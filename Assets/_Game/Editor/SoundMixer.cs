@@ -429,6 +429,9 @@ namespace CalmBreach.EditorTools
             {
                 Save($"voice_{word}_0", Mix(1.5, (S("stimme_" + word).High(170).Low(5200).Drive(3), 0, 0)), -3);
                 Save($"voice_{word}_1", Mix(1.6, (S("stimme2_" + word).Pitch(0.8).High(150).Low(4600).Drive(3), 0, 0)), -3);
+                // Dieselben beiden noch einmal mit anderem Brustkorb: ein Schwerer mit viel Bauch und eine Helle, die durch die Nase spricht.
+                Save($"voice_{word}_2", Mix(1.8, (S("stimme_" + word).Pitch(0.86).High(120).Bell(260, 0.9, 4).Bell(2100, 0.9, -5).Low(4200).Drive(3), 0, 0)), -3);
+                Save($"voice_{word}_3", Mix(1.5, (S("stimme2_" + word).Pitch(0.94).High(210).Bell(1350, 1.1, 5).Bell(500, 1, -3).Low(4800).Drive(3), 0, 0)), -3);
             }
             // Leise Aufnahmen aus dem Zimmer: das ganze Wort auf gleiche Stärke, dann so weit gesättigt, dass es neben den Rufen besteht.
             Sound Voice(Sound take)
@@ -444,6 +447,12 @@ namespace CalmBreach.EditorTools
             Yield("gnade", 1, "gnade", 0.94);
             Yield("schongut", 0, "okay_2", 1.1);
             Yield("schongut", 1, "schon_gut", 0.8);
+            Yield("okay", 2, "okay_2", 0.94);
+            Yield("okay", 3, "okay_0", 1.28);
+            Yield("gnade", 2, "gnade", 0.84);
+            Yield("gnade", 3, "gnade", 1.24);
+            Yield("schongut", 2, "okay_1", 0.96);
+            Yield("schongut", 3, "schon_gut", 0.98);
             // Der Spieler selbst: dieselbe Aufnahme wie beim zweiten Sprecher, aber höher und nah am Mikrofon statt aus dem Nebenzimmer.
             Save("voice_ruf_0", Mix(1.4, (S("stimme2_runter").Pitch(0.92).High(130).Low(7500).Drive(4), 0, 0)), -4);
             Save("voice_ruf_1", Mix(1.4, (S("stimme2_halt").Pitch(0.92).High(130).Low(7500).Drive(4), 0, 0)), -4);

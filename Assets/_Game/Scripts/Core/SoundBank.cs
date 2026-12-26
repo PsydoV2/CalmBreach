@@ -115,6 +115,7 @@ namespace CalmBreach
         [Header("Musik")]
         [Tooltip("Schleife für Schießstand und Menüs")] public AudioClip musicRange;
         [Tooltip("Ruhigere Schleife im Einsatz")] public AudioClip musicMission;
+        [Tooltip("Weitere Stücke für den Einsatz, sie wechseln sich ab")] public AudioClip[] musicMore;
         [Tooltip("Schleife für die Auswertung")] public AudioClip musicResult;
         [Header("Menü")]
         public AudioClip uiHover;

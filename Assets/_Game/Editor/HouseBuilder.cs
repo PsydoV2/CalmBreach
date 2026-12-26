@@ -186,6 +186,7 @@ namespace CalmBreach.EditorTools
             mission.info = info;
             mission.trap = Prefab<DoorTrap>("Sprengfalle");
             mission.enemies = enemies;
+            Dress(asset, enemies);
             mission.hostages = hostages;
             mission.hostageSpots = spots;
             mission.player = player;

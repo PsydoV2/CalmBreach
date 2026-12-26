@@ -30,9 +30,9 @@ namespace CalmBreach.Tests
         static AudioClip Clip(Theme theme) => theme switch { Theme.Einsatz => Game.I.sounds.musicMission, Theme.Auswertung => Game.I.sounds.musicResult, _ => Game.I.sounds.musicRange };
 
         /// <summary>Linker Kanal der gemischten Datei, vor dem Packen.</summary>
-        static float[] Samples(Theme theme, out int rate)
+        static float[] Samples(AudioClip clip, out int rate)
         {
-            var bytes = File.ReadAllBytes($"Assets/_Game/Audio/{Clip(theme).name}.wav");
+            var bytes = File.ReadAllBytes($"Assets/_Game/Audio/{clip.name}.wav");
             rate = BitConverter.ToInt32(bytes, 24);
             Assert.AreEqual(2, BitConverter.ToInt16(bytes, 22), "Stereo");
             var result = new float[(bytes.Length - 44) / 4];
@@ -51,20 +51,23 @@ namespace CalmBreach.Tests
         [UnityTest]
         public IEnumerator Schleifen_haben_keine_Naht_und_sind_gleich_laut()
         {
-            var levels = new float[Themes.Length];
-            foreach (var theme in Themes)
+            var clips = Themes.Select(Clip).Concat(Game.I.sounds.musicMore).ToArray();
+            Assert.AreEqual(Themes.Length + 3, clips.Length);
+            var levels = new float[clips.Length];
+            for (int c = 0; c < clips.Length; c++)
             {
-                Assert.IsNotNull(Clip(theme), theme.ToString());
-                var d = Samples(theme, out int rate);
+                Assert.IsNotNull(clips[c]);
+                string theme = clips[c].name;
+                var d = Samples(clips[c], out int rate);
                 int n = d.Length;
                 float At(int i) => d[(i % n + n) % n];
                 float seam = Kink(At, -rate / 100, rate / 100), usual = Kink(At, rate, n - rate);
                 float peak = d.Max(Mathf.Abs);
-                levels[(int)theme] = 20f * Mathf.Log10(Mathf.Sqrt(d.Average(x => x * x)));
-                Debug.Log($"Musik {theme}: {n / (float)rate:0.0} s, Pegel {levels[(int)theme]:0.0} dB, Spitze {peak:0.00}, Knick Naht {seam:0.0000}, sonst höchstens {usual:0.0000}");
+                levels[c] = 20f * Mathf.Log10(Mathf.Sqrt(d.Average(x => x * x)));
+                Debug.Log($"Musik {theme}: {n / (float)rate:0.0} s, Pegel {levels[c]:0.0} dB, Spitze {peak:0.00}, Knick Naht {seam:0.0000}, sonst höchstens {usual:0.0000}");
                 Assert.LessOrEqual(seam, usual, theme + " knackt an der Naht");
                 Assert.Less(peak, 0.86f, theme + " zu nah an der Grenze");
-                Assert.AreEqual(n / (float)rate, Clip(theme).length, 0.002f, theme + " wird beim Packen länger, das gäbe eine Lücke");
+                Assert.AreEqual(n / (float)rate, clips[c].length, 0.002f, theme + " wird beim Packen länger, das gäbe eine Lücke");
             }
             Assert.Less(levels.Max() - levels.Min(), 3.5f);
             yield return null;
@@ -136,6 +139,35 @@ namespace CalmBreach.Tests
             Assert.AreEqual(Theme.Auswertung, director.Current);
             Assert.AreEqual(0.35f, Source(Theme.Auswertung).volume, 0.03f);
             Assert.IsFalse(Source(Theme.Einsatz).isPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator Im_Einsatz_wechseln_sich_die_Stuecke_ab()
+        {
+            yield return SceneManager.LoadSceneAsync(Game.HouseScene);
+            yield return null;
+            Find();
+            MusicDirector.Stay = 6f;
+            var heard = new System.Collections.Generic.HashSet<string>();
+            AudioClip last = null;
+            float quietest = 1f, start = Time.unscaledTime;
+            for (int changes = 0; changes < 5 && Time.unscaledTime < start + 45f;)
+            {
+                yield return null;
+                var now = Source(Theme.Einsatz).clip;
+                if (now != null && now != last)
+                {
+                    last = now;
+                    changes++;
+                    heard.Add(now.name);
+                }
+                float sum = 0f;
+                foreach (var source in Music.GetComponentsInChildren<AudioSource>()) sum += source.volume * source.volume;
+                if (Time.unscaledTime > start + 5f) quietest = Mathf.Min(quietest, Mathf.Sqrt(sum));
+            }
+            MusicDirector.Stay = 125f;
+            Assert.GreaterOrEqual(heard.Count, 2, string.Join(", ", heard));
+            Assert.Greater(quietest, 0.35f * Game.I.feel.missionMusic * 0.6f, "kein Loch beim Wechsel");
         }
 
         [UnityTest]

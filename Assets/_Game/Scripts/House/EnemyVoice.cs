@@ -9,7 +9,7 @@ namespace CalmBreach
     /// </summary>
     public sealed class EnemyVoice
     {
-        public const int Speakers = 2;
+        public const int Speakers = 4;
         const float SharedGap = 0.9f, CasualGap = 3f; // Nebensächliches braucht mehr Ruhe davor
         const float OwnGap = 4f;
         const float Fresh = 30f, Stale = 14f; // so lange gilt ein Ruf als eben gehört, und so früh darf notfalls keiner wiederkommen

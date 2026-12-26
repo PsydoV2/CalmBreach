@@ -21,7 +21,7 @@ namespace CalmBreach.EditorTools
         public static void Build(string sourceFolder, string targetFolder)
         {
             SoundMixer.Open(sourceFolder, targetFolder);
-            Parallel.Invoke(Range, Mission, Result);
+            Parallel.Invoke(Range, Mission, Rain, Corridor, Dawn, Result);
         }
 
         // --- Noten -----------------------------------------------------------
@@ -89,6 +89,51 @@ namespace CalmBreach.EditorTools
                 for (int k = 1; k < 8; k += 2) song.Hat(bar, k * 0.5, 0.26, false);
             }
             Finish("music_mission", song, 4200, 0.9);
+        }
+
+        /// <summary>Im Einsatz, zweites Stück: langsamer, weit auseinander, das Vibraphon antwortet dem Klavier.</summary>
+        static void Rain()
+        {
+            var song = new Song(64, 16, 24);
+            song.Harmony("Gm11 | Gm11 | Dm9 | Dm9 | Bbmaj9 | Bbmaj9 | Am7 | Am7 | Gm11 | Gm11 | Fmaj9 | Fmaj9 | Bbmaj9 | Bbmaj9 | Cm9 | Cm9");
+            song.Comp(0.42, bar => 5 + bar % 2);
+            song.Lead(song.Notes("| 1=70/1 2=74/2 | | 2=77/.5 2.5=76/1.5 | | 1=74/2.5 | | 2=72/1 3=67/1 | | 1=70/1 2=72/2 | | 1=69/2.5 | | 2=77/1 3=74/1 | | 1=75/1 2=74/1 3=70/1"), 0.28);
+            song.Hold(0.58);
+            for (int bar = 0; bar < 16; bar++)
+            {
+                if (bar % 4 == 3) song.Snare(bar, 2, 0.2, true);
+                for (int k = 1; k < 4; k += 2) song.Hat(bar, k, 0.24, false);
+            }
+            Finish("music_mission_rain", song, 3800, 1);
+        }
+
+        /// <summary>Im Einsatz, drittes Stück: etwas wacher, der Bass geht in halben Takten, der Besen wischt.</summary>
+        static void Corridor()
+        {
+            var song = new Song(78, 24, 25);
+            song.Harmony("Dm9 | Dm9 | Gm11 | Gm11 | Cm9 | Cm9 | Fmaj9 | Fmaj9 | Bbmaj9 | Bbmaj9 | Am7 | Am7 | Gm11 | Gm11 | C9sus | C9sus | Dm9 | Dm9 | Bbmaj9 | Bbmaj9 | Gm11 | Gm11 | Am7 | D7b9");
+            song.Comp(0.4, bar => bar >= 22 ? 4 : 5 + bar % 2);
+            song.Lead(song.Notes("| 2.5=76/.5 3=77/1 | | 1=74/1 2=70/2 | | | 1=72/1 2=76/2 | | | 2=74/.5 2.5=77/1.5 | | 1=76/2.5 | | | 2=74/1 3=70/1 | | 1=69/1 2=72/2 | | | 1=77/1.5 3=74/1 | | 2=72/2 | 1=67/2 |"), 0.28);
+            song.Hold(0.56);
+            for (int bar = 0; bar < 24; bar++)
+            {
+                if (bar % 2 == 1) song.Snare(bar, 1, 0.18, false);
+                if (bar % 4 == 2) song.Snare(bar, 3, 0.2, true);
+                for (int k = 1; k < 8; k += 2) if (bar % 8 != 7) song.Hat(bar, k * 0.5, k == 5 ? 0.3 : 0.2, false);
+            }
+            Finish("music_mission_corridor", song, 4400, 0.85);
+        }
+
+        /// <summary>Im Einsatz, viertes Stück: fast nur liegende Akkorde, am Ende wird es ein wenig heller.</summary>
+        static void Dawn()
+        {
+            var song = new Song(60, 16, 26);
+            song.Harmony("Bbmaj9 | Bbmaj9 | Fmaj9 | Fmaj9 | Gm11 | Gm11 | Dm9 | Dm9 | Bbmaj9 | Bbmaj9 | C9sus | C9sus | Fmaj9 | Fmaj9 | Am7 | Am7");
+            song.Comp(0.44, bar => bar % 4 == 3 ? 6 : bar % 2 == 0 ? 5 : 6);
+            song.Lead(song.Notes("| | 2=72/2 | 1=76/2.5 | | | 1=77/1 2=76/2 | | | 2=74/2 | | 1=70/1 2=74/2 | 2=79/2 | 1=76/2.5 | | 2=72/1 3=67/1"), 0.26);
+            song.Hold(0.55);
+            for (int bar = 0; bar < 16; bar++) if (bar % 4 == 1) song.Snare(bar, 3, 0.16, true);
+            Finish("music_mission_dawn", song, 4000, 1.05);
         }
 
         /// <summary>Auswertung: dieselbe Tonart, kommt von der vierten Stufe nach Hause.</summary>

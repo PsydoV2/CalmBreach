@@ -26,7 +26,15 @@ namespace CalmBreach
             public float Weight, Speed;
         }
 
+        /// <summary>So lange bleibt ein Stück im Einsatz, dann blendet das nächste ein. In Prüfungen kürzer.</summary>
+        public static float Stay = 125f;
+        const int Second = 3; // zweiter Platz für den Einsatz, damit zwei Stücke ineinanderblenden können
+
         Track[] tracks;
+        readonly AudioClip[] pieces = new AudioClip[2];
+        int slot;
+        float played;
+        Mission known;
         float volume, volumeSpeed;
         float duck, duckSpeed, duckGoal, duckUntil;
         float focus, focusSpeed;
@@ -34,10 +42,15 @@ namespace CalmBreach
         public Theme Current { get; private set; }
         /// <summary>1 = ungestört, kleiner, solange die Musik einem lauten Ereignis ausweicht.</summary>
         public float Room => 1f - duck;
-        public AudioSource Source(Theme theme) => tracks[(int)theme].Source;
+        public AudioSource Source(Theme theme) => tracks[IndexOf(theme)].Source;
+        int IndexOf(Theme theme) => theme == Theme.Einsatz && slot == 1 ? Second : (int)theme;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Forget() => I = null;
+        static void Forget()
+        {
+            I = null;
+            Stay = 125f;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Begin()
@@ -65,10 +78,10 @@ namespace CalmBreach
 
         void Awake()
         {
-            tracks = new Track[3];
+            tracks = new Track[4];
             for (int i = 0; i < tracks.Length; i++)
             {
-                var child = new GameObject(((Theme)i).ToString());
+                var child = new GameObject(i == Second ? "Einsatz, zweiter Platz" : ((Theme)i).ToString());
                 child.transform.SetParent(transform, false);
                 var source = child.AddComponent<AudioSource>();
                 source.playOnAwake = false;
@@ -96,6 +109,12 @@ namespace CalmBreach
 
             var feel = game.feel;
             Current = Wanted(game);
+            if (game.mission != known)
+            {
+                known = game.mission;
+                if (known != null) Next(game.sounds);
+            }
+            if (Current == Theme.Einsatz && (played += dt) > Stay) Next(game.sounds);
             float wanted = feel.volumeMusic * (Current == Theme.Einsatz ? feel.missionMusic : 1f) * (game.clock.Paused ? PauseLevel : 1f);
             volume = Mathf.SmoothDamp(volume, wanted, ref volumeSpeed, 0.25f, Mathf.Infinity, dt);
             if (wanted <= 0f && volume < 0.0005f) volume = 0f;
@@ -105,7 +124,20 @@ namespace CalmBreach
             focus = Mathf.SmoothDamp(focus, game.clock.Focus, ref focusSpeed, 0.12f, Mathf.Infinity, dt);
 
             float level = volume * Room * Mathf.Lerp(1f, FocusLevel, focus);
-            for (int i = 0; i < tracks.Length; i++) Drive(ref tracks[i], Clip(game.sounds, (Theme)i), i == (int)Current, level, dt);
+            for (int i = 0; i < tracks.Length; i++) Drive(ref tracks[i], Clip(game.sounds, i), i == IndexOf(Current), level, dt);
+        }
+
+        /// <summary>Ein anderes Stück für den Einsatz, nie zweimal dasselbe hintereinander.</summary>
+        void Next(SoundBank bank)
+        {
+            var all = new System.Collections.Generic.List<AudioClip>();
+            if (bank.musicMission != null) all.Add(bank.musicMission);
+            foreach (var clip in bank.musicMore ?? new AudioClip[0]) if (clip != null) all.Add(clip);
+            if (all.Count > 1) all.Remove(pieces[slot]);
+            played = 0f;
+            if (all.Count == 0) return;
+            slot = 1 - slot;
+            pieces[slot] = all[Random.Range(0, all.Count)];
         }
 
         /// <summary>Vor dem ersten Schritt im Einsatz, also im Ausrüstungsmenü, läuft noch die Musik der Menüs.</summary>
@@ -117,7 +149,7 @@ namespace CalmBreach
             return mission.Seconds <= 0f && game.hud.LoadoutOpen ? Theme.Schießstand : Theme.Einsatz;
         }
 
-        static AudioClip Clip(SoundBank bank, Theme theme) => theme switch { Theme.Einsatz => bank.musicMission, Theme.Auswertung => bank.musicResult, _ => bank.musicRange };
+        AudioClip Clip(SoundBank bank, int track) => track switch { (int)Theme.Einsatz => pieces[0], Second => pieces[1], (int)Theme.Auswertung => bank.musicResult, _ => bank.musicRange };
 
         void Drive(ref Track track, AudioClip clip, bool on, float level, float dt)
         {
