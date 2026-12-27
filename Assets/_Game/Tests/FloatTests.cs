@@ -23,6 +23,7 @@ namespace CalmBreach.Tests
             {
                 if (filter.sharedMesh == null || !filter.TryGetComponent<MeshRenderer>(out var look) || !look.enabled || !filter.sharedMesh.isReadable) continue;
                 if (filter.GetComponentInParent<TargetDummy>() != null || filter.GetComponentInParent<FxDirector>() != null || filter.GetComponentInParent<PlayerController>() != null) continue;
+                if (filter.name == "Schwebstaub") continue; // schwebt in der Luft, das ist keine Fläche
                 var copy = new GameObject(filter.name) { layer = Seen };
                 copy.transform.SetParent(filter.transform, false);
                 copy.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
