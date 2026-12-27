@@ -107,6 +107,7 @@ namespace CalmBreach.EditorTools
             };
 
             foreach (var root in new[] { house, garden, furniture }) MeshMerger.Merge(root.gameObject, "Uebungshaus " + root.name);
+            GraphicsBuilder.Finish(lights, inside);
             EditorSceneManager.SaveScene(scene, TutorialPath);
         }
 

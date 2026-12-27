@@ -14,6 +14,7 @@ namespace CalmBreach.EditorTools
         {
             Configure();
             SoundBuilder.Build();
+            GraphicsBuilder.Prepare();
             RangeBuilder.Build();
         }
 

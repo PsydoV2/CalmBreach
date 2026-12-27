@@ -116,6 +116,7 @@ namespace CalmBreach.EditorTools
                 new StartPoint("Seitentür", new Vector3(11.4f, 0.05f, 16.6f), 205f), new StartPoint("Garten", new Vector3(-11.2f, 0.05f, 16.6f), 150f));
             foreach (var root in new[] { house, garden, furniture }) MeshMerger.Merge(root.gameObject, "Haus " + root.name);
             Photograph("Wohnhaus", new Vector3(8.8f, 2.6f, -9.4f), new Vector3(-0.6f, 2.1f, 0f), 58f);
+            GraphicsBuilder.Finish(lights, inside);
             EditorSceneManager.SaveScene(scene, HousePath);
         }
 

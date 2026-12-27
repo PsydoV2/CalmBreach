@@ -476,7 +476,7 @@ namespace CalmBreach.EditorTools
             var sink = Cabinet(root, "Waschtisch", 0.66f, 12.6f, West, new Vector3(1f, 0.82f, 0.46f), wood, 2, 1);
             Part(sink, "Becken", MeshFactory.Cylinder(14, 0.13f, 0.2f, 0.12f), linen, new Vector3(0f, 0.88f, 0.02f));
             Part(sink, "Hahn", MeshFactory.Cylinder(6, 0.013f, 0.013f, 0.22f), brass, new Vector3(0f, 0.94f, -0.18f));
-            Block(sink, "Spiegel", new Vector3(0.9f, 0.85f, 0.03f), new Vector3(0f, 1.6f, -0.2f), glass, 0.01f);
+            Block(sink, "Spiegel", new Vector3(0.9f, 0.85f, 0.03f), new Vector3(0f, 1.6f, -0.2f), Palette.Lit("Spiegel", Palette.Hex("DCE6E4"), 0.92f, 1f), 0.01f);
             Block(sink, "Spiegelrahmen", new Vector3(0.98f, 0.93f, 0.02f), new Vector3(0f, 1.6f, -0.21f), darkWood, 0.01f);
             Vase(sink, new Vector3(0.36f, 0.83f, 0f), 2);
 

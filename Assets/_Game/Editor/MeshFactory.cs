@@ -335,7 +335,23 @@ namespace CalmBreach.EditorTools
                 mesh.name = key;
                 AssetDatabase.CreateAsset(mesh, path);
             }
+            else if (!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent))
+            {
+                // Aus der Zeit, als die Formen noch keine Faserrichtung kannten
+                mesh.SetTangents(Fibres(mesh));
+                EditorUtility.SetDirty(mesh);
+            }
             return cache[key] = mesh;
+        }
+
+        /// <summary>Holz und gebürstetes Metall laufen entlang der längsten Seite. Die Richtung steht als Tangente im Netz und bleibt beim Zusammenfassen erhalten.</summary>
+        static Vector4[] Fibres(Mesh mesh)
+        {
+            var size = mesh.bounds.size;
+            var along = size.x >= size.y && size.x >= size.z ? Vector3.right : size.y >= size.z ? Vector3.up : Vector3.forward;
+            var fibres = new Vector4[mesh.vertexCount];
+            System.Array.Fill(fibres, new Vector4(along.x, along.y, along.z, 1f));
+            return fibres;
         }
 
         // Bei konvexen Formen zeigt jede Fläche vom Mittelpunkt weg, damit ist die Außenseite eindeutig.
@@ -397,6 +413,7 @@ namespace CalmBreach.EditorTools
                 mesh.SetNormals(normals);
                 mesh.SetTriangles(triangles, 0);
                 mesh.RecalculateBounds();
+                mesh.SetTangents(Fibres(mesh));
                 return mesh;
             }
         }

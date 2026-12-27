@@ -199,7 +199,7 @@ namespace CalmBreach.EditorTools
             var camera = eye.AddComponent<Camera>();
             camera.nearClipPlane = 0.02f;
             camera.farClipPlane = 150f;
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.backgroundColor = Palette.Sky;
             eye.AddComponent<AudioListener>();
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;

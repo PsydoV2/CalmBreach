@@ -62,6 +62,7 @@ namespace CalmBreach.EditorTools
                 new StartPoint("Nebeneingang", new Vector3(20.2f, 0.05f, 20.5f), 200f), new StartPoint("Garten", new Vector3(-19.6f, 0.05f, 22.5f), 145f));
             foreach (var part in new[] { ground, upper, shell, garden, below, above }) MeshMerger.Merge(part.gameObject, "Hotel " + part.name);
             Photograph("Hotel", new Vector3(17.5f, 3.4f, -14.5f), new Vector3(-1f, 3.1f, 1f), 56f);
+            GraphicsBuilder.Finish(lights, inside);
             EditorSceneManager.SaveScene(scene, HotelPath);
         }
 

@@ -37,6 +37,8 @@ namespace CalmBreach
         /// <summary>Bilder pro Sekunde ohne Bildabgleich, -1 = unbegrenzt.</summary>
         public int frameRate = 240;
         public float brightness;
+        /// <summary>Verwischen bei schnellen Drehungen, 0 = aus.</summary>
+        public float motionBlur = 0.35f;
         /// <summary>Untertitel: 0 = aus, 1 = normal, 2 = groß.</summary>
         public int captions = 1;
         /// <summary>Wackeln bei Schüssen und Druckwellen, 0 = aus.</summary>

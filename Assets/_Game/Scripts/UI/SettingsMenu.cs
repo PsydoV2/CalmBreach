@@ -105,6 +105,7 @@ namespace CalmBreach
             Tuned(p, nameof(GameFeelConfig.fovHip), "Sichtfeld", v => $"{v:0}°", "", 1f);
             Number(p, "wackeln", "Kamerawackeln", 0f, 1.5f, () => Now.shake, v => Now.shake = v, 1f, OffOrPercent, 0.05f, "Bei Schüssen und Druckwellen");
             Number(p, "kopfbewegung", "Kopfbewegung", 0f, 1.5f, () => Now.headMotion, v => Now.headMotion = v, 1f, OffOrPercent, 0.05f, "Beim Gehen und Landen. Aus hilft, wenn dir beim Spielen schwindlig wird");
+            Number(p, "unschaerfe", "Bewegungsunschärfe", 0f, 1f, () => Now.motionBlur, v => { Now.motionBlur = v; Screenwork.Apply(Now); }, 0.35f, OffOrPercent, 0.05f, "Schnelle Drehungen wirken weicher. Aus zeigt jedes Bild ganz scharf");
             Choice(p, "fadenkreuz", "Fadenkreuz", () => (int)Now.crosshair, i => Now.crosshair = (Crosshair)i, (int)Crosshair.Punkt, Enum.GetNames(typeof(Crosshair)));
             Number(p, "anzeigen", "Größe der Anzeigen", 0.8f, 1.5f, () => Now.hudSize, v => Now.hudSize = v, 1f, Percent, 0.05f);
             Tuned(p, nameof(GameFeelConfig.bloodAmount), "Blut", v => v < 0.001f ? "aus" : Percent(v), "", 0.25f);

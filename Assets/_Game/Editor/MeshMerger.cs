@@ -62,9 +62,25 @@ namespace CalmBreach.EditorTools
         {
             var mesh = new Mesh { name = "Verbund", indexFormat = parts.Sum(p => p.mesh.vertexCount) > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.CombineMeshes(parts, true, true);
+            Vary(mesh, parts);
             if (container == null) AssetDatabase.CreateAsset(container = mesh, path);
             else AssetDatabase.AddObjectToAsset(mesh, container);
             return mesh;
+        }
+
+        /// <summary>Jedes Teil bekommt einen eigenen Zufallswert: So liegt auf jeder Diele ein anderes Stück Maserung und ein etwas anderer Ton.</summary>
+        static void Vary(Mesh mesh, CombineInstance[] parts)
+        {
+            if (parts.Any(p => p.mesh.HasVertexAttribute(VertexAttribute.TexCoord0))) return;
+            var values = new List<Vector2>(mesh.vertexCount);
+            foreach (var part in parts)
+            {
+                var at = part.transform.GetPosition();
+                float Dice(float a, float b, float c) => Mathf.Repeat(Mathf.Sin(at.x * a + at.y * b + at.z * c) * 4375.85f, 1f) * 0.98f + 0.01f;
+                var value = new Vector2(Dice(12.99f, 37.72f, 78.23f), Dice(63.73f, 10.87f, 25.19f));
+                for (int i = 0; i < part.mesh.vertexCount; i++) values.Add(value);
+            }
+            mesh.SetUVs(0, values);
         }
 
         static HashSet<Transform> FindAnchors(GameObject root)
@@ -103,6 +119,7 @@ namespace CalmBreach.EditorTools
             mesh.name = name;
             mesh.indexFormat = parts.Sum(p => p.mesh.vertexCount) > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
             mesh.CombineMeshes(parts, true, true);
+            Vary(mesh, parts);
             if (isNew) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
             return mesh;

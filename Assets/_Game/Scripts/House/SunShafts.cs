@@ -25,6 +25,8 @@ namespace CalmBreach
 
         Mesh mesh;
 
+        /// <summary>false: Der Lichtnebel übernimmt, das Netz bleibt unsichtbar.</summary>
+        public bool Painted { set => visual.GetComponent<MeshRenderer>().enabled = value; }
         public bool Showing => mesh != null && mesh.vertexCount > 0;
 
         public void Show(Light sun, Weather weather)

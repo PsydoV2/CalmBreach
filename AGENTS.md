@@ -32,6 +32,7 @@ Die Projektleitung will möglichst wenig Text und Tokenverbrauch bei bestem Erge
 | `Assets/_Game/Scripts/House` | Einsatz (`Mission`, `Objective`), Gegner (`Enemy.*.cs`), Geiseln, Wetter, Laufbahn, Tutorial, Erfolge |
 | `Assets/_Game/Scripts/Targets`, `Destruction` | Körper, Ragdoll, Blut, Türen, Trockenbau, Möbel, Glas |
 | `Assets/_Game/Scripts/UI` | Oberflächen, Aussehen in `Assets/_Game/UI/Oberflaeche.uss` |
+| `Assets/_Game/Art` | Shader (`Oberflaeche`, `Himmel`, `Lichtnebel`, `Schwebstaub`, `Rauch`), sonst nur Erzeugtes |
 | `Assets/_Game/Editor` | Aufbau von allem Sichtbaren und Hörbaren, `ProjectSetup.cs` ist der Einstieg |
 | `Assets/_Game/Tests` | PlayMode-Tests, Bilder zum Ansehen, Aufnahme des Trailers |
 | `Assets/_Game/Data` | Werte von Waffen, Anbauteilen, Einsätzen und Spielgefühl |
@@ -70,6 +71,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 `Testen.ps1 Geaendert` wählt die Gruppen selbst: alles, was zu den Änderungen seit dem letzten grünen Lauf gehört. Die Zuordnung steht in `Werkzeuge/Gruppen.txt`, neue Gruppen dort eintragen. Es nennt auch die Bildgruppen, die man danach ansehen soll.
 
 - Die Gruppen mit „bilder“ prüfen kaum etwas, sie legen PNGs ab. **Ansehen**, bevor etwas Sichtbares als fertig gilt.
+- `Testen.ps1 Bildzeit` allein laufen lassen: misst in 3440×1440, was jede Qualitätsstufe und jeder Effekt kostet (steht im Protokoll). Im Editor gemessen, also nur zum Vergleichen.
 - Die Projektleitung spielt in 3440×1440. Oberflächen deshalb nicht nur in 16:9 ansehen: `Ueberlagerung` misst 21:9, 16:9, 16:10 und 4:3, `Breitbilder` legt Bilder in 21:9 ab. Schmalere Bildschirme als 16:9 bekommen in Ausrüstung und Einsatzauswahl die Klasse `slim`.
 - Gegner handeln mit Zufall, und unter voller Last kippen zeitabhängige Tests. `Testen.ps1` wiederholt Rotes deshalb von selbst zweimal: einmal rot ist Zufall, mehrmals rot ist ein Fehler. Grenzwerte nicht lockern, nur damit es grün wird.
 - Tests schreiben in eigene Speicherdateien, die Spielstände bleiben unberührt. Neue Speicherdateien in `RangeFixture.Load` genauso umleiten.
@@ -88,6 +90,8 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 - **Musik für den Einsatz:** Stück in `MusicMixer.cs` mit Namen `music_mission_…`, dazu den Namen bei `musicMore` in `RangeBuilder.cs`. Gewechselt wird dann von allein.
 - **Kleidung:** je Karte in `OutfitBuilder.cs`, die rote Mütze bleibt überall.
 - **Grobe Kollision:** Ist sie größer als das Aussehen, trägt `SkinBuilder` von selbst `Skin` ein, damit kein Einschuss in der Luft hängt. Wer selbst Strahlen für Treffer schickt, fragt danach `Skin.Find`.
+- **Material:** immer über `Palette`, nie mit eigenem Shader. Welche Struktur es bekommt, entscheidet der Name (`SurfaceMixer.Recipes`, erster Treffer gilt), für etwas Neues dort ein Wort ergänzen.
+- **Grafik einer Karte:** `GraphicsBuilder.Finish` unmittelbar vor dem Speichern, das findet Räume für Spiegelungen und spiegelnde Böden. Lampen gehören unter „Licht“, sonst werfen sie nie Schatten.
 - **Möbel:** zerbrechlich über `Furniture()` und `Fracture.Mark`, Ausnahmen stehen in `Fracture.Firm`.
 - **Geräusch:** aus echten Aufnahmen mischen, Varianten mit `SaveEven` gleich laut machen, Quelle in `Aufnahmen/QUELLEN.md`. Nur CC0, Downloads vorher freigeben lassen.
 - **Ruf:** für alle vier Sprecher (`voice_<wort>_0` bis `_3`, je zwei aus derselben Aufnahme), Untertitel in `Captions.cs`.
@@ -115,6 +119,7 @@ Alles aus dem ersten Auftrag und den Rückmeldungen nach dem Spielen:
 - **Schwierigkeit:** Gelassen bleibt entspannt, Fordernd und Meisterlich sind wirklich schwer. Gegner sollen Schüsse orten, Deckung suchen und von dort feuern, nicht auf den Spieler zulaufen.
 - **Animationen:** sauber und mit Details. Sichtbare Patronen und Magazine folgen dem echten Vorrat.
 - **Ausbau vom 26.12.2026:** Abschluss am Fahrzeug, Grundriss mit Startplätzen, Zwischenstand auf Gelassen, Laufbahn mit Statistik, Parcours, Klettern, Rufen, Komfortregler und neue Aufträge auf den vorhandenen Karten statt weiterer Karten oder Waffen.
+- **Grafik vom 26.12.2026:** berechnete Oberflächen mit Struktur und Rauheit, Himmel mit hohem Helligkeitsumfang, weiche Schatten auch von Lampen, echte Spiegelungen, durchscheinende Haut, Lichtnebel, Staub, Bewegungsunschärfe (regelbar) und Farblook. Alles gerechnet, keine geladenen Bilder.
 - **Signieren der EXE:** nicht gewünscht.
 
 Von Agents festgelegt und von der Projektleitung nicht beanstandet, also mit gutem Grund änderbar: Bomben haben nur auf Fordernd und Meisterlich eine Frist. Gegner kündigen sich mit einer kurzen Schrecksekunde an. Scharfschützen blitzen vor dem Schuss und töten nie mit einem Treffer. Granaten fliegen nie auf Geiseln. Auch abgebrochene Einsätze bringen Punkte. Hitstop hält nur die Welt an, nie den Spieler.
@@ -122,7 +127,7 @@ Von Agents festgelegt und von der Projektleitung nicht beanstandet, also mit gut
 ## Stand
 
 - Early Access ist vorbereitet, aber nicht veröffentlicht. Es fehlt das Steam-Konto der Projektleitung, deshalb steht `AppId` in `SteamLink.cs` auf 0 und die Anbindung ist noch nie echt getestet.
-- Noch ohne Urteil der Projektleitung: Musik, Stimmen, Tutorial, Laufbahn, Trailer, das Institut und der ganze Ausbau vom 26.12.2026.
+- Noch ohne Urteil der Projektleitung: Musik, Stimmen, Tutorial, Laufbahn, Trailer, das Institut, der ganze Ausbau und die neue Grafik vom 26.12.2026.
 - Mindestanforderungen in den Shop-Texten sind geschätzt.
 - Das Spiel verschickt nichts von allein. `Bauen.ps1` prüft das bei der Startprobe, solange nicht schon ein CalmBreach läuft.
 - Nach dem Öffnen in Unity können `Packages/packages-lock.json`, `ProjectSettings/ProjectSettings.asset` und `ProjectSettings/UIToolkitProjectSettings.asset` als geändert auftauchen. Das schreibt Unity selbst, nicht nebenbei mitcommitten.

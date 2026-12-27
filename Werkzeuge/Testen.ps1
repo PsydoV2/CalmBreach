@@ -31,7 +31,7 @@ param(
 
 $alle = @(Get-ChildItem (Join-Path $Projekt 'Assets\_Game\Tests') -Filter *.cs | Select-String -Pattern 'Category\("([^"]+)"\)' -AllMatches |
     ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
-$ansehen = @($alle | Where-Object { $_ -match 'bilder\d*$|^Bilder$|^Film\d$|^Schnitt|^Kunst$' })
+$ansehen = @($alle | Where-Object { $_ -match 'bilder\d*$|^Bilder$|^Film\d$|^Schnitt|^Kunst$|^Bildzeit$' })
 $pruefen = @($alle | Where-Object { $ansehen -notcontains $_ })
 
 if ($Liste -or $Gruppen.Count -eq 0) {

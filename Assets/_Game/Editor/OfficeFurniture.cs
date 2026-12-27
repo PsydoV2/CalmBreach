@@ -1065,7 +1065,7 @@ namespace CalmBreach.EditorTools
         static void Washroom(Transform floor)
         {
             var sinks = Cabinet(floor, "Waschtisch", -7.72f, 10.6f, East, new Vector3(1.9f, 0.82f, 0.46f), oak, 4, 1);
-            Block(sinks, "Spiegel", new Vector3(1.8f, 0.85f, 0.03f), new Vector3(0f, 1.6f, -0.19f), Palette.Lit("Spiegel", Palette.Hex("C6D8D6"), 0.92f), 0.01f);
+            Block(sinks, "Spiegel", new Vector3(1.8f, 0.85f, 0.03f), new Vector3(0f, 1.6f, -0.19f), Palette.Lit("Spiegel", Palette.Hex("DCE6E4"), 0.92f, 1f), 0.01f);
             foreach (int side in new[] { -1, 1 })
             {
                 Part(sinks, "Becken", MeshFactory.Cylinder(14, 0.13f, 0.19f, 0.11f), linen, new Vector3(side * 0.45f, 0.88f, 0.02f));

@@ -29,6 +29,7 @@ namespace CalmBreach.EditorTools
             foreach (var folder in new[] { Data, Prefabs, "Assets/_Game/Scenes", "Assets/_Game/UI" }) Directory.CreateDirectory(folder);
             AssetDatabase.Refresh();
             MeshFactory.Begin();
+            GraphicsBuilder.Prepare();
             CreateMaterials();
 
             var feel = Asset<GameFeelConfig>("GameFeelConfig", null);
@@ -50,6 +51,7 @@ namespace CalmBreach.EditorTools
             EditorSceneManager.SaveScene(scene, ScenePath);
             // Spieler und Dienste kommen als Prefab in die Einsätze, damit alle Karten dieselben benutzen.
             PrefabUtility.SaveAsPrefabAsset(GameObject.Find("Spiel"), GamePrefab);
+            GraphicsBuilder.Finish(GameObject.Find("Licht").transform, new Bounds(new Vector3(0f, 2.5f, 17f), new Vector3(14f, 5f, 42f)));
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Schießstand gebaut");
             BuildMissions();
@@ -279,6 +281,7 @@ namespace CalmBreach.EditorTools
         {
             var root = BuildMood("Stimmung");
             foreach (float z in new[] { 1f, 9f, 18f, 27f, 34f }) Lamp(root, new Vector3(0f, 4.3f, z), 13f, 38f);
+            RenderSettings.skybox = GraphicsBuilder.RangeSky(root.Find("Sonne").GetComponent<Light>());
         }
 
         static void Lamp(Transform root, Vector3 position, float range, float intensity)
@@ -328,10 +331,20 @@ namespace CalmBreach.EditorTools
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(profile, path);
             Override<Tonemapping>(profile, t => t.mode.Override(TonemappingMode.Neutral));
-            Override<Bloom>(profile, b => { b.threshold.Override(1.1f); b.intensity.Override(0.35f); b.scatter.Override(0.6f); });
+            Override<Bloom>(profile, b => { b.threshold.Override(1.1f); b.intensity.Override(0.4f); b.scatter.Override(0.68f); b.highQualityFiltering.Override(true); });
             Override<Vignette>(profile, v => { v.intensity.Override(0.22f); v.smoothness.Override(0.5f); });
-            Override<ColorAdjustments>(profile, c => { c.saturation.Override(10f); c.contrast.Override(8f); });
+            Override<ColorAdjustments>(profile, c => { c.saturation.Override(8f); c.contrast.Override(14f); });
+            // Farblook: Schatten kippen ins Blaugrüne, Lichter ins Honiggelbe. Das hebt warmes Licht hervor, ohne das Bild einzufärben.
+            Override<ShadowsMidtonesHighlights>(profile, g =>
+            {
+                g.shadows.Override(new Vector4(0.93f, 1f, 1.08f, 0f));
+                g.midtones.Override(new Vector4(1.01f, 1f, 0.99f, 0f));
+                g.highlights.Override(new Vector4(1.06f, 1f, 0.91f, 0f));
+            });
             Override<WhiteBalance>(profile, w => w.temperature.Override(6f));
+            Override<LightHaze>(profile, h => { h.density.Override(0.007f); h.reach.Override(40f); h.forward.Override(0.55f); });
+            Override<MotionBlur>(profile, m => { m.mode.Override(MotionBlurMode.CameraAndObjects); m.quality.Override(MotionBlurQuality.Medium); m.clamp.Override(0.03f); });
+            GraphicsBuilder.Reflections(profile);
 
             var volume = new GameObject("Stimmung").AddComponent<Volume>();
             volume.transform.SetParent(root);

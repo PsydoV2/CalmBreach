@@ -26,10 +26,11 @@ namespace CalmBreach.EditorTools
 
         public static Material Lit(string name, Color color, float smoothness = 0.15f, float metallic = 0f)
         {
-            var material = Load(name, "Universal Render Pipeline/Lit");
+            var material = Load(name, "CalmBreach/Oberflaeche");
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Smoothness", smoothness);
             material.SetFloat("_Metallic", metallic);
+            SurfaceMixer.Dress(material, name);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -43,13 +44,23 @@ namespace CalmBreach.EditorTools
             return material;
         }
 
+        /// <summary>Echte Scheiben spiegeln Licht und Umgebung. Milchglas, Strahlen und Splitter leuchten gleichmäßig.</summary>
+        static readonly string[] Panes = { "Fensterglas", "Glaswand", "Panzerglas", "Vorratsglas", "Aquarium", "Helmvisier" };
+
         public static Material Glass(string name, Color color, float alpha)
         {
-            var material = Load(name, "Universal Render Pipeline/Unlit");
+            bool pane = System.Linq.Enumerable.Any(Panes, name.StartsWith);
+            var material = Load(name, pane ? "Universal Render Pipeline/Lit" : "Universal Render Pipeline/Unlit");
+            if (pane)
+            {
+                material.SetFloat("_Smoothness", 0.96f);
+                material.SetFloat("_BlendModePreserveSpecular", 1f);
+                material.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            }
             color.a = alpha;
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Surface", 1f);
-            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_SrcBlend", (float)(pane ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.SrcAlpha));
             material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             material.SetFloat("_ZWrite", 0f);
             material.SetOverrideTag("RenderType", "Transparent");

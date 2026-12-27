@@ -222,8 +222,10 @@ namespace CalmBreach
                 else system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             }
             if (shafts != null) shafts.Show(sun, weather);
+            if (mood.profile.TryGet<LightHaze>(out var haze)) haze.density.Override(weather == Weather.Nebel ? 0.022f : weather == Weather.Regen ? 0.01f : night ? 0.009f : time == Daytime.Tag ? 0.004f : 0.007f);
             indoors = -1f;
             Update();
+            if (TryGetComponent<Radiance>(out var radiance)) radiance.Capture();
         }
 
         Material Dim(Material lit)
@@ -347,6 +349,8 @@ namespace CalmBreach
                 litAt = UnityEngine.Time.time + 0.12f;
                 Measure(cam.transform.position);
             }
+            // Der Lichtnebel zeigt die Bahnen echter, das gemalte Netz ist nur noch für schwache Grafikkarten da.
+            if (shafts != null) shafts.Painted = Screenwork.Detail == Quality.Niedrig;
             float target = cam != null && inside.Contains(cam.transform.position) ? 1f : 0f;
             float next = indoors < 0f ? target : Mathf.MoveTowards(indoors, target, UnityEngine.Time.unscaledDeltaTime * 1.4f);
             if (next == indoors) return;

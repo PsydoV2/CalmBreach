@@ -99,6 +99,7 @@ namespace CalmBreach.EditorTools
 
             foreach (var part in new[] { ground, upper, top, shell, garden, below, middle, above, court }) MeshMerger.Merge(part.gameObject, "Institut " + part.name);
             Photograph("Institut", new Vector3(22f, 6.4f, -17.5f), new Vector3(-2.5f, 3.2f, 6f), 58f);
+            GraphicsBuilder.Finish(lights, inside);
             EditorSceneManager.SaveScene(scene, InstitutePath);
             OfficeMaterials();
         }

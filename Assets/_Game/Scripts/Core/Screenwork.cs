@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace CalmBreach
 {
-    /// <summary>Setzt die Bildeinstellungen um: Fenster, Bildtakt, Qualität und Helligkeit.</summary>
+    /// <summary>Setzt die Bildeinstellungen um: Fenster, Bildtakt, Qualität, Bewegungsunschärfe und Helligkeit.</summary>
     public static class Screenwork
     {
         /// <summary>Hoch entspricht dem gebauten Zustand. Zwei Kaskaden sind das Minimum, für eine einzelne fehlen im fertigen Spiel die Shader.</summary>
@@ -29,9 +29,15 @@ namespace CalmBreach
         {
             new Level(0.7f, 1, 22f, 2, 1024),
             new Level(0.85f, 2, 32f, 3, 2048),
-            new Level(1f, 4, 45f, 4, 2048),
+            new Level(1f, 4, 45f, 4, 4096),
             new Level(1f, 8, 65f, 4, 4096)
         };
+
+        /// <summary>Schritte des Lichtnebels je Stufe.</summary>
+        static readonly int[] HazeSteps = { 0, 14, 26, 40 };
+
+        /// <summary>Spiegel, Lampenschatten und Staub richten sich danach.</summary>
+        public static Quality Detail { get; private set; } = Quality.Hoch;
 
         static bool windowSet;
         static Level? built;
@@ -43,16 +49,17 @@ namespace CalmBreach
             windowSet = false;
             built = null;
             tone = null;
+            Detail = Quality.Hoch;
         }
 
         static UniversalRenderPipelineAsset Pipeline => GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
 
         public static string Describe(Quality quality) => quality switch
         {
-            Quality.Niedrig => "Weicheres Bild, kurze Schatten. Für schwächere Grafikkarten.",
-            Quality.Mittel => "Fast volle Schärfe, etwas kürzere Schatten.",
-            Quality.Höchste => "Feinste Kanten und weite, scharfe Schatten.",
-            _ => "Volle Schärfe und glatte Kanten."
+            Quality.Niedrig => "Weicheres Bild, kurze Schatten, keine Spiegelungen. Für schwächere Grafikkarten.",
+            Quality.Mittel => "Fast volle Schärfe, Licht in der Luft, einfache Spiegelungen.",
+            Quality.Höchste => "Feinste Kanten, weite Schatten und Schatten von mehr Lampen.",
+            _ => "Volle Schärfe, echte Spiegelungen und weiche Schatten der nächsten Lampen."
         };
 
         public static void Apply(SettingsData data)
@@ -63,8 +70,9 @@ namespace CalmBreach
             if (!Application.isBatchMode) QualitySettings.maxQueuedFrames = 1;
             Application.targetFrameRate = data.frameRate; // gilt nur ohne Abgleich
             InputDeadzone(data.padDeadzone);
+            Detail = data.quality;
             ApplyQuality(data.quality);
-            ApplyBrightness(data.brightness);
+            ApplyImage(data);
             if (!windowSet) ApplyWindow(data);
         }
 
@@ -125,20 +133,26 @@ namespace CalmBreach
             pipeline.mainLightShadowmapResolution = level.ShadowMap;
         }
 
-        /// <summary>Hebt oder senkt die Mitteltöne. Schwarz bleibt schwarz und Weiß bleibt weiß.</summary>
-        static void ApplyBrightness(float amount)
+        /// <summary>Was der Spieler wählt, liegt über der Stimmung jeder Karte.</summary>
+        static void ApplyImage(SettingsData data)
         {
             if (tone == null)
             {
-                if (amount == 0f || Game.I == null) return;
+                if (Game.I == null) return;
                 tone = new GameObject("Helligkeit").AddComponent<Volume>();
                 tone.transform.SetParent(Game.I.transform, false);
                 tone.isGlobal = true;
                 tone.priority = 20f;
                 tone.profile.Add<LiftGammaGain>().gamma.overrideState = true;
+                tone.profile.Add<LightHaze>().steps.overrideState = true;
+                tone.profile.Add<MotionBlur>().intensity.overrideState = true;
+                tone.profile.Add<ScreenSpaceReflectionVolumeSettings>().mode.value = ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled;
             }
-            tone.profile.TryGet(out LiftGammaGain grade);
-            grade.gamma.value = new Vector4(1f, 1f, 1f, amount * 0.35f);
+            // Hebt oder senkt die Mitteltöne. Schwarz bleibt schwarz und Weiß bleibt weiß.
+            if (tone.profile.TryGet(out LiftGammaGain grade)) grade.gamma.value = new Vector4(1f, 1f, 1f, data.brightness * 0.35f);
+            if (tone.profile.TryGet(out LightHaze haze)) haze.steps.value = HazeSteps[(int)data.quality];
+            if (tone.profile.TryGet(out MotionBlur blur)) blur.intensity.value = data.motionBlur;
+            if (tone.profile.TryGet(out ScreenSpaceReflectionVolumeSettings mirror)) mirror.mode.overrideState = data.quality == Quality.Niedrig;
         }
     }
 }

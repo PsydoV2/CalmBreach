@@ -23,7 +23,7 @@ namespace CalmBreach.EditorTools
         static readonly Rect OfficeWell = new Rect(12.45f, 12.1f, 1.55f, StairLength);
         static readonly Rect Skylight = Rect.MinMaxRect(-2.6f, 1.4f, 2.6f, 5.8f);
 
-        static Material anthracite, oak, oakLight, cedar, cedarDark, render, screed, screedDark, carpet, carpetDark, carpetWarm, felt, feltWarm, frost, glassWall, shardGlass, asphalt, screenWarm, screenLilac, vendingGlow, ledTeal, ledAmber;
+        static Material anthracite, oak, oakLight, cedar, cedarDark, render, screed, screedDark, stoneDark, carpet, carpetDark, carpetWarm, felt, feltWarm, frost, glassWall, shardGlass, asphalt, screenWarm, screenLilac, vendingGlow, ledTeal, ledAmber;
         static ParticleSystem glassShower;
 
         static void OfficeMaterials()
@@ -36,6 +36,7 @@ namespace CalmBreach.EditorTools
             render = Palette.Lit("Putz warm", Palette.Hex("F0E3CC"), 0.02f);
             screed = Palette.Lit("Terrazzo hell", Palette.Hex("D9CBB4"), 0.5f);
             screedDark = Palette.Lit("Terrazzo", Palette.Hex("CDBDA4"), 0.5f);
+            stoneDark = Palette.Lit("Wegplatte hell", Palette.Hex("CDBDA4"), 0.08f);
             carpet = Palette.Lit("Teppichfliese Salbei", Palette.Hex("7F938A"), 0f);
             carpetDark = Palette.Lit("Teppichfliese Petrol", Palette.Hex("5E7C7C"), 0f);
             carpetWarm = Palette.Lit("Teppichfliese Sand", Palette.Hex("B79E7C"), 0f);
@@ -103,6 +104,7 @@ namespace CalmBreach.EditorTools
 
             foreach (var part in new[] { ground, upper, shell, garden, below, above }) MeshMerger.Merge(part.gameObject, "Büro " + part.name);
             Photograph("Buero", new Vector3(15.4f, 3.1f, -13.2f), new Vector3(-0.6f, 2.9f, 1f), 56f);
+            GraphicsBuilder.Finish(lights, inside);
             EditorSceneManager.SaveScene(scene, OfficePath);
         }
 
@@ -620,7 +622,7 @@ namespace CalmBreach.EditorTools
                 float dx = (x1 - x0) / columns, dz = (z1 - z0) / rows;
                 for (int c = 0; c < columns; c++)
                     for (int r = 0; r < rows; r++)
-                        Part(garden, "Gehwegplatte", RawBox(new Vector3(dx - 0.02f, 0.06f, dz - 0.02f)), random.Next(4) == 0 ? screedDark : stone, new Vector3(x0 + (c + 0.5f) * dx, -0.045f + Next(0f, 0.006f), z0 + (r + 0.5f) * dz));
+                        Part(garden, "Gehwegplatte", RawBox(new Vector3(dx - 0.02f, 0.06f, dz - 0.02f)), random.Next(4) == 0 ? stoneDark : stone, new Vector3(x0 + (c + 0.5f) * dx, -0.045f + Next(0f, 0.006f), z0 + (r + 0.5f) * dz));
             }
             Paving(-3.6f, 3.6f, -7.2f, -0.15f);
             Paving(-1.6f, 1.6f, -13.6f, -7.2f);
