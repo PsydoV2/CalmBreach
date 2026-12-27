@@ -1149,7 +1149,7 @@ namespace CalmBreach.EditorTools
             var upper = Empty(posts, "Verstecke oben", Vector3.up * Storey);
             return new[]
             {
-                Place(ground, "Kopierraum", -5.9f, 16.4f, 180f), Place(upper, "Ruheraum", -4.9f, 14.9f, 270f), Place(upper, "Büro 4", 10.3f, 11.9f, 210f), Place(ground, "Archiv", 9.7f, 17.2f, 190f),
+                Place(ground, "Kopierraum", -5.9f, 16.4f, 180f), Place(upper, "Ruheraum", -4.9f, 14.9f, 270f), Place(upper, "Büro 4", 10.2f, 10.5f, 330f), Place(ground, "Archiv", 9.7f, 17.2f, 190f),
                 Place(ground, "Serverraum", 0f, 17f, 180f), Place(upper, "Bad", -5.4f, 11.3f, 180f), Place(ground, "Büro 2", 10f, 13f, 200f)
             };
         }

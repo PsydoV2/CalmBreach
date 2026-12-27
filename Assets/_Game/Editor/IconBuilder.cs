@@ -140,7 +140,7 @@ namespace CalmBreach.EditorTools
             image.SetPixels(Halve(large.GetPixels(), width, height, flat));
 
             string path = $"{Folder}/{name}.png";
-            File.WriteAllBytes(path, image.EncodeToPNG());
+            PictureFile.Write(path, image.EncodeToPNG());
             foreach (var trash in new Object[] { camera.gameObject, stage.gameObject, large, image, target }) Object.DestroyImmediate(trash);
 
             AssetDatabase.ImportAsset(path);

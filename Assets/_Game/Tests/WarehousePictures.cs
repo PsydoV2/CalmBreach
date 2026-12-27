@@ -27,6 +27,7 @@ namespace CalmBreach.Tests
             yield return Shot(null, 30f, 27f, 16f, 3f, 14f);
             yield return Shot(null, -9.2f, -3.4f, -9.2f, 1f, 6f);
             SaveSheet("l2_aussen");
+            yield return Shot("l12_containerecken", 38.2f, 11.4f, 41f, 2.7f, 11.6f);
         }
 
         [UnityTest]

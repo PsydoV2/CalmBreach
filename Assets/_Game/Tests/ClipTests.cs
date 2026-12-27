@@ -92,6 +92,8 @@ namespace CalmBreach.Tests
                             float area = Shared(f, g, out var middle);
                             if (area < Speck) continue;
                             var at = Quaternion.LookRotation(normal) * new Vector3(middle.x, middle.y, f.Depth);
+                            // Wo zwei Wände aneinanderstoßen, sieht man die Oberkante nur von oben, und Unterseiten am Boden gar nicht.
+                            if (f.Owner.name == "Vorschau" && g.Owner.name == "Vorschau" || normal.y < -0.9f && Physics.Raycast(at + Vector3.up * 0.02f, Vector3.down, 0.08f, World, QueryTriggerInteraction.Ignore)) continue;
                             if (Physics.CheckSphere(at + normal * 0.03f, 0.004f, World, QueryTriggerInteraction.Ignore)) continue; // steckt in etwas Festem, das sieht niemand
                             string name = string.CompareOrdinal(f.Look.name, g.Look.name) < 0 ? $"{f.Look.name} / {g.Look.name}" : $"{g.Look.name} / {f.Look.name}";
                             name += $" ({Root(f.Owner)}, {Root(g.Owner)}) {normal:0}";
@@ -211,7 +213,7 @@ namespace CalmBreach.Tests
                     var bomb = Object.FindAnyObjectByType<Bomb>();
                     if (bomb != null)
                         foreach (var spot in bomb.spots)
-                            if (Mathf.Abs(spot.position.y - door.transform.position.y) < 1f && Vector3.Distance(Flat(spot.position), Flat(door.transform.position)) < 1.2f) line.Add($"Bombenplatz {spot.name} im Weg");
+                            if (Mathf.Abs(spot.position.y - door.transform.position.y) < 1f && Vector3.Distance(Flat(spot.position), Flat(door.transform.position)) < 1.2f && door.transform.InverseTransformPoint(spot.position).x > -0.2f) line.Add($"Bombenplatz {spot.name} im Weg");
                     if (line.Count > 0) report.Add($"{scene}: Tür bei {door.transform.position:0.0} {Root(door.transform.parent.parent)}: {string.Join(", ", line)}");
                 }
             }

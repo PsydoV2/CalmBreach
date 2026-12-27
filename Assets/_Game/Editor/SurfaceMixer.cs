@@ -110,7 +110,7 @@ namespace CalmBreach.EditorTools
             image.SetPixels32(sheet);
             var bytes = image.EncodeToPNG();
             UnityEngine.Object.DestroyImmediate(image);
-            if (!File.Exists(Atlas) || !File.ReadAllBytes(Atlas).SequenceEqual(bytes)) File.WriteAllBytes(Atlas, bytes);
+            if (!File.Exists(Atlas) || !File.ReadAllBytes(Atlas).SequenceEqual(bytes)) PictureFile.Write(Atlas, bytes);
             AssetDatabase.ImportAsset(Atlas);
 
             var importer = (TextureImporter)AssetImporter.GetAtPath(Atlas);

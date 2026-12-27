@@ -529,7 +529,7 @@ namespace CalmBreach.EditorTools
                     picture.SetPixel(x, y, colors[tint[best]]);
                 }
             string path = $"{CamoFolder}/{name}.png";
-            File.WriteAllBytes(path, picture.EncodeToPNG());
+            PictureFile.Write(path, picture.EncodeToPNG());
             Object.DestroyImmediate(picture);
             AssetDatabase.ImportAsset(path);
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);

@@ -137,7 +137,7 @@ namespace CalmBreach.EditorTools
             if (!System.IO.File.Exists(path))
             {
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-                System.IO.File.WriteAllBytes(path, new Texture2D(16, 9).EncodeToJPG());
+                PictureFile.Write(path, new Texture2D(16, 9).EncodeToJPG());
                 AssetDatabase.ImportAsset(path);
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -231,7 +231,7 @@ namespace CalmBreach.EditorTools
                 image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 RenderTexture.active = null;
                 PictureAsset(name);
-                System.IO.File.WriteAllBytes(PicturePath(name), image.EncodeToJPG(88));
+                PictureFile.Write(PicturePath(name), image.EncodeToJPG(88));
                 AssetDatabase.ImportAsset(PicturePath(name));
             }
             foreach (var (time, weather) in Skies)

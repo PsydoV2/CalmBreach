@@ -126,6 +126,7 @@ namespace CalmBreach.EditorTools
             var place = Empty(root, item);
             var content = Empty(place, "Inhalt");
             build(content);
+            Flicker.Settle(content);
             MeshMerger.Merge(content.gameObject, "Einrichtung " + item);
             var comfort = place.gameObject.AddComponent<Comfort>();
             comfort.item = item;

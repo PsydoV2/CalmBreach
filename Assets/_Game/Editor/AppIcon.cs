@@ -40,7 +40,7 @@ namespace CalmBreach.EditorTools
                 }
             var image = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
             image.SetPixels(pixels);
-            File.WriteAllBytes(Path, image.EncodeToPNG());
+            PictureFile.Write(Path, image.EncodeToPNG());
             Object.DestroyImmediate(image);
             AssetDatabase.ImportAsset(Path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(Path);

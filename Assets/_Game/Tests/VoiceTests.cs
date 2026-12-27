@@ -220,6 +220,7 @@ namespace CalmBreach.Tests
         public IEnumerator Regen_rauscht_draussen_und_wird_drinnen_dumpf()
         {
             Clear();
+            Feel.hostageCallPause = 0f; // Ein Hilferuf mitten in der Messung wäre lauter als der Regen
             Mission.sky.Apply(Daytime.Abend, Weather.Regen);
             var levels = new List<float>();
             foreach (var (z, name) in new[] { (-7f, "draussen"), (5f, "drinnen") })

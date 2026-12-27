@@ -639,7 +639,7 @@ namespace CalmBreach.EditorTools
                 Post(upper, "Bibliothek", Prefab<Enemy>("Gegner Scharfschütze"), new[] { (1.4f, 6.8f, 0f), (-1f, 6.8f, 350f), (2.4f, 1.4f, 330f) }, new[] { (-2.6f, 5.6f), (1.9f, 3.6f) }),
                 Post(upper, "Flur Süd", rifle, new[] { (4.6f, 9f, 270f) }, none, (6.8f, 9f), (-6.8f, 9f)),
                 Post(upper, "Sekretariat", armored, new[] { (6f, 6.6f, 0f), (8.6f, 5f, 320f) }, new[] { (7.9f, 4.7f), (8.8f, 6.8f) }),
-                Post(upper, "Direktion", boss, new[] { (19.4f, 3.4f, 280f), (15.6f, 6.2f, 340f), (15.2f, 1.6f, 20f) }, new[] { (19.4f, 2.8f), (19.4f, 4.4f) }),
+                Post(upper, "Direktion", boss, new[] { (20.1f, 3.4f, 280f), (15.6f, 6.2f, 340f), (15.2f, 1.6f, 20f) }, new[] { (19.4f, 2.8f), (19.4f, 4.4f) }),
                 Post(upper, "Labor 3", rifle, new[] { (-17.5f, 16.8f, 180f), (-14.9f, 11.6f, 80f) }, new[] { (-19f, 16.4f), (-16f, 16.2f), (-17.5f, 13.6f) }),
                 Post(upper, "Gewächslabor", pistol, new[] { (-9.4f, 13f, 100f), (-11.6f, 15f, 200f) }, new[] { (-9.6f, 15f), (-11.6f, 13.4f) }),
                 Post(upper, "Reinraum", armored, new[] { (12.8f, 15.6f, 270f), (9f, 13f, 250f) }, new[] { (11f, 15.1f), (11.4f, 12.9f) }),
@@ -700,7 +700,7 @@ namespace CalmBreach.EditorTools
             return new[]
             {
                 Raise(ground, "Haupttreppe", 0f, 0f, 27.6f, 180f), Raise(ground, "Werkstatt", 19.1f, 0f, 17.6f, 180f), Raise(ground, "Serverraum", 9.3f, 0f, 17.6f, 180f), Raise(ground, "Hörsaal", 17f, 0f, 7.6f, 180f),
-                Raise(upper, "Labor 3", -14.4f, 0f, 10.4f, 0f), Raise(upper, "Dienstzimmer", -5.5f, 0f, 26.6f, 90f), Raise(upper, "Direktion", 10.6f, 0f, 6.6f, 90f),
+                Raise(upper, "Labor 3", -14.4f, 0f, 10.4f, 0f), Raise(upper, "Dienstzimmer", -5.5f, 0f, 27.2f, 90f), Raise(upper, "Direktion", 10.6f, 0f, 6.6f, 90f),
                 Raise(top, "Klimalabor", -11.2f, 0f, 27.6f, 180f), Raise(top, "Leitwarte", 3.5f, 0f, 20.6f, 270f), Raise(top, "Treppenhaus", 20.5f, 0f, 27.4f, 270f)
             };
         }

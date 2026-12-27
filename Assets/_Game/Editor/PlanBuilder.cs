@@ -49,7 +49,7 @@ namespace CalmBreach.EditorTools
             var image = new Texture2D(width, height, TextureFormat.RGBA32, false);
             image.SetPixels32(dots);
             string path = $"Assets/_Game/UI/Einsätze/{name}.png";
-            System.IO.File.WriteAllBytes(path, image.EncodeToPNG());
+            PictureFile.Write(path, image.EncodeToPNG());
             Object.DestroyImmediate(image);
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
