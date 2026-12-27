@@ -105,6 +105,7 @@ namespace CalmBreach.EditorTools
             mission.info.goals = new[] { "Bombe entschärfen" };
             EditorUtility.SetDirty(mission.info);
             HallTone(Object.FindAnyObjectByType<Game>().sound.room);
+            Flicker.Settle(walls, roof, ground, upper, steg, racks, stores, below, above, dock, yard, distance);
             foreach (var part in new[] { walls, roof, ground, upper, steg, racks, stores, below, above, dock, yard, distance }) MeshMerger.Merge(part.gameObject, "Lagerhalle " + part.name);
             Photograph("Lagerhalle", new Vector3(23f, 5.2f, -17.5f), new Vector3(-3f, 3.4f, 2f), 58f);
             GraphicsBuilder.Finish(lights, inside);

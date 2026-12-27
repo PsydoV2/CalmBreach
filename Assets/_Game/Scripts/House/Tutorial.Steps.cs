@@ -266,7 +266,7 @@ namespace CalmBreach
                 new Step
                 {
                     Title = "Übersicht",
-                    Note = () => "Zeigt im Einsatz jederzeit, wie viele Geiseln, Gegner und Ziele noch offen sind.",
+                    Note = () => "Zeigt im Einsatz jederzeit, wie viele Geiseln, Gegner und Ziele noch offen sind. Was in der Nähe ist, bekommt einen Wegweiser, ohne Gegner im Haus auch alles andere.",
                     Lines = new[] { Do(Act.Übersicht, "Ansehen, was noch fehlt", For(0.8f, () => Game.I.hud.OverviewAlpha > 0.8f)) },
                     End = () => gates[4].Sink()
                 },

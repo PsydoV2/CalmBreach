@@ -10,7 +10,7 @@ namespace CalmBreach
     public sealed partial class PlayerMotor : MonoBehaviour
     {
         const float AirTime = 0.25f;
-        const int Solid = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << 2));
+        const int Solid = ~((1 << Layers.Player) | (1 << Layers.Target) | (1 << Layers.Debris) | (1 << Layers.Ajar) | (1 << 2));
         const float Gravity = 19f;
         const float JumpSpeed = 5.6f;
 

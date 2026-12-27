@@ -372,6 +372,23 @@ namespace CalmBreach
             }
         }
 
+        // --- Wegweiser -------------------------------------------------------------------
+
+        /// <summary>Kein Gegner kämpft mehr. Ab jetzt weiß man überall, wo noch etwas offen ist, vorher nur in der Nähe.</summary>
+        public bool Cleared => started && !Training && Fighting == 0;
+
+        /// <summary>Wo noch eine Geisel sitzt, ein Beweis liegt oder die Bombe tickt.</summary>
+        public IEnumerable<(string what, Vector3 where)> Leads()
+        {
+            float reach = Cleared ? float.PositiveInfinity : Game.I.feel.leadReach;
+            var eye = Eye;
+            foreach (var hostage in hostages)
+                if (!hostage.Free && hostage.dummy.Alive && Vector3.Distance(eye, hostage.UsePoint) < reach) yield return ("Geisel", hostage.UsePoint);
+            foreach (var goal in Objectives)
+                foreach (var place in goal.Places)
+                    if (Vector3.Distance(eye, place) < reach) yield return (goal.Thing, place);
+        }
+
         // --- Abschluss am Fahrzeug --------------------------------------------------------
 
         /// <summary>Für Prüfungen: false endet kurz nach dem letzten Ziel, wo auch immer der Spieler steht.</summary>

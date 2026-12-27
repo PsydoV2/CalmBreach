@@ -97,6 +97,7 @@ namespace CalmBreach.EditorTools
             sky.glowing = sky.glowing.Concat(new[] { glassWall, frost, shardGlass, screenWarm, screenLilac, vendingGlow, growLight }).ToArray();
             sky.dimmed = sky.dimmed.Concat(new[] { dark, Palette.Glass("Milchglas Nacht", Palette.Hex("55688A"), 0.4f), Palette.Glass("Glasscherben Nacht", Palette.Hex("7F95B8"), 0.4f), black, black, black, black }).ToArray();
 
+            Flicker.Settle(ground, upper, top, shell, garden, below, middle, above, court);
             foreach (var part in new[] { ground, upper, top, shell, garden, below, middle, above, court }) MeshMerger.Merge(part.gameObject, "Institut " + part.name);
             Photograph("Institut", new Vector3(22f, 6.4f, -17.5f), new Vector3(-2.5f, 3.2f, 6f), 58f);
             GraphicsBuilder.Finish(lights, inside);

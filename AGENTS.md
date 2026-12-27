@@ -83,7 +83,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 - **Waffe, Anbauteil, Tarnung:** eigene Rückstoßwerte (`WeaponData`, `AttachmentData`), Preis in `Career.cs`, falls es freigeschaltet werden soll. Ohne Preis hat es jeder.
 - **Mechanik:** ein Schritt im Tutorial (`Tutorial.Steps.cs`). Er gilt erst, wenn der Spieler es wirklich getan hat.
 - **Taste:** in `Keys.cs`, dann ist sie von selbst umbelegbar. Spielcode fragt Eingaben über `GameInput` ab, nie direkt bei Tastatur oder Maus.
-- **Ziel:** von `Objective` ableiten, mit `Task`, `Remaining` und `Detail` für die Übersicht. Benutzbares von `Usable`, was im Schießstand ein Menü öffnet, von `Station` (Einsatztafel, Werkbank).
+- **Ziel:** von `Objective` ableiten, mit `Task`, `Remaining` und `Detail` für die Übersicht, `Thing` und `Places` für die Wegweiser (`Leads`). Benutzbares von `Usable`, was im Schießstand ein Menü öffnet, von `Station` (Einsatztafel, Werkbank).
 - **Karte:** `MissionInfo`, in `RangeBuilder.Scenes` eintragen, mit `FinishMission` abschließen, freier Luftraum über dem Start für den Anflug, Stromkasten außen (`BuildFuseBox`), Plätze für Schildträger und Scharfschützen, verdrahtbare Türen. Am Landepunkt darf niemand den Spieler von selbst entdecken.
 - **Startplätze:** `StartPoint` an `FinishMission` geben, auch dort darf niemand den Spieler von selbst entdecken. Der Grundriss entsteht dann von allein (`PlanBuilder`).
 - **Auftrag:** in `Orders.cs`, als `Objective` zur Laufzeit, damit er auf jeder Karte geht. Bestwerte stehen unter `Mission.RecordKey`.
@@ -92,7 +92,7 @@ Alle mit `powershell -ExecutionPolicy Bypass -File Werkzeuge\<Name>.ps1`:
 - **Grobe Kollision:** Ist sie größer als das Aussehen, trägt `SkinBuilder` von selbst `Skin` ein, damit kein Einschuss in der Luft hängt. Wer selbst Strahlen für Treffer schickt, fragt danach `Skin.Find`.
 - **Material:** immer über `Palette`, nie mit eigenem Shader. Welche Struktur es bekommt, entscheidet der Name (`SurfaceMixer.Recipes`, erster Treffer gilt), für etwas Neues dort ein Wort ergänzen.
 - **Grafik einer Karte:** `GraphicsBuilder.Finish` unmittelbar vor dem Speichern, das findet Räume für Spiegelungen und spiegelnde Böden. Lampen gehören unter „Licht“, sonst werfen sie nie Schatten.
-- **Möbel:** zerbrechlich über `Furniture()` und `Fracture.Mark`, Ausnahmen stehen in `Fracture.Firm`.
+- **Möbel:** zerbrechlich über `Furniture()` und `Fracture.Mark`, Ausnahmen stehen in `Fracture.Firm`. `Durchdringung` findet Möbel in Möbeln oder Wänden, verstellte Türen und flimmernde Flächen. Gleiche Ebenen trennt `Flicker.Settle` vor dem Zusammenfassen.
 - **Geräusch:** aus echten Aufnahmen mischen, Varianten mit `SaveEven` gleich laut machen, Quelle in `Aufnahmen/QUELLEN.md`. Nur CC0, Downloads vorher freigeben lassen.
 - **Ruf:** für alle vier Sprecher (`voice_<wort>_0` bis `_3`, je zwei aus derselben Aufnahme), Untertitel in `Captions.cs`.
 - **Erfolg:** `Feats.cs`, Bild in `FeatArt.cs`, Zeile in `Shop/ERFOLGE.md`. API-Namen nach der Veröffentlichung nie ändern.
@@ -107,6 +107,9 @@ Alles aus dem ersten Auftrag und den Rückmeldungen nach dem Spielen:
 - **Tempo:** ruhig. Gehen 2,7 und Sprinten 4,6 m/s, vorher war es „einfach viel zu schnell“.
 - **Zeitlupe:** nur auf Tastendruck (Fokus), nie von selbst.
 - **HUD:** „sehr minimalistisch“. Anzeigen erscheinen nur bei Bedarf (`Fader`), keine Kästen, nichts dauerhaft. Tab zeigt im Einsatz, was noch offen ist.
+- **Suchen:** Minutenlang nach Beweisen, Geiseln oder der Bombe zu suchen macht keinen Spaß. Wegweiser zeigen Nahes mit Tab, ohne Gegner im Haus alles, dann auch ab und zu von selbst.
+- **Türen:** stehen nie im Weg. Offene lassen sich beiseiteschieben und halten den Spieler nicht auf (Ebene `Ajar`).
+- **Löcher:** Wo ein Loch groß genug aussieht, passt auch eine Granate hindurch.
 - **Klang:** echte Aufnahmen statt künstlicher Töne, wie unter einem taktischen Helm gehört, aber nicht dumpfer als jetzt. Hülsen leise. Kein durchgehendes Rauschen als Umgebungston, nur einzelne Geräusche mit Stille dazwischen.
 - **Türfallen:** sollen eine echte Gefahr sein. Gegner hängen den Draht nur aus und spannen ihn hinter sich wieder.
 - **Taste F:** fordert auch zum Aufgeben auf, wenn man auf einen Gegner zielt.
@@ -126,8 +129,9 @@ Von Agents festgelegt und von der Projektleitung nicht beanstandet, also mit gut
 
 ## Stand
 
-- Early Access ist vorbereitet, aber nicht veröffentlicht. Es fehlt das Steam-Konto der Projektleitung, deshalb steht `AppId` in `SteamLink.cs` auf 0 und die Anbindung ist noch nie echt getestet.
-- Noch ohne Urteil der Projektleitung: Musik, Stimmen, Tutorial, Laufbahn, Trailer, das Institut, der ganze Ausbau und die neue Grafik vom 26.12.2026.
+- Version 1.0.0 seit dem 27.12.2026, auf Wunsch der Projektleitung. Die Shop-Texte sprechen noch vom Early Access.
+- Die Veröffentlichung auf Steam ist vorbereitet, aber noch nicht geschehen. Es fehlt das Steam-Konto der Projektleitung, deshalb steht `AppId` in `SteamLink.cs` auf 0 und die Anbindung ist noch nie echt getestet.
+- Noch ohne Urteil der Projektleitung: Musik, Stimmen, Tutorial, Laufbahn, Trailer, das Institut, der ganze Ausbau die neue Grafik vom 26.12.2026, Wegweiser und schiebbare Türen.
 - Mindestanforderungen in den Shop-Texten sind geschätzt.
 - Das Spiel verschickt nichts von allein. `Bauen.ps1` prüft das bei der Startprobe, solange nicht schon ein CalmBreach läuft.
 - Nach dem Öffnen in Unity können `Packages/packages-lock.json`, `ProjectSettings/ProjectSettings.asset` und `ProjectSettings/UIToolkitProjectSettings.asset` als geändert auftauchen. Das schreibt Unity selbst, nicht nebenbei mitcommitten.

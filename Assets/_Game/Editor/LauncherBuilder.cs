@@ -221,6 +221,7 @@ namespace CalmBreach.EditorTools
             var collider = root.gameObject.AddComponent<BoxCollider>();
             collider.center = new Vector3(0f, 0f, 0.08f);
             collider.size = new Vector3(0.46f, 0.62f, 0.16f);
+            Flicker.Settle(root);
             MeshMerger.Merge(root.gameObject, "Stromkasten");
             return box;
         }

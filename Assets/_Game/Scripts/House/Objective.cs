@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CalmBreach
@@ -18,6 +19,10 @@ namespace CalmBreach
         public abstract int Remaining { get; }
         /// <summary>Zusatz in der Übersicht, zum Beispiel "von 3".</summary>
         public virtual string Detail => "";
+        /// <summary>Wie eines davon am Fundort heißt, zum Beispiel "Beweis".</summary>
+        public virtual string Thing => Label;
+        /// <summary>Wo noch etwas offen ist. Daraus werden die Wegweiser (Leads).</summary>
+        public virtual IEnumerable<Vector3> Places => System.Array.Empty<Vector3>();
         public abstract bool Done { get; }
         /// <summary>Nicht mehr zu schaffen. Kostet den besten Rang.</summary>
         public virtual bool Failed => false;

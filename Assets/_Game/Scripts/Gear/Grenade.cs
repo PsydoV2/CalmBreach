@@ -70,6 +70,39 @@ namespace CalmBreach
             else if (!Clouds) live.Add(this);
         }
 
+        // --- Durch Löcher ------------------------------------------------------------
+
+        /// <summary>So groß muss ein Loch mindestens sein, etwas knapper als die Granate selbst.</summary>
+        const float BallRadius = 0.034f, Slim = 0.028f;
+        static readonly Collider[] near = new Collider[16];
+
+        /// <summary>Durchlöcherte Wände und Türen sind für die Physik ganz. Passt die Granate durch das Loch, zählt die Wand für sie nicht.</summary>
+        void FixedUpdate()
+        {
+            if (flying || body.isKinematic) return;
+            Vector3 at = body.position, way = body.linearVelocity;
+            int count = Physics.OverlapCapsuleNonAlloc(at, at + way * (Time.fixedDeltaTime * 1.5f), BallRadius + 0.03f, near, SolidMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (near[i].TryGetComponent<PerforatedPanel>(out var panel)) Physics.IgnoreCollision(shape, near[i], panel.Fits(at, way, Slim));
+        }
+
+        /// <summary>So weit ist der Weg für eine Granate frei. Löcher in Wänden halten sie nicht auf, hole ist die Entfernung zum ersten davon, sonst 0.</summary>
+        public static float Clearance(Vector3 from, Vector3 way, float most, out float hole)
+        {
+            hole = 0f;
+            float gone = 0f;
+            for (int guard = 0; guard < 6 && gone < most; guard++)
+            {
+                var at = from + way * gone;
+                // Der Strahl findet das Loch in der Mitte, die Kugel stößt schon am Rand der Wand an.
+                if (!Physics.Raycast(at, way, out var hit, most - gone, Layers.ShotMask, QueryTriggerInteraction.Ignore)) return most;
+                if (!hit.collider.TryGetComponent<PerforatedPanel>(out var panel) || !panel.Fits(hit.point, way, Slim)) return gone + hit.distance;
+                if (hole <= 0f) hole = gone + hit.distance;
+                gone += hit.distance + 0.03f;
+            }
+            return most;
+        }
+
         // --- Geschoss aus dem Werfer -------------------------------------------------
 
         const float ShellRadius = 0.02f, DudFuse = 1.3f;

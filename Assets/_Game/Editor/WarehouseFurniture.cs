@@ -452,7 +452,7 @@ namespace CalmBreach.EditorTools
                 foreach (int z in new[] { -1, 1 })
                 {
                     Bar(root, "Eckpfosten", new Vector3(0.12f, h, 0.12f), new Vector3(x * (w * 0.5f - 0.06f), h * 0.5f, z * (length * 0.5f - 0.06f)), paint);
-                    foreach (float y in new[] { 0.06f, h - 0.06f }) Bar(root, "Eckbeschlag", new Vector3(0.15f, 0.125f, 0.17f), new Vector3(x * (w * 0.5f - 0.07f), y, z * (length * 0.5f - 0.08f)), gunLight);
+                    foreach (float y in new[] { 0.06f, h - 0.06f }) Bar(root, "Eckbeschlag", new Vector3(0.17f, 0.125f, 0.19f), new Vector3(x * (w * 0.5f - 0.07f), y, z * (length * 0.5f - 0.08f)), gunLight);
                 }
                 foreach (float y in new[] { 0.07f, h - 0.06f }) Bar(root, "Längsholm", new Vector3(0.08f, 0.12f, length), new Vector3(x * (w * 0.5f - 0.035f), y, 0f), paint);
                 int ribs = Mathf.RoundToInt((length - 0.4f) / 0.27f);

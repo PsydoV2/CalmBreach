@@ -114,6 +114,7 @@ namespace CalmBreach.EditorTools
 
             FinishMission("Einsatz Wohnhaus", 8, 1, new Vector3(0f, 0.05f, -7.4f), inside, enemies, hostages, new Transform[0], BuildSky(lights, inside, Rect.MinMaxRect(-13f, -10.5f, 13f, 19f)),
                 new StartPoint("Seitentür", new Vector3(11.4f, 0.05f, 16.6f), 205f), new StartPoint("Garten", new Vector3(-11.2f, 0.05f, 16.6f), 150f));
+            Flicker.Settle(house, garden, furniture);
             foreach (var root in new[] { house, garden, furniture }) MeshMerger.Merge(root.gameObject, "Haus " + root.name);
             Photograph("Wohnhaus", new Vector3(8.8f, 2.6f, -9.4f), new Vector3(-0.6f, 2.1f, 0f), 58f);
             GraphicsBuilder.Finish(lights, inside);

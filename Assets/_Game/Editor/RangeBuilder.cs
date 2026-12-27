@@ -47,6 +47,7 @@ namespace CalmBreach.EditorTools
             var player = BuildPlayer();
             BuildGame(feel, sounds, player, groups);
 
+            Flicker.Settle(new[] { "Halle", "Draußen", "Einrichtung" }.Select(n => GameObject.Find(n).transform).ToArray());
             foreach (var root in new[] { "Halle", "Draußen", "Einrichtung" }) MeshMerger.Merge(GameObject.Find(root), root);
             EditorSceneManager.SaveScene(scene, ScenePath);
             // Spieler und Dienste kommen als Prefab in die Einsätze, damit alle Karten dieselben benutzen.

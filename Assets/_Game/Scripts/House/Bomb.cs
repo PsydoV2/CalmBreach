@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CalmBreach
 {
     /// <summary>
-    /// Bombe als Ziel. Sie liegt bei jedem Anlauf woanders und verrät sich nur durch leises Ticken in der Nähe. Entschärft wird sie am
+    /// Bombe als Ziel. Sie liegt bei jedem Anlauf woanders und verrät sich durch leises Ticken in der Nähe. Entschärft wird sie am
     /// Zündkasten (BombFuse), Draht für Draht. Auf höheren Stufen läuft nach dem Betreten des Gebäudes eine großzügige Frist.
     /// Kugeln und Splitter lösen sie nicht aus.
     /// </summary>
@@ -32,6 +33,7 @@ namespace CalmBreach
         public override int Remaining => Done ? 0 : 1;
         /// <summary>Wer danach fragt, bekommt die Restzeit immer zu sehen.</summary>
         public override string Detail => Done || Limit <= 0f ? "" : $"noch {Mathf.CeilToInt(Left) / 60}:{Mathf.CeilToInt(Left) % 60:00}";
+        public override IEnumerable<Vector3> Places { get { if (!Done) yield return fuse.UsePoint; } }
         public override bool Done => Cut == wires.Length;
         public override bool Failed => white >= 1f;
         public override bool Critical => true;

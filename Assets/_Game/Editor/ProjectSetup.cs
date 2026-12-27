@@ -50,7 +50,7 @@ namespace CalmBreach.EditorTools
         public static void Configure()
         {
             PlayerSettings.companyName = "CalmBreach";
-            PlayerSettings.bundleVersion = "0.9.0";
+            PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.forceSingleInstance = true;
             PlayerSettings.SplashScreen.show = PlayerSettings.SplashScreen.showUnityLogo = false;
             // Unity soll keine Angaben zum PC der Spieler sammeln.
@@ -68,11 +68,13 @@ namespace CalmBreach.EditorTools
             layers.GetArrayElementAtIndex(Layers.Player).stringValue = "Player";
             layers.GetArrayElementAtIndex(Layers.Target).stringValue = "Target";
             layers.GetArrayElementAtIndex(Layers.Debris).stringValue = "Debris";
+            layers.GetArrayElementAtIndex(Layers.Ajar).stringValue = "Ajar";
             tags.ApplyModifiedPropertiesWithoutUndo();
 
             Physics.IgnoreLayerCollision(Layers.Player, Layers.Target, true);
             Physics.IgnoreLayerCollision(Layers.Player, Layers.Debris, true);
             Physics.IgnoreLayerCollision(Layers.Debris, Layers.Debris, true);
+            Physics.IgnoreLayerCollision(Layers.Player, Layers.Ajar, true);
 
             // Kleiner Tonpuffer: Der Schuss soll ohne spürbare Verzögerung zu hören sein.
             var audio = Settings("ProjectSettings/AudioManager.asset");

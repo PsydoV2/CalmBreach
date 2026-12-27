@@ -232,7 +232,7 @@ namespace CalmBreach.EditorTools
             Picture(floor, new Vector3(4.08f, 1.65f, 12.6f), East, 0.8f, 0.6f, teal);
             TallPlant(floor, 7.05f, 13.1f, 0.95f, 18);
             StripLamp(floor, lights, 5.8f, 11.3f, 1.6f, 90f, 6f, 11f);
-            WorkDesk(floor, 9.1f, 11.8f, South, 17, feltWarm);
+            WorkDesk(floor, 9.7f, 11.8f, South, 17, feltWarm);
             Shelf(floor, 7.75f, 11.6f, East, 1.7f, 2.1f, 5, 27);
             Crate(floor, new Vector3(10.5f, 0f, 13f), 0.5f, 12f);
             StripLamp(floor, lights, 9.2f, 11.3f, 1.6f, 90f, 6f, 11f);
@@ -558,7 +558,8 @@ namespace CalmBreach.EditorTools
             foreach (int side in new[] { -1, 1 }) Block(pendulum, "Bügel", new Vector3(0.2f, 0.008f, 0.008f), new Vector3(0f, 0.18f, side * 0.045f), gunLight, 0.002f);
             for (int i = 0; i < 5; i++) Part(pendulum, "Kugel", MeshFactory.Ball(0.017f), gunLight, new Vector3(-0.07f + i * 0.035f, 0.07f, 0f));
 
-            var chair = Furniture(parent, "Chefsessel", x + 0.1f, z + 1f, turn + 14f);
+            var seat = desk.TransformPoint(new Vector3(-0.1f, 0f, -1f)) - parent.position;
+            var chair = Furniture(parent, "Chefsessel", seat.x, seat.z, turn + 14f);
             Cushion(chair, "Sitz", new Vector3(0.6f, 0.14f, 0.56f), new Vector3(0f, 0.48f, 0f), leather, 0.05f);
             Cushion(chair, "Lehne", new Vector3(0.58f, 0.84f, 0.12f), new Vector3(0f, 0.95f, -0.28f), leather, 0.05f, new Vector3(-8f, 0f, 0f));
             foreach (int side in new[] { -1, 1 }) Block(chair, "Armlehne", new Vector3(0.08f, 0.24f, 0.44f), new Vector3(side * 0.32f, 0.62f, 0f), leather, 0.03f);
@@ -965,7 +966,7 @@ namespace CalmBreach.EditorTools
         static void TeaKitchen(Transform floor, Transform lights)
         {
             // Zeile an der Ostwand
-            var line = Furniture(floor, "Küchenzeile", -7.8f, 15.9f, West);
+            var line = Furniture(floor, "Küchenzeile", -7.86f, 15.9f, West);
             Cabinet(line, "Unterschränke", 0f, 0f, 0f, new Vector3(3.4f, 0.9f, 0.56f), felt, 6, 1);
             Block(line, "Arbeitsplatte", new Vector3(3.46f, 0.04f, 0.62f), new Vector3(0f, 0.915f, 0.01f), oakLight, 0.01f);
             Block(line, "Rückwand", new Vector3(3.4f, 0.5f, 0.015f), new Vector3(0f, 1.19f, -0.27f), tile, 0.003f);

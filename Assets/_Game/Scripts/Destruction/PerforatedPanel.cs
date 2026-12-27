@@ -6,7 +6,7 @@ namespace CalmBreach
 {
     /// <summary>
     /// Trockenbauwand oder Türblatt aus einem Raster kleiner, unregelmäßiger Zellen. Schüsse brechen Zellen heraus:
-    /// Durch die Löcher kann man sehen und schießen, Licht fällt hindurch, dicht gesetzte Treffer reißen größere Stücke heraus.
+    /// Durch die Löcher kann man sehen, schießen und Granaten werfen, Licht fällt hindurch, dicht gesetzte Treffer reißen größere Stücke heraus.
     /// Der BoxCollider bleibt für Bewegung und Trefferprüfung ganz, nur eine Sprengladung öffnet einen Durchgang, durch den man auch gehen kann.
     /// </summary>
     [RequireComponent(typeof(BoxCollider))]
@@ -294,6 +294,25 @@ namespace CalmBreach
             foreach (var part in frame) DestroyImmediate(part);
             frame.Clear();
             whole.enabled = true;
+        }
+
+        /// <summary>Passt eine Kugel mit diesem Radius auf ihrem Weg durch ein Loch? Ohne Weg zählt nur, wo sie gerade ist.</summary>
+        public bool Fits(Vector3 point, Vector3 direction, float radius)
+        {
+            var at = transform.InverseTransformPoint(point);
+            var way = transform.InverseTransformDirection(direction);
+            float half = size.z * 0.5f;
+            if (Mathf.Abs(way.z) < 0.05f * way.magnitude || way.sqrMagnitude < 0.01f) return Gap(at, radius);
+            float enter = Mathf.Max(0f, (-Mathf.Sign(way.z) * half - at.z) / way.z), leave = Mathf.Max(0f, (Mathf.Sign(way.z) * half - at.z) / way.z);
+            return Gap(at + way * enter, radius) && Gap(at + way * ((enter + leave) * 0.5f), radius) && Gap(at + way * leave, radius);
+        }
+
+        bool Gap(Vector3 local, float radius)
+        {
+            if (!IsOpenLocal(local)) return false;
+            for (int i = 0; i < 8; i++)
+                if (!IsOpenLocal(local + new Vector3(Mathf.Cos(i * Mathf.PI / 4f), Mathf.Sin(i * Mathf.PI / 4f), 0f) * radius)) return false;
+            return true;
         }
 
         /// <summary>Ist die Fläche an dieser Stelle durchbrochen?</summary>

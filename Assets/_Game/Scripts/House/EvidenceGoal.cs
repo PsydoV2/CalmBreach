@@ -16,6 +16,8 @@ namespace CalmBreach
         public override string Task => "Beweise sichern";
         public override int Remaining => items.Length - Taken;
         public override string Detail => $"von {items.Length}";
+        public override string Thing => "Beweis";
+        public override IEnumerable<Vector3> Places => items.Where(i => !i.Taken).Select(i => i.UsePoint);
         public override bool Done => Taken == items.Length;
 
         void Awake() => Scatter();

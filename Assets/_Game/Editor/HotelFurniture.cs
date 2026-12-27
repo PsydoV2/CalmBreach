@@ -13,12 +13,12 @@ namespace CalmBreach.EditorTools
             var room = Furniture(floor, name, x, z, turn);
             float m = mirror ? -1f : 1f, toMiddle = mirror ? East : West, toWall = mirror ? West : East;
             Rug(room, -0.6f * m, 0.9f, 2f, 2.6f, 0f, rug, accent);
-            Bed(Furniture(room, "Bettplatz", 1.82f * m, 0.9f, toWall), 0f, 0f);
-            Cabinet(room, "Nachttisch", 2.7f * m, 2.12f, toMiddle, new Vector3(0.45f, 0.5f, 0.4f), wood, 1, 2);
-            TableLamp(room, new Vector3(2.7f * m, 0.5f, 2.12f));
-            Cabinet(room, "Schrank", -2.63f * m, 1.5f, toWall, new Vector3(1.7f, 2.1f, 0.58f), wood, 3, 1);
-            Cabinet(room, "Kommode", -2.74f * m, -1.1f, toWall, new Vector3(1.4f, 0.8f, 0.36f), accent, 3, 2);
-            Television(room, -2.78f * m, 0.8f, -1.1f, toWall);
+            Bed(Furniture(room, "Bettplatz", 1.75f * m, 0.9f, toWall), 0f, 0f);
+            Cabinet(room, "Nachttisch", 2.62f * m, 2.12f, toMiddle, new Vector3(0.45f, 0.5f, 0.4f), wood, 1, 2);
+            TableLamp(room, new Vector3(2.62f * m, 0.5f, 2.12f));
+            Cabinet(room, "Schrank", -2.55f * m, 1.5f, toWall, new Vector3(1.7f, 2.1f, 0.58f), wood, 3, 1);
+            Cabinet(room, "Kommode", -2.66f * m, -1.1f, toWall, new Vector3(1.4f, 0.8f, 0.36f), accent, 3, 2);
+            Television(room, -2.7f * m, 0.8f, -1.1f, toWall);
             Sofa(room, 2.35f * m, -2.4f, toMiddle, 0.95f, accent);
             Picture(room, new Vector3(2.9f * m, 1.65f, 0.9f), toMiddle, 1.1f, 0.7f, rug);
             Plant(room, -2.6f * m, 3f, 0.9f);
@@ -201,7 +201,7 @@ namespace CalmBreach.EditorTools
             Cabinet(floor, "Schrank", -8.87f, 11.8f, West, new Vector3(2f, 2.1f, 0.58f), wood, 4, 1);
             Sofa(floor, -9.05f, 15.6f, West, 2f, leather);
             CoffeeTable(floor, -10.6f, 15.6f);
-            Desk(floor, -13.2f, 16.5f);
+            Desk(floor, -13f, 16.5f);
             TippedTable(floor, -11.3f, 11.9f, South);
             Plant(floor, -14.4f, 17.3f, 1.1f);
             Picture(floor, new Vector3(-14.82f, 1.75f, 13.5f), East, 1.3f, 0.8f, teal);

@@ -140,6 +140,8 @@ namespace CalmBreach
             Show(false);
         }
 
+        const float Lift = 2.2f, HoleReach = 9f;
+
         void Release()
         {
             released = true;
@@ -153,8 +155,12 @@ namespace CalmBreach
             // Nicht in oder hinter einer nahen Wand starten.
             var direction = eye.forward;
             float reach = Physics.SphereCast(eye.position, 0.06f, direction, out var hit, 0.5f, Layers.ShotMask, QueryTriggerInteraction.Ignore) ? hit.distance : 0.5f;
+            Grenade.Clearance(eye.position, direction, HoleReach, out float hole);
+            if (hole > 0f && hole < 0.55f) reach = Mathf.Min(0.5f, Grenade.Clearance(eye.position, direction, 0.5f, out _));
+            // Wer auf ein Loch zielt, trifft es: Der Bogen führt dann genau hindurch statt darüber an die Wand.
+            float speed = Game.I.feel.throwSpeed, lift = hole > 0f ? Mathf.Min(Lift, 0.5f * -Physics.gravity.y * Mathf.Max(0f, hole - reach) / speed) : Lift;
             var grenade = Instantiate(kind == GrenadeKind.Splitter ? fragPrefab : kind == GrenadeKind.Blend ? flashPrefab : smokePrefab, eye.position + direction * reach, eye.rotation);
-            grenade.Launch(direction * Game.I.feel.throwSpeed + Vector3.up * 2.2f + motion.motor.Velocity * 0.6f);
+            grenade.Launch(direction * speed + Vector3.up * lift + motion.motor.Velocity * (hole > 0f ? 0.2f : 0.6f));
         }
 
         void LateUpdate()

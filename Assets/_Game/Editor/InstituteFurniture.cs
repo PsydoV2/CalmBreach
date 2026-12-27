@@ -61,8 +61,8 @@ namespace CalmBreach.EditorTools
             Bench(floor, -12.6f, 8.3f, 0f);
             Bench(floor, 15.6f, 8.3f, 0f);
             WaterCooler(floor, 20.6f, 9.75f, South);
-            HospitalBed(floor, -1.3f, 19.55f, 90f);
-            HospitalBed(floor, 14.6f, 18.45f, 90f);
+            HospitalBed(floor, -1.3f, 19.42f, 90f);
+            HospitalBed(floor, 14.6f, 18.58f, 90f);
             TallPlant(floor, -20.5f, 18.5f, 0.9f, 7);
             for (int i = 0; i < 3; i++) Picture(floor, new Vector3(-19.6f + i * 4.4f, 1.6f, i == 2 ? 9.92f : 9.92f), South, 0.7f, 0.55f, new[] { teal, amber, coral }[i]);
 
@@ -87,7 +87,7 @@ namespace CalmBreach.EditorTools
                 ServerRack(floor, 9.9f + i * 0.72f, 15.6f, South, 60 + i);
             }
             Cooler(floor, 11.2f, 17.55f);
-            WorkDesk(floor, 13.4f, 15.6f, East, 43, felt, 1.4f);
+            WorkDesk(floor, 13.53f, 15.6f, East, 43, felt, 1.4f);
             Shine(lights, new Vector3(11f, 1.3f, 11.6f), Palette.Hex("7FE0D2"), 4.2f, 2.6f);
             Shine(lights, new Vector3(11f, 1.3f, 14.4f), Palette.Hex("7FE0D2"), 3.8f, 2.4f);
             StripLamp(floor, lights, 9f, 14f, 1.8f, 0f, 5f, 5f);
@@ -99,7 +99,7 @@ namespace CalmBreach.EditorTools
             HollowCrate(floor, 17.3f, 15.7f, 8f, 1.2f, 1.1f);
             GasBottles(floor, 14.75f, 17.3f, East);
             Stack(floor, 15.2f, 11f, -5f, 82, 2);
-            CableDrum(floor, 20.1f, 17.2f, 20f, 0.5f);
+            CableDrum(floor, 20.1f, 17.33f, 20f, 0.5f);
             foreach (float z in new[] { 12.4f, 16f }) StripLamp(floor, lights, 17.4f, z, 2.4f, 90f, 7f, 11f);
 
             // Station: zwei Zimmer mit Betten, daneben Behandlung
@@ -209,7 +209,7 @@ namespace CalmBreach.EditorTools
             Cabinet(floor, "Vitrine", 14f, 8.28f, 0f, new Vector3(2f, 0.95f, 0.36f), oak, 4, 1);
             for (int i = 0; i < 4; i++) Trophy(floor, new Vector3(13.4f + i * 0.4f, 0.96f, 8.28f), i);
             Bench(floor, -16f, 9.72f, South);
-            HospitalBed(floor, 3.4f, 19.55f, 90f);
+            HospitalBed(floor, 3.4f, 19.42f, 90f);
             TallPlant(floor, 20.5f, 18.5f, 0.9f, 15);
 
             // Labor 3 und Gewächslabor
@@ -699,7 +699,7 @@ namespace CalmBreach.EditorTools
             var top = Empty(posts, "Bombenplätze zweiter Stock", Vector3.up * TopFloor);
             return new[]
             {
-                Raise(ground, "Haupttreppe", 0f, 0f, 27.6f, 180f), Raise(ground, "Werkstatt", 18.4f, 0f, 17.6f, 180f), Raise(ground, "Serverraum", 9.3f, 0f, 17.6f, 180f), Raise(ground, "Hörsaal", 17f, 0f, 7.6f, 180f),
+                Raise(ground, "Haupttreppe", 0f, 0f, 27.6f, 180f), Raise(ground, "Werkstatt", 19.1f, 0f, 17.6f, 180f), Raise(ground, "Serverraum", 9.3f, 0f, 17.6f, 180f), Raise(ground, "Hörsaal", 17f, 0f, 7.6f, 180f),
                 Raise(upper, "Labor 3", -14.4f, 0f, 10.4f, 0f), Raise(upper, "Dienstzimmer", -5.5f, 0f, 26.6f, 90f), Raise(upper, "Direktion", 10.6f, 0f, 6.6f, 90f),
                 Raise(top, "Klimalabor", -11.2f, 0f, 27.6f, 180f), Raise(top, "Leitwarte", 3.5f, 0f, 20.6f, 270f), Raise(top, "Treppenhaus", 20.5f, 0f, 27.4f, 270f)
             };

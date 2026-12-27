@@ -106,6 +106,7 @@ namespace CalmBreach.EditorTools
                 Gate(gates, 1.8f, 13f, 0f), Gate(gates, 2f, 7.28f, 0f, true), Gate(gates, 3.5f, 0f, 0f)
             };
 
+            Flicker.Settle(house, garden, furniture);
             foreach (var root in new[] { house, garden, furniture }) MeshMerger.Merge(root.gameObject, "Uebungshaus " + root.name);
             GraphicsBuilder.Finish(lights, inside);
             EditorSceneManager.SaveScene(scene, TutorialPath);

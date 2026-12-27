@@ -93,6 +93,10 @@ namespace CalmBreach
         [Feel("Wurfweite (m/s)", 5f, 22f)] public float throwSpeed = 12.5f;
         [Feel("Eigene Blendung", 0f, 1f, "0 = Blendgranaten blenden dich nie")] public float selfFlash = 0.6f;
 
+        [Header("Wegweiser")]
+        [Feel("Spürweite (m)", 0f, 40f, "So nah zeigt die Übersicht Geiseln, Beweise und Bombe, solange noch Gegner da sind")] public float leadReach = 13f;
+        [Feel("Von selbst alle (s)", 0f, 120f, "Ist das Haus gesichert, erscheinen die Wegweiser ohne Fund so oft von selbst. 0 = nur auf Tastendruck")] public float leadPause = 20f;
+
         [Header("Granatwerfer und Tränengas")]
         [Feel("Flugtempo (m/s)", 15f, 60f, "Schneller fliegt flacher")] public float launcherSpeed = 32f;
         [Feel("Rückstoß des Werfers", 0f, 2f)] public float launcherKick = 1f;

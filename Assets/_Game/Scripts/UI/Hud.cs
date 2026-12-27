@@ -70,11 +70,15 @@ namespace CalmBreach
         {
             if (overview == null || Game.I.mission.Arriving) return;
             overview.Show(pressed);
+            leads.Show(pressed ? 3f : 0.1f);
             gear.Show(pressed ? 3f : 0.1f);
         }
 
         /// <summary>Deckkraft der Einsatzübersicht.</summary>
         public float OverviewAlpha => overview?.Alpha ?? 0f;
+        /// <summary>Wegweiser zu dem, was noch offen ist.</summary>
+        public Leads Leads => leads;
+        Leads leads;
 
         public bool PauseOpen
         {
@@ -256,6 +260,8 @@ namespace CalmBreach
             playing.Add(Captions = new Captions());
             overview = onMission ? new Overview(Game.I.mission) : null;
             if (onMission) playing.Add(overview);
+            leads = onMission ? new Leads(Game.I.mission, accentColor) : null;
+            if (onMission) playing.Insert(0, leads);
             lesson = onMission && Game.I.mission.Training ? new Lesson(Game.I.mission.tutorial) : null;
             if (lesson != null) playing.Add(lesson);
 
@@ -592,6 +598,7 @@ namespace CalmBreach
                 goalsFade.Show(GoalTime);
             }
             threats.Refresh(mission, player.look.cam.transform);
+            leads.Refresh(player.look.cam, MenuOpen || mission.Arriving ? 0f : dt);
         }
     }
 }

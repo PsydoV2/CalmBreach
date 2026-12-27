@@ -29,6 +29,8 @@ namespace CalmBreach
         public const int Player = 6;
         public const int Target = 7;
         public const int Debris = 8;
+        /// <summary>Offene Türblätter: halten Kugeln auf, aber nicht den Spieler. Er schiebt sie beiseite (Door).</summary>
+        public const int Ajar = 9;
         public const int ShotMask = ~((1 << Player) | (1 << Debris) | (1 << 2));
     }
 }
